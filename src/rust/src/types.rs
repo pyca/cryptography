@@ -243,6 +243,10 @@ pub static ASN1_TYPE_BIT_STRING: LazyPyImport =
     LazyPyImport::new("cryptography.x509.name", &["_ASN1Type", "BitString"]);
 pub static ASN1_TYPE_IA5_STRING: LazyPyImport =
     LazyPyImport::new("cryptography.x509.name", &["_ASN1Type", "IA5String"]);
+pub static ASN1_TYPE_PRINTABLE_STRING: LazyPyImport =
+    LazyPyImport::new("cryptography.x509.name", &["_ASN1Type", "PrintableString"]);
+pub static ASN1_TYPE_NUMERIC_STRING: LazyPyImport =
+    LazyPyImport::new("cryptography.x509.name", &["_ASN1Type", "NumericString"]);
 pub static ASN1_TYPE_BMP_STRING: LazyPyImport =
     LazyPyImport::new("cryptography.x509.name", &["_ASN1Type", "BMPString"]);
 pub static ASN1_TYPE_UNIVERSAL_STRING: LazyPyImport =

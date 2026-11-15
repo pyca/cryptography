@@ -80,6 +80,30 @@ pub(crate) fn encode_name_entry<'p>(
                 "Name attribute value must be a valid IA5String",
             )
         })?)
+    } else if attr_type.is(&types::ASN1_TYPE_PRINTABLE_STRING.get(py)?) {
+        let encoded: pyo3::pybacked::PyBackedBytes = raw_value
+            .call_method1(pyo3::intern!(py, "encode"), ("utf8",))?
+            .extract()?;
+        let encoded = ka.add(encoded);
+        let value =
+            std::str::from_utf8(encoded).expect("Python str encoded as UTF-8 must be valid UTF-8");
+        AttributeValue::PrintableString(asn1::PrintableString::new(value).ok_or_else(|| {
+            pyo3::exceptions::PyValueError::new_err(
+                "Name attribute value must be a valid PrintableString",
+            )
+        })?)
+    } else if attr_type.is(&types::ASN1_TYPE_NUMERIC_STRING.get(py)?) {
+        let encoded: pyo3::pybacked::PyBackedBytes = raw_value
+            .call_method1(pyo3::intern!(py, "encode"), ("utf8",))?
+            .extract()?;
+        let encoded = ka.add(encoded);
+        let value =
+            std::str::from_utf8(encoded).expect("Python str encoded as UTF-8 must be valid UTF-8");
+        AttributeValue::NumericString(asn1::NumericString::new(value).ok_or_else(|| {
+            pyo3::exceptions::PyValueError::new_err(
+                "Name attribute value must be a valid NumericString",
+            )
+        })?)
     } else if attr_type.is(&types::ASN1_TYPE_BMP_STRING.get(py)?) {
         AttributeValue::BmpString(
             asn1::BMPString::new(
