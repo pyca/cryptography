@@ -100,6 +100,9 @@ Changelog
 * When a server certificate doesn't match the expected name,
   :class:`~cryptography.x509.verification.VerificationError` now says which
   name was expected.
+* :class:`~cryptography.x509.verification.VerificationError` messages about
+  well-known extensions now include the extension's name, such as
+  ``keyUsage``, before its OID.
 
 .. _v50-0-2:
 
