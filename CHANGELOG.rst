@@ -93,6 +93,8 @@ Changelog
   :class:`~cryptography.hazmat.primitives.ciphers.aead.AESOCB3` could leave
   unauthenticated plaintext in the buffer after raising
   :class:`~cryptography.exceptions.InvalidTag`.
+* Added :class:`~cryptography.x509.CustomExtensionType` which can be used to
+  parse and generate X.509 extensions using :mod:`cryptography.hazmat.asn1`.
 
 .. _v50-0-2:
 
