@@ -5,10 +5,10 @@ description: |
 
 inputs:
   python-version:
-    description: "Python version to build for (e.g. 3.14, 3.14t, pypy3.11)"
+    description: "Python version to build for (e.g. 3.14, 3.14t)"
     required: true
   abi-version:
-    description: "Optional limited-API ABI version (e.g. abi3-py39, abi3-py311, abi3t-py315)"
+    description: "Optional limited-API ABI version (e.g. abi3-py39, abi3-py311, abi3-py312, abi3t-py315)"
     required: false
     default: ""
   arch:

@@ -8,6 +8,8 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* We no longer publish wheels for PyPy 3.11; it can still be installed from
+  source. We now publish ``abi3-py312`` wheels, which support PyPy 3.12.
 * Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1`,
   a Brainpool curve specified in :rfc:`5639`.
 * Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP320R1`,
