@@ -82,6 +82,15 @@ Changelog
   digests to work in OpenSSL configurations where SHA-1 is unavailable.
 * Parsing X.509 ``Name`` structures now rejects ``NumericString`` values that
   contain characters other than digits and spaces.
+* The AEAD ``decrypt_into`` methods, and ``update_into`` on the
+  :doc:`/cobblestone` decryption classes, now zero the output buffer when
+  authentication fails. Previously,
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESGCM`,
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305`,
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV`, and
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESOCB3` could leave
+  unauthenticated plaintext in the buffer after raising
+  :class:`~cryptography.exceptions.InvalidTag`.
 * Added :class:`~cryptography.x509.CustomExtensionType` which can be used to
   parse and generate X.509 extensions using :mod:`cryptography.hazmat.asn1`.
 
