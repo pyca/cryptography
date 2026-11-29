@@ -8,11 +8,13 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1`,
+  a Brainpool curve specified in :rfc:`5639`.
 * Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP320R1`,
   a Brainpool curve specified in :rfc:`5639`.
 * Added support for loading elliptic curve keys that contain explicit encodings
-  of the curves ``brainpoolP256r1``, ``brainpoolP384r1``, and
-  ``brainpoolP512r1``.
+  of the curves ``brainpoolP224r1``, ``brainpoolP256r1``, ``brainpoolP320r1``,
+  ``brainpoolP384r1``, and ``brainpoolP512r1``.
 * :class:`~cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder`
   now retains additional certificates when ``set_data`` or ``add_signer`` is
   called after ``add_certificate``.
@@ -89,6 +91,15 @@ Changelog
   extension, so a wildcard such as ``*.0.2.1`` matched ``192.0.2.1`` and IP
   name constraints did not apply. IP addresses must be passed as an
   :class:`~cryptography.x509.IPAddress`.
+* The AEAD ``decrypt_into`` methods, and ``update_into`` on the
+  :doc:`/cobblestone` decryption classes, now zero the output buffer when
+  authentication fails. Previously,
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESGCM`,
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305`,
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV`, and
+  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESOCB3` could leave
+  unauthenticated plaintext in the buffer after raising
+  :class:`~cryptography.exceptions.InvalidTag`.
 
 .. _v50-0-2:
 

@@ -132,6 +132,11 @@ Custom asymmetric vectors
   encoded in several of the PKCS12 custom vectors.
 * ``x509/custom/ca/rsa_key.pem`` - An unencrypted PCKS8 4096 bit RSA key. It is
   the private key for the certificate ``x509/custom/ca/rsa_ca.pem``.
+* ``x509/custom/ca/rsa_2040_key.pem`` and
+  ``x509/custom/ca/rsa_2047_key.pem`` - Unencrypted PKCS8 2040 and 2047 bit
+  RSA keys generated using OpenSSL. Both moduli are 256 bytes once DER
+  encoded, so they are used to check that the X.509 verifier measures an
+  issuer's modulus in bits rather than in encoded bytes.
 * ``asymmetric/EC/compressed_points.txt`` - Contains compressed public points
   generated using OpenSSL.
 * ``asymmetric/EC/explicit_parameters_private_key.pem`` - Contains an EC
@@ -175,6 +180,13 @@ Custom asymmetric vectors
 * ``asymmetric/EC/secp521r1-pub-explicit-seed.pem`` - A public key with the
   ``secp521r1`` curve explicitly encoded. This is the  public key for the
   private key ``asymmetric/EC/secp521r1-explicit-seed.pem``.
+* ``asymmetric/EC/brainpoolP224r1-explicit-no-seed.pem`` - An unencrypted PKCS8
+  private key with the ``brainpoolP224r1`` curve explicitly encoded and with the
+  seed omitted.
+* ``asymmetric/EC/brainpoolP224r1-pub-explicit-no-seed.pem`` - A public key with
+  the ``brainpoolP224r1`` curve explicitly encoded and with the seed omitted.
+  This is the public key for the private key
+  ``asymmetric/EC/brainpoolP224r1-explicit-no-seed.pem``.
 * ``asymmetric/EC/brainpoolP256r1-explicit-no-seed.pem`` - An unencrypted PKCS8
   private key with the ``brainpoolP256r1`` curve explicitly encoded and with the
   seed omitted.
@@ -182,6 +194,13 @@ Custom asymmetric vectors
   the ``brainpoolP256r1`` curve explicitly encoded and with the seed omitted.
   This is the public key for the private key
   ``asymmetric/EC/brainpoolP256r1-explicit-no-seed.pem``.
+* ``asymmetric/EC/brainpoolP320r1-explicit-no-seed.pem`` - An unencrypted PKCS8
+  private key with the ``brainpoolP320r1`` curve explicitly encoded and with the
+  seed omitted.
+* ``asymmetric/EC/brainpoolP320r1-pub-explicit-no-seed.pem`` - A public key with
+  the ``brainpoolP320r1`` curve explicitly encoded and with the seed omitted.
+  This is the public key for the private key
+  ``asymmetric/EC/brainpoolP320r1-explicit-no-seed.pem``.
 * ``asymmetric/EC/brainpoolP384r1-explicit-no-seed.pem`` - An unencrypted PKCS8
   private key with the ``brainpoolP384r1`` curve explicitly encoded and with the
   seed omitted.
