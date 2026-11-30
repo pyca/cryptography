@@ -326,8 +326,8 @@ impl<'a, T: asn1::SimpleAsn1Readable<'a>, U> asn1::SimpleAsn1Readable<'a>
     for Asn1ReadableOrWritable<T, U>
 {
     const TAG: asn1::Tag = T::TAG;
-    fn parse_data(data: &'a [u8]) -> asn1::ParseResult<Self> {
-        Ok(Self::new_read(T::parse_data(data)?))
+    fn parse_data(data: &'a [u8], depth: asn1::Depth) -> asn1::ParseResult<Self> {
+        Ok(Self::new_read(T::parse_data(data, depth)?))
     }
 }
 
@@ -665,7 +665,7 @@ impl<'a> UnvalidatedVisibleString<'a> {
 
 impl<'a> asn1::SimpleAsn1Readable<'a> for UnvalidatedVisibleString<'a> {
     const TAG: asn1::Tag = <asn1::VisibleString<'_> as asn1::SimpleAsn1Readable>::TAG;
-    fn parse_data(data: &'a [u8]) -> asn1::ParseResult<Self> {
+    fn parse_data(data: &'a [u8], _depth: asn1::Depth) -> asn1::ParseResult<Self> {
         Ok(UnvalidatedVisibleString(
             std::str::from_utf8(data)
                 .map_err(|_| asn1::ParseError::new(asn1::ParseErrorKind::InvalidValue))?,

@@ -218,8 +218,8 @@ pub struct KeyUsage<'a>(asn1::BitString<'a>);
 impl<'a> asn1::SimpleAsn1Readable<'a> for KeyUsage<'a> {
     const TAG: asn1::Tag = asn1::BitString::TAG;
 
-    fn parse_data(data: &'a [u8]) -> asn1::ParseResult<Self> {
-        asn1::BitString::parse_data(data).map(Self)
+    fn parse_data(data: &'a [u8], depth: asn1::Depth) -> asn1::ParseResult<Self> {
+        asn1::BitString::parse_data(data, depth).map(Self)
     }
 }
 
