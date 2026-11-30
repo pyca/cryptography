@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "asn1"
-version = "0.25.0"
+version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4f889296660442d83e01a50833917e9020a084d4fa1fbefb5cc5d0f5acf7d1a"
+checksum = "c8c471698abfbafd1307fa726d63fad5a01c4c44328fb35ae5e7f9d1d0b0713a"
 dependencies = [
  "asn1_derive",
  "itoa",
@@ -14,9 +14,9 @@ dependencies = [
 
 [[package]]
 name = "asn1_derive"
-version = "0.25.0"
+version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a70c4a224533cf781c6523c7a192ff004c0f8c98ec3331d90d489bcf7ea0a7af"
+checksum = "80e0938b96e7b7a78214c6367ade497f507b157cd45df7ed384a5afc795272c1"
 dependencies = [
  "proc-macro2",
  "quote",
