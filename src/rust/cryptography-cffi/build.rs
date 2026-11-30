@@ -126,8 +126,9 @@ fn main() {
     let config = pyo3_build_config::get();
     let target_abi = config.target_abi();
 
-    // PyPy, or a free-threaded build older than abi3t (e.g. 3.14t), uses a
-    // version-specific ABI and so doesn't set Py_LIMITED_API at all.
+    // A free-threaded build older than abi3t (e.g. 3.14t) has no stable ABI
+    // to target, so it uses the version-specific ABI and Py_LIMITED_API is
+    // left unset.
     if let PythonAbiKind::Stable(_) = target_abi.kind() {
         let version = target_abi.version();
         build.define(
