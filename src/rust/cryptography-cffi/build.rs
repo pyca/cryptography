@@ -119,19 +119,21 @@ fn main() {
     }
 
     // Derive the target ABI from what pyo3 is targeting for this build,
-    // resolved from the abi3/abi3t Cargo features
+    // resolved from the abi3/abi3t Cargo features. For a stable ABI, the
+    // version is the minimum Python version selected by the
+    // `abi3-py3XX`/`abi3t-py3XX` feature (e.g. `pyo3/abi3-py311`), so the C
+    // code targets the same limited API version as the Rust code.
     let config = pyo3_build_config::get();
+    let target_abi = config.target_abi();
 
-    match config.target_abi().kind() {
-        // GIL-enabled limited API (abi3): a single wheel for CPython 3.9 to 3.14 (not free-threaded)
-        PythonAbiKind::Stable(StableAbi::Abi3) => {
-            // cp39 (Python 3.9 to help our grep when we some day drop 3.9 support)
-            build.define("Py_LIMITED_API", "0x030900f0");
-        }
-        // Free-threaded limited API (abi3t): a single wheel CPython 3.15+.
-        PythonAbiKind::Stable(StableAbi::Abi3t) => {
-            // cp315 (Python 3.15 to help our grep when we some day drop 3.15 support)
-            build.define("Py_LIMITED_API", "0x030f00f0");
+    match target_abi.kind() {
+        // GIL-enabled limited API (abi3) or free-threaded limited API (abi3t)
+        PythonAbiKind::Stable(StableAbi::Abi3 | StableAbi::Abi3t) => {
+            let version = target_abi.version();
+            build.define(
+                "Py_LIMITED_API",
+                format!("0x{:02x}{:02x}00f0", version.major, version.minor).as_str(),
+            );
         }
         // PyPy, or a free-threaded build older than abi3t (e.g. 3.14t):
         // compile against the full, version-specific ABI.
