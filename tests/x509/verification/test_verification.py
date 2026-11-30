@@ -1109,3 +1109,110 @@ class TestRSAKeySize:
         )
         with pytest.raises(VerificationError, match="RSA key is too weak"):
             verifier.verify(leaf, [])
+
+
+class TestIssuerNotFound:
+    validation_time = datetime.datetime(2025, 1, 1)
+
+    root_key: ec.EllipticCurvePrivateKey
+    inter_key: ec.EllipticCurvePrivateKey
+    leaf_key: ec.EllipticCurvePrivateKey
+    other_key: ec.EllipticCurvePrivateKey
+    root: x509.Certificate
+    inter: x509.Certificate
+    leaf: x509.Certificate
+    other_root: x509.Certificate
+
+    @staticmethod
+    def _cert(subject, issuer, key, issuer_key, *, ca):
+        builder = (
+            x509.CertificateBuilder()
+            .subject_name(
+                x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, subject)])
+            )
+            .issuer_name(
+                x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, issuer)])
+            )
+            .public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(datetime.datetime(2024, 1, 1))
+            .not_valid_after(datetime.datetime(2034, 1, 1))
+            .add_extension(
+                x509.BasicConstraints(ca=ca, path_length=None),
+                critical=True,
+            )
+            .add_extension(
+                x509.AuthorityKeyIdentifier.from_issuer_public_key(
+                    issuer_key.public_key()
+                ),
+                critical=False,
+            )
+        )
+        if ca:
+            builder = builder.add_extension(
+                x509.KeyUsage(
+                    digital_signature=False,
+                    content_commitment=False,
+                    key_encipherment=False,
+                    data_encipherment=False,
+                    key_agreement=False,
+                    key_cert_sign=True,
+                    crl_sign=True,
+                    encipher_only=False,
+                    decipher_only=False,
+                ),
+                critical=True,
+            )
+        else:
+            builder = builder.add_extension(
+                x509.SubjectAlternativeName([x509.DNSName("example.com")]),
+                critical=False,
+            )
+        return builder.sign(issuer_key, hashes.SHA256())
+
+    @classmethod
+    def setup_class(cls):
+        cls.root_key = ec.generate_private_key(ec.SECP256R1())
+        cls.inter_key = ec.generate_private_key(ec.SECP256R1())
+        cls.leaf_key = ec.generate_private_key(ec.SECP256R1())
+        cls.other_key = ec.generate_private_key(ec.SECP256R1())
+        cls.root = cls._cert(
+            "Root", "Root", cls.root_key, cls.root_key, ca=True
+        )
+        cls.inter = cls._cert(
+            "Intermediate", "Root", cls.inter_key, cls.root_key, ca=True
+        )
+        cls.leaf = cls._cert(
+            "Leaf", "Intermediate", cls.leaf_key, cls.inter_key, ca=False
+        )
+        cls.other_root = cls._cert(
+            "Other Root", "Other Root", cls.other_key, cls.other_key, ca=True
+        )
+
+    def _verify(self, anchors, leaf, intermediates):
+        verifier = (
+            PolicyBuilder()
+            .store(Store(anchors))
+            .time(self.validation_time)
+            .build_server_verifier(DNSName("example.com"))
+        )
+        return verifier.verify(leaf, intermediates)
+
+    def test_untrusted_root_in_intermediates(self):
+        with pytest.raises(
+            VerificationError,
+            match=r"^validation failed: candidates exhausted: all candidates "
+            r"exhausted with no interior errors$",
+        ):
+            self._verify([self.other_root], self.leaf, [self.inter, self.root])
+
+    def test_untrusted_self_issued_in_intermediates(self):
+        self_signed = self._cert(
+            "Self", "Self", self.leaf_key, self.leaf_key, ca=False
+        )
+        with pytest.raises(
+            VerificationError,
+            match=r"^validation failed: candidates exhausted: all candidates "
+            r"exhausted with no interior errors$",
+        ):
+            self._verify([self.other_root], self_signed, [self_signed])
