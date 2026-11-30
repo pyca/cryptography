@@ -6,7 +6,7 @@ use std::env;
 use std::path::Path;
 use std::process::Command;
 
-use pyo3_build_config::{PythonAbiKind, StableAbi};
+use pyo3_build_config::PythonAbiKind;
 
 fn main() {
     let target = env::var("TARGET").unwrap();
@@ -126,18 +126,14 @@ fn main() {
     let config = pyo3_build_config::get();
     let target_abi = config.target_abi();
 
-    match target_abi.kind() {
-        // GIL-enabled limited API (abi3) or free-threaded limited API (abi3t)
-        PythonAbiKind::Stable(StableAbi::Abi3 | StableAbi::Abi3t) => {
-            let version = target_abi.version();
-            build.define(
-                "Py_LIMITED_API",
-                format!("0x{:02x}{:02x}00f0", version.major, version.minor).as_str(),
-            );
-        }
-        // PyPy, or a free-threaded build older than abi3t (e.g. 3.14t):
-        // compile against the full, version-specific ABI.
-        PythonAbiKind::VersionSpecific(_) => {}
+    // PyPy, or a free-threaded build older than abi3t (e.g. 3.14t), uses a
+    // version-specific ABI and so doesn't set Py_LIMITED_API at all.
+    if let PythonAbiKind::Stable(_) = target_abi.kind() {
+        let version = target_abi.version();
+        build.define(
+            "Py_LIMITED_API",
+            format!("0x{:02x}{:02x}00f0", version.major, version.minor).as_str(),
+        );
     }
 
     if cfg!(windows) {
