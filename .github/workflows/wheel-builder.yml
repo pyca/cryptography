@@ -287,6 +287,11 @@ jobs:
     # whichever Python the runner image happens to ship.
     env:
       UV_PYTHON_PREFERENCE: only-managed
+      # pyo3-ffi 0.29.3 enables raw-dylib linking for libpypy3.12-c but its
+      # extern_libpython! macro has no link attribute for that DLL, so nothing
+      # gets linked. For PyPy, link against PyPy's python3X.lib import library
+      # instead. "1" keeps pyo3's default behavior for everything else.
+      PYO3_USE_RAW_DYLIB: ${{ startsWith(matrix.PYTHON.VERSION, 'pypy') && '0' || '1' }}
     steps:
       - name: Get build-requirements.txt from repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
