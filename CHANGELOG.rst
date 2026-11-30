@@ -97,6 +97,9 @@ Changelog
   :class:`~cryptography.exceptions.InvalidTag`.
 * Added :class:`~cryptography.x509.CustomExtensionType` which can be used to
   parse and generate X.509 extensions using :mod:`cryptography.hazmat.asn1`.
+* When a server certificate doesn't match the expected name,
+  :class:`~cryptography.x509.verification.VerificationError` now says which
+  name was expected.
 
 .. _v50-0-2:
 
