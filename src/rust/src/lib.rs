@@ -139,8 +139,10 @@ mod _rust {
     use crate::exceptions::exceptions;
     #[pymodule_export]
     use crate::fernet::fernet_mod;
+    // stable and nightly rustfmt disagree on import ordering
+    #[rustfmt::skip]
     #[pymodule_export]
-    use crate::oid::ObjectIdentifier;
+    use crate::oid::{_oid_names, ObjectIdentifier};
     #[pymodule_export]
     use crate::padding::{
         ANSIX923PaddingContext, ANSIX923UnpaddingContext, PKCS7PaddingContext,

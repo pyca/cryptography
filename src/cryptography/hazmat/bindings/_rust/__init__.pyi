@@ -64,4 +64,6 @@ class ObjectIdentifier:
     @property
     def _name(self) -> str: ...
 
+def _oid_names() -> dict[ObjectIdentifier, str]: ...
+
 T = typing.TypeVar("T")
