@@ -156,6 +156,22 @@ def test_buffer_protocol_hash():
     )
 
 
+@pytest.mark.skipif(
+    sys.version_info < (3, 12),
+    reason="Python-level __buffer__ requires Python 3.12 (PEP 688)",
+)
+def test_bytes_subclass_read_through_buffer_protocol():
+    # A bytes subclass can override __buffer__, so the data it exposes may
+    # differ from its value: it must not be read as plain bytes.
+    class OverridesBuffer(bytes):
+        def __buffer__(self, flags: int, /) -> memoryview:
+            return memoryview(b"abc")
+
+    h = hashes.Hash(hashes.SHA256())
+    h.update(OverridesBuffer(b"xyz"))
+    assert h.finalize() == hashes.Hash.hash(hashes.SHA256(), b"abc")
+
+
 class TestHashHash:
     def test_hash(self):
         digest = hashes.Hash.hash(hashes.SHA256(), b"hello world")
