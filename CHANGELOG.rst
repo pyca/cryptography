@@ -3,8 +3,8 @@ Changelog
 
 .. _v51-0-0:
 
-51.0.0 - `main`_
-~~~~~~~~~~~~~~~~
+51.0.0 - 2026-12-01
+~~~~~~~~~~~~~~~~~~~
 
 * Updated Windows, macOS, and Linux wheels to be compiled with OpenSSL 4.1.1.
 * We no longer publish wheels for PyPy 3.11; it can still be installed from
