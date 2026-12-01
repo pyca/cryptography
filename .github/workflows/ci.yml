@@ -31,22 +31,22 @@ jobs:
         PYTHON:
           - {VERSION: "3.9", NOXSESSION: "flake"}
           - {VERSION: "3.15", NOXSESSION: "flake,rust"}
-          - {VERSION: "3.15", NOXSESSION: "docs", OPENSSL: {TYPE: "openssl", VERSION: "4.0.3"}}
+          - {VERSION: "3.15", NOXSESSION: "docs", OPENSSL: {TYPE: "openssl", VERSION: "4.0.4"}}
           - {VERSION: "3.14t", NOXSESSION: "rust,tests"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests"}
           - {VERSION: "3.15t", NOXSESSION: "rust,tests"}
           - {VERSION: "pypy3.11", NOXSESSION: "tests-nocoverage"}
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.3", CONFIG_FLAGS: "no-engine no-rc2 no-srtp no-ct no-psk"}}
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.3", CONFIG_FLAGS: "no-legacy", NO_LEGACY: "0"}}
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.3", CONFIG_FLAGS: "no-legacy", NO_LEGACY: "1"}}
-          - {VERSION: "3.15", NOXSESSION: "tests", NOXARGS: "--enable-fips=1", OPENSSL: {TYPE: "openssl", CONFIG_FLAGS: "enable-fips", VERSION: "3.6.4"}}
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.4", CONFIG_FLAGS: "no-engine no-rc2 no-srtp no-ct no-psk"}}
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.4", CONFIG_FLAGS: "no-legacy", NO_LEGACY: "0"}}
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.4", CONFIG_FLAGS: "no-legacy", NO_LEGACY: "1"}}
+          - {VERSION: "3.15", NOXSESSION: "tests", NOXARGS: "--enable-fips=1", OPENSSL: {TYPE: "openssl", CONFIG_FLAGS: "enable-fips", VERSION: "3.6.5"}}
           - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "3.4.8"}}
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "3.5.9"}}
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.1.0-beta2"}}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.3"}}
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "3.5.10"}}
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "4.1.1"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "openssl", VERSION: "4.0.4"}}
           - {VERSION: "3.15", NOXSESSION: "tests-ssh", OPENSSL: {TYPE: "openssl", VERSION: "3.6.5"}}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.3.4"}}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.4.0"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.3.5"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.4.1"}}
           # Latest commit on the BoringSSL main branch, as of Nov 17, 2026.
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "26584e7a10cc0ffa4df14f4eb7f90e5b44b37ffe"}}
           # Latest tag of AWS-LC main branch, as of Nov 17, 2026.
