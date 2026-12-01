@@ -50,7 +50,9 @@ pub enum Content<'a> {
 //   certificates [0] IMPLICIT ExtendedCertificatesAndCertificates OPTIONAL,
 //   crls [1] IMPLICIT CertificateRevocationLists OPTIONAL,
 //   signerInfos SignerInfos }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct SignedData<'a> {
     pub version: u8,
     pub digest_algorithms: common::Asn1ReadableOrWritable<
@@ -91,7 +93,9 @@ pub struct SignedData<'a> {
 //   digestEncryptionAlgorithm DigestEncryptionAlgorithmIdentifier,
 //   encryptedDigest EncryptedDigest,
 //   unauthenticatedAttributes [1] IMPLICIT Attributes OPTIONAL }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct SignerInfo<'a> {
     pub version: u8,
     pub issuer_and_serial_number: IssuerAndSerialNumber<'a>,
@@ -112,7 +116,9 @@ pub struct SignerInfo<'a> {
 //   version Version,
 //   recipientInfos RecipientInfos,
 //   encryptedContentInfo EncryptedContentInfo }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct EnvelopedData<'a> {
     pub version: u8,
     pub recipient_infos: common::Asn1ReadableOrWritable<
@@ -129,7 +135,9 @@ pub struct EnvelopedData<'a> {
 //   issuerAndSerialNumber IssuerAndSerialNumber,
 //   keyEncryptionAlgorithm KeyEncryptionAlgorithmIdentifier,
 //   encryptedKey EncryptedKey }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct RecipientInfo<'a> {
     pub version: u8,
     pub issuer_and_serial_number: IssuerAndSerialNumber<'a>,
@@ -142,7 +150,9 @@ pub struct RecipientInfo<'a> {
 // IssuerAndSerialNumber ::= SEQUENCE {
 //   issuer Name,
 //   serialNumber CertificateSerialNumber }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct IssuerAndSerialNumber<'a> {
     pub issuer: name::Name<'a>,
     pub serial_number: asn1::BigInt<'a>,
@@ -167,7 +177,9 @@ pub struct EncryptedData<'a> {
 //   contentType ContentType,
 //   contentEncryptionAlgorithm ContentEncryptionAlgorithmIdentifier,
 //   encryptedContent [0] IMPLICIT EncryptedContent OPTIONAL }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct EncryptedContentInfo<'a> {
     pub content_type: asn1::ObjectIdentifier,
     pub content_encryption_algorithm: common::AlgorithmIdentifier<'a>,
@@ -180,7 +192,9 @@ pub struct EncryptedContentInfo<'a> {
 // DigestInfo ::= SEQUENCE {
 //   digestAlgorithm DigestAlgorithmIdentifier,
 //   digest Digest }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct DigestInfo<'a> {
     pub algorithm: common::AlgorithmIdentifier<'a>,
     pub digest: &'a [u8],
