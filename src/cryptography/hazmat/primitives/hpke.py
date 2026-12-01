@@ -9,6 +9,8 @@ from cryptography.hazmat.bindings._rust import openssl as rust_openssl
 AEAD = rust_openssl.hpke.AEAD
 KDF = rust_openssl.hpke.KDF
 KEM = rust_openssl.hpke.KEM
+DecryptionContext = rust_openssl.hpke.DecryptionContext
+EncryptionContext = rust_openssl.hpke.EncryptionContext
 MLKEM768X25519PrivateKey = rust_openssl.hpke.MLKEM768X25519PrivateKey
 MLKEM768X25519PublicKey = rust_openssl.hpke.MLKEM768X25519PublicKey
 MLKEM1024P384PrivateKey = rust_openssl.hpke.MLKEM1024P384PrivateKey
@@ -19,6 +21,8 @@ __all__ = [
     "AEAD",
     "KDF",
     "KEM",
+    "DecryptionContext",
+    "EncryptionContext",
     "MLKEM768X25519PrivateKey",
     "MLKEM768X25519PublicKey",
     "MLKEM1024P384PrivateKey",

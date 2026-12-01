@@ -82,6 +82,37 @@ class Suite:
         | MLKEM1024P384PrivateKey,
         info: Buffer | None = None,
     ) -> bytes: ...
+    def setup_encryptor(
+        self,
+        public_key: x25519.X25519PublicKey
+        | ec.EllipticCurvePublicKey
+        | mlkem.MLKEM768PublicKey
+        | mlkem.MLKEM1024PublicKey
+        | MLKEM768X25519PublicKey
+        | MLKEM1024P384PublicKey,
+        info: Buffer | None = None,
+    ) -> tuple[bytes, EncryptionContext]: ...
+    def setup_decryptor(
+        self,
+        enc: Buffer,
+        private_key: x25519.X25519PrivateKey
+        | ec.EllipticCurvePrivateKey
+        | mlkem.MLKEM768PrivateKey
+        | mlkem.MLKEM1024PrivateKey
+        | MLKEM768X25519PrivateKey
+        | MLKEM1024P384PrivateKey,
+        info: Buffer | None = None,
+    ) -> DecryptionContext: ...
+
+class EncryptionContext:
+    def encrypt(
+        self, plaintext: Buffer, aad: Buffer | None = None
+    ) -> bytes: ...
+
+class DecryptionContext:
+    def decrypt(
+        self, ciphertext: Buffer, aad: Buffer | None = None
+    ) -> bytes: ...
 
 def _encrypt_with_aad(
     suite: Suite,

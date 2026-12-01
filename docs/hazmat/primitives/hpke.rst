@@ -44,6 +44,36 @@ specifying auxiliary authenticated information.
     # Decrypt
     plaintext = suite.decrypt(ciphertext, private_key, info=b"app info")
 
+To send several messages after a single key encapsulation, set up a
+:class:`EncryptionContext` and a :class:`DecryptionContext`. Each message may
+carry its own associated data (``aad``), which is authenticated but not
+encrypted. Messages must be decrypted in the order they were encrypted.
+
+.. code-block:: python
+
+    from cryptography.hazmat.primitives.hpke import (
+        AEAD, KDF, KEM, MLKEM768X25519PrivateKey, Suite
+    )
+    from cryptography.hazmat.primitives.asymmetric import mlkem, x25519
+
+    suite = Suite(KEM.MLKEM768_X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+
+    private_key = MLKEM768X25519PrivateKey(
+        mlkem.MLKEM768PrivateKey.generate(),
+        x25519.X25519PrivateKey.generate(),
+    )
+    public_key = private_key.public_key()
+
+    # Sender
+    enc, encryptor = suite.setup_encryptor(public_key, info=b"app info")
+    ct1 = encryptor.encrypt(b"first message", aad=b"header 1")
+    ct2 = encryptor.encrypt(b"second message", aad=b"header 2")
+
+    # Recipient, given enc
+    decryptor = suite.setup_decryptor(enc, private_key, info=b"app info")
+    assert decryptor.decrypt(ct1, aad=b"header 1") == b"first message"
+    assert decryptor.decrypt(ct2, aad=b"header 2") == b"second message"
+
 .. class:: Suite(kem, kdf, aead)
 
     An HPKE cipher suite combining a KEM, KDF, and AEAD.
@@ -101,6 +131,85 @@ specifying auxiliary authenticated information.
         :returns: The decrypted plaintext.
         :rtype: bytes
         :raises cryptography.exceptions.InvalidTag: If decryption fails.
+
+    .. method:: setup_encryptor(public_key, info=b"")
+
+        .. versionadded:: 52.0.0
+
+        Encapsulate a fresh shared secret to the recipient's public key and
+        set up a context for encrypting messages to it.
+
+        :param public_key: The recipient's public key, of the same type as for
+            :meth:`encrypt`.
+        :param bytes info: Application-specific context string for binding the
+            context to a specific application or protocol.
+        :returns: A tuple of the encapsulated key (``enc``), which the
+            recipient needs to set up its context, and a
+            :class:`EncryptionContext`.
+        :rtype: tuple[bytes, :class:`EncryptionContext`]
+
+    .. method:: setup_decryptor(enc, private_key, info=b"")
+
+        .. versionadded:: 52.0.0
+
+        Decapsulate the shared secret from ``enc`` and set up a context for
+        decrypting the sender's messages.
+
+        :param bytes enc: The encapsulated key returned by
+            :meth:`setup_encryptor`.
+        :param private_key: The recipient's private key, of the same type as
+            for :meth:`decrypt`.
+        :param bytes info: Application-specific context string (must match the
+            value used by the sender).
+        :returns: A :class:`DecryptionContext`.
+        :raises cryptography.exceptions.InvalidTag: If ``enc`` has the wrong
+            length or is rejected by the KEM, such as an invalid point for the
+            elliptic curve KEMs. ML-KEM does not reject ``enc`` here: a
+            corrupted ``enc`` makes every :meth:`DecryptionContext.decrypt`
+            fail instead.
+        :raises TypeError: If ``private_key`` is not of the type the KEM
+            expects.
+
+.. class:: EncryptionContext
+
+    .. versionadded:: 52.0.0
+
+    An HPKE context for encrypting messages, returned by
+    :meth:`Suite.setup_encryptor`.
+
+    .. method:: encrypt(plaintext, aad=b"")
+
+        Encrypt the next message. Each call uses a fresh nonce, derived from
+        the number of messages encrypted so far.
+
+        :param bytes plaintext: The message to encrypt.
+        :param bytes aad: Associated data, which is authenticated but not
+            encrypted.
+        :returns: The ciphertext.
+        :rtype: bytes
+        :raises ValueError: If the context has reached its message limit.
+
+.. class:: DecryptionContext
+
+    .. versionadded:: 52.0.0
+
+    An HPKE context for decrypting messages, returned by
+    :meth:`Suite.setup_decryptor`.
+
+    .. method:: decrypt(ciphertext, aad=b"")
+
+        Decrypt the next message. Messages must be decrypted in the order
+        they were encrypted. A message which fails to decrypt does not count,
+        so the next call expects the same message again.
+
+        :param bytes ciphertext: The ciphertext returned by
+            :meth:`EncryptionContext.encrypt`.
+        :param bytes aad: Associated data (must match the value used by the
+            sender).
+        :returns: The decrypted plaintext.
+        :rtype: bytes
+        :raises cryptography.exceptions.InvalidTag: If decryption fails.
+        :raises ValueError: If the context has reached its message limit.
 
 .. class:: KEM
 
