@@ -112,7 +112,9 @@ pub struct PolicyQualifierInfo<'a, Op: Asn1Operation> {
     pub qualifier: Qualifier<'a, Op>,
 }
 
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Read, asn1::Asn1Write)]
+// NO-COVERAGE-END
 pub enum Qualifier<'a, Op: Asn1Operation> {
     CpsUri(asn1::IA5String<'a>),
     UserNotice(UserNotice<'a, Op>),
@@ -132,7 +134,9 @@ pub struct NoticeReference<'a, Op: Asn1Operation> {
 
 // DisplayText also allows BMPString, which we currently do not support.
 #[allow(clippy::enum_variant_names)]
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Read, asn1::Asn1Write)]
+// NO-COVERAGE-END
 pub enum DisplayText<'a> {
     IA5String(asn1::IA5String<'a>),
     Utf8String(asn1::Utf8String<'a>),
