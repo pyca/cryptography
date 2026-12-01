@@ -101,6 +101,11 @@ Changelog
 * When a server certificate doesn't match the expected name,
   :class:`~cryptography.x509.verification.VerificationError` now says which
   name was expected.
+* :func:`~cryptography.hazmat.primitives.serialization.load_der_private_key`
+  and :func:`~cryptography.hazmat.primitives.serialization.load_pem_private_key`
+  now raise ``ValueError`` for a traditional ``DSA PRIVATE KEY`` whose public
+  key does not correspond to its private key, matching the PKCS8 loader and
+  :meth:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateNumbers.private_key`.
 
 .. _v50-0-2:
 
