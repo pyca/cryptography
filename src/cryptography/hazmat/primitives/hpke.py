@@ -13,6 +13,8 @@ MLKEM768X25519PrivateKey = rust_openssl.hpke.MLKEM768X25519PrivateKey
 MLKEM768X25519PublicKey = rust_openssl.hpke.MLKEM768X25519PublicKey
 MLKEM1024P384PrivateKey = rust_openssl.hpke.MLKEM1024P384PrivateKey
 MLKEM1024P384PublicKey = rust_openssl.hpke.MLKEM1024P384PublicKey
+RecipientContext = rust_openssl.hpke.RecipientContext
+SenderContext = rust_openssl.hpke.SenderContext
 Suite = rust_openssl.hpke.Suite
 
 __all__ = [
@@ -23,5 +25,7 @@ __all__ = [
     "MLKEM768X25519PublicKey",
     "MLKEM1024P384PrivateKey",
     "MLKEM1024P384PublicKey",
+    "RecipientContext",
+    "SenderContext",
     "Suite",
 ]
