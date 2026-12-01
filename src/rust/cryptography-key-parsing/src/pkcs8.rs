@@ -37,7 +37,9 @@ const PKCS8_VERSION_V2: u8 = 1;
     CRYPTOGRAPHY_IS_AWSLC,
     CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
 ))]
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Read, asn1::Asn1Write)]
+// NO-COVERAGE-END
 pub enum MlKemPrivateKey {
     #[implicit(0)]
     Seed([u8; 64]),
@@ -49,7 +51,9 @@ pub enum MlKemPrivateKey {
     CRYPTOGRAPHY_IS_AWSLC,
     CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
 ))]
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Read, asn1::Asn1Write)]
+// NO-COVERAGE-END
 pub enum MlDsaPrivateKey {
     #[implicit(0)]
     Seed([u8; 32]),
