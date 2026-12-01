@@ -53,7 +53,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "cryptography-cffi"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "cc",
  "openssl-sys",
@@ -63,21 +63,21 @@ dependencies = [
 
 [[package]]
 name = "cryptography-crypto"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "openssl",
 ]
 
 [[package]]
 name = "cryptography-keepalive"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "pyo3",
 ]
 
 [[package]]
 name = "cryptography-key-parsing"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "asn1",
  "cfg-if",
@@ -91,7 +91,7 @@ dependencies = [
 
 [[package]]
 name = "cryptography-openssl"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "cfg-if",
  "foreign-types",
@@ -102,7 +102,7 @@ dependencies = [
 
 [[package]]
 name = "cryptography-rust"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "asn1",
  "base64",
@@ -125,14 +125,14 @@ dependencies = [
 
 [[package]]
 name = "cryptography-x509"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "asn1",
 ]
 
 [[package]]
 name = "cryptography-x509-verification"
-version = "0.51.0-dev1"
+version = "0.51.0"
 dependencies = [
  "asn1",
  "cryptography-x509",
