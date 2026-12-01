@@ -28,6 +28,9 @@ Changelog
   and :func:`~cryptography.hazmat.primitives.serialization.load_pem_private_key`
   now accept :rfc:`5958` ``OneAsymmetricKey`` (PKCS8 version 2).
 * Updated the minimum supported Rust version (MSRV) to 1.85.0, from 1.83.0.
+* Fixed a deadlock when multiple threads concurrently derived keys with
+  :class:`~cryptography.hazmat.primitives.kdf.argon2.Argon2id` (and the other
+  Argon2 variants) using ``lanes`` greater than 1.
 * Deprecated DSA. Everything DSA is deprecated, including the types in
   ``cryptography.hazmat.primitives.asymmetric.dsa`` and loading DSA keys with
   the key loading APIs (including from X.509 certificates and certificate

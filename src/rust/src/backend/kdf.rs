@@ -323,6 +323,11 @@ enum Argon2Variant {
     Argon2id,
 }
 
+// Serializes Argon2 derivations that use OpenSSL's shared thread pool. See
+// the comment in `BaseArgon2::derive_into_buffer`.
+#[cfg(CRYPTOGRAPHY_OPENSSL_320_OR_GREATER)]
+static ARGON2_THREAD_POOL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 struct BaseArgon2 {
     #[cfg(CRYPTOGRAPHY_OPENSSL_320_OR_GREATER)]
     salt: pyo3::Py<pyo3::types::PyBytes>,
@@ -378,6 +383,19 @@ impl BaseArgon2 {
         let lanes = self.lanes;
         let memory_cost = self.memory_cost;
         py.detach(|| {
+            // With lanes > 1, OpenSSL runs the derivation on its shared
+            // thread pool, which is sized to the CPU count. Each derivation
+            // starts all its worker threads before joining any, and waiting
+            // for a free pool slot has no time limit, so two concurrent
+            // derivations can each hold part of the pool while waiting for
+            // the rest, deadlocking forever. Serialize them so that only one
+            // derivation uses the pool at a time. A single derivation never
+            // asks for more threads than the pool has.
+            let _guard = (lanes > 1).then(|| {
+                ARGON2_THREAD_POOL_LOCK
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+            });
             (derive_fn)(
                 None,
                 key_material,
