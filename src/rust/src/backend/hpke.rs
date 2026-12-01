@@ -878,6 +878,45 @@ impl Suite {
         }
     }
 
+    fn setup_sender_inner<'p>(
+        &self,
+        py: pyo3::Python<'p>,
+        public_key: &pyo3::Bound<'p, pyo3::PyAny>,
+        info: Option<CffiBuf<'_>>,
+    ) -> CryptographyResult<(
+        pyo3::Bound<'p, pyo3::types::PyBytes>,
+        pyo3::Bound<'p, pyo3::types::PyBytes>,
+        pyo3::Bound<'p, pyo3::types::PyBytes>,
+    )> {
+        self.kem.check_public_key(py, public_key)?;
+        let info_bytes: &[u8] = info.as_ref().map(|b| b.as_bytes()).unwrap_or(b"");
+
+        let (shared_secret, enc) = self.kem.encap(py, public_key, &self.kem_suite_id)?;
+        let (key, base_nonce) = self.key_schedule(py, shared_secret.as_bytes(), info_bytes)?;
+        Ok((enc, key, base_nonce))
+    }
+
+    // The caller checks the private key and that `enc` is exactly
+    // `enc_length()` bytes.
+    fn setup_recipient_inner<'p>(
+        &self,
+        py: pyo3::Python<'p>,
+        enc: &[u8],
+        private_key: &pyo3::Bound<'p, pyo3::PyAny>,
+        info: Option<CffiBuf<'_>>,
+    ) -> CryptographyResult<(
+        pyo3::Bound<'p, pyo3::types::PyBytes>,
+        pyo3::Bound<'p, pyo3::types::PyBytes>,
+    )> {
+        let info_bytes: &[u8] = info.as_ref().map(|b| b.as_bytes()).unwrap_or(b"");
+
+        let shared_secret = self
+            .kem
+            .decap(py, enc, private_key, &self.kem_suite_id)
+            .map_err(|_| CryptographyError::from(exceptions::InvalidTag::new_err(())))?;
+        self.key_schedule(py, shared_secret.as_bytes(), info_bytes)
+    }
+
     fn encrypt_inner<'p>(
         &self,
         py: pyo3::Python<'p>,
@@ -886,11 +925,7 @@ impl Suite {
         info: Option<CffiBuf<'_>>,
         aad: Option<CffiBuf<'_>>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
-        self.kem.check_public_key(py, public_key)?;
-        let info_bytes: &[u8] = info.as_ref().map(|b| b.as_bytes()).unwrap_or(b"");
-
-        let (shared_secret, enc) = self.kem.encap(py, public_key, &self.kem_suite_id)?;
-        let (key, base_nonce) = self.key_schedule(py, shared_secret.as_bytes(), info_bytes)?;
+        let (enc, key, base_nonce) = self.setup_sender_inner(py, public_key, info)?;
 
         let enc_bytes = enc.as_bytes();
         let ct_len = plaintext.as_bytes().len() + self.aead.tag_length();
@@ -926,15 +961,8 @@ impl Suite {
             return Err(CryptographyError::from(exceptions::InvalidTag::new_err(())));
         }
 
-        let info_bytes: &[u8] = info.as_ref().map(|b| b.as_bytes()).unwrap_or(b"");
-
         let (enc, ct) = ct_bytes.split_at(self.kem.enc_length());
-
-        let shared_secret = self
-            .kem
-            .decap(py, enc, private_key, &self.kem_suite_id)
-            .map_err(|_| CryptographyError::from(exceptions::InvalidTag::new_err(())))?;
-        let (key, base_nonce) = self.key_schedule(py, shared_secret.as_bytes(), info_bytes)?;
+        let (key, base_nonce) = self.setup_recipient_inner(py, enc, private_key, info)?;
 
         self.aead_decrypt(py, &key, &base_nonce, ct, aad)
     }
@@ -1052,6 +1080,133 @@ impl Suite {
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
         self.decrypt_inner(py, ciphertext, private_key, info, None)
     }
+
+    #[pyo3(signature = (public_key, info=None))]
+    fn setup_sender<'p>(
+        slf: &pyo3::Bound<'p, Self>,
+        py: pyo3::Python<'p>,
+        public_key: &pyo3::Bound<'p, pyo3::PyAny>,
+        info: Option<CffiBuf<'_>>,
+    ) -> CryptographyResult<(pyo3::Bound<'p, pyo3::types::PyBytes>, SenderContext)> {
+        let (enc, key, base_nonce) = slf.get().setup_sender_inner(py, public_key, info)?;
+        Ok((
+            enc,
+            SenderContext {
+                suite: slf.clone().unbind(),
+                key: key.unbind(),
+                base_nonce: base_nonce.as_bytes().to_vec(),
+                seq: 0,
+            },
+        ))
+    }
+
+    #[pyo3(signature = (enc, private_key, info=None))]
+    fn setup_recipient<'p>(
+        slf: &pyo3::Bound<'p, Self>,
+        py: pyo3::Python<'p>,
+        enc: CffiBuf<'_>,
+        private_key: &pyo3::Bound<'p, pyo3::PyAny>,
+        info: Option<CffiBuf<'_>>,
+    ) -> CryptographyResult<RecipientContext> {
+        let suite = slf.get();
+        suite.kem.check_private_key(py, private_key)?;
+        if enc.as_bytes().len() != suite.kem.enc_length() {
+            return Err(CryptographyError::from(exceptions::InvalidTag::new_err(())));
+        }
+        let (key, base_nonce) =
+            suite.setup_recipient_inner(py, enc.as_bytes(), private_key, info)?;
+        Ok(RecipientContext {
+            suite: slf.clone().unbind(),
+            key: key.unbind(),
+            base_nonce: base_nonce.as_bytes().to_vec(),
+            seq: 0,
+        })
+    }
+}
+
+// The nonce for each message is the base nonce XORed with the big-endian
+// sequence number (RFC 9180 section 5.2). Every AEAD has a nonce of at least
+// 8 bytes, so the sequence number always fits.
+fn compute_nonce<'p>(
+    py: pyo3::Python<'p>,
+    base_nonce: &[u8],
+    seq: u64,
+) -> pyo3::Bound<'p, pyo3::types::PyBytes> {
+    let seq_bytes = seq.to_be_bytes();
+    let mut nonce = base_nonce.to_vec();
+    let offset = nonce.len() - seq_bytes.len();
+    for (b, s) in nonce[offset..].iter_mut().zip(seq_bytes) {
+        *b ^= s;
+    }
+    pyo3::types::PyBytes::new(py, &nonce)
+}
+
+// RFC 9180 section 5.2 limits a context to 2^(8*Nn) - 1 messages. A u64
+// sequence number reaches its own limit first, which is safe.
+fn next_seq(seq: u64) -> CryptographyResult<u64> {
+    seq.checked_add(1).ok_or_else(|| {
+        CryptographyError::from(pyo3::exceptions::PyValueError::new_err(
+            "The message limit for this context has been reached.",
+        ))
+    })
+}
+
+#[pyo3::pyclass(module = "cryptography.hazmat.bindings._rust.openssl.hpke")]
+pub(crate) struct SenderContext {
+    suite: pyo3::Py<Suite>,
+    key: pyo3::Py<pyo3::types::PyBytes>,
+    base_nonce: Vec<u8>,
+    seq: u64,
+}
+
+#[pyo3::pymethods]
+impl SenderContext {
+    #[pyo3(signature = (plaintext, aad=None))]
+    fn seal<'p>(
+        &mut self,
+        py: pyo3::Python<'p>,
+        plaintext: CffiBuf<'_>,
+        aad: Option<CffiBuf<'_>>,
+    ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
+        let next = next_seq(self.seq)?;
+        let suite = self.suite.get();
+        let nonce = compute_nonce(py, &self.base_nonce, self.seq);
+        let ct_len = plaintext.as_bytes().len() + suite.aead.tag_length();
+        let ct = pyo3::types::PyBytes::new_with(py, ct_len, |buf| {
+            suite.aead_encrypt_into(py, self.key.bind(py), &nonce, plaintext, aad, buf)?;
+            Ok(())
+        })?;
+        self.seq = next;
+        Ok(ct)
+    }
+}
+
+#[pyo3::pyclass(module = "cryptography.hazmat.bindings._rust.openssl.hpke")]
+pub(crate) struct RecipientContext {
+    suite: pyo3::Py<Suite>,
+    key: pyo3::Py<pyo3::types::PyBytes>,
+    base_nonce: Vec<u8>,
+    seq: u64,
+}
+
+#[pyo3::pymethods]
+impl RecipientContext {
+    #[pyo3(signature = (ciphertext, aad=None))]
+    fn open<'p>(
+        &mut self,
+        py: pyo3::Python<'p>,
+        ciphertext: CffiBuf<'_>,
+        aad: Option<CffiBuf<'_>>,
+    ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
+        let next = next_seq(self.seq)?;
+        let suite = self.suite.get();
+        let nonce = compute_nonce(py, &self.base_nonce, self.seq);
+        // A failed open leaves the sequence number unchanged (RFC 9180
+        // section 5.2).
+        let pt = suite.aead_decrypt(py, self.key.bind(py), &nonce, ciphertext.as_bytes(), aad)?;
+        self.seq = next;
+        Ok(pt)
+    }
 }
 
 #[pyo3::pyfunction]
@@ -1129,8 +1284,9 @@ impl MlKem768X25519PrivateKey {
         py: pyo3::Python<'p>,
         enc: &[u8],
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
-        // `enc` is guaranteed by Suite::decrypt_inner to be exactly
-        // `enc_length()` bytes (1120), so we can split without a length check.
+        // `enc` is guaranteed by the callers of Suite::setup_recipient_inner
+        // to be exactly `enc_length()` bytes (1120), so we can split without a
+        // length check.
         let (ct_m, ct_x) = enc.split_at(MLKEM768_X25519_MLKEM_CT_LENGTH);
 
         let mlkem_key = self.mlkem_key.bind(py);
@@ -1335,8 +1491,9 @@ impl MlKem1024P384PrivateKey {
         py: pyo3::Python<'p>,
         enc: &[u8],
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
-        // `enc` is guaranteed by Suite::decrypt_inner to be exactly
-        // `enc_length()` bytes (1665), so we can split without a length check.
+        // `enc` is guaranteed by the callers of Suite::setup_recipient_inner
+        // to be exactly `enc_length()` bytes (1665), so we can split without a
+        // length check.
         let (ct_pq, ct_t) = enc.split_at(MLKEM1024_P384_MLKEM_CT_LENGTH);
 
         let mlkem_key = self.mlkem_key.bind(py);
@@ -1515,13 +1672,20 @@ pub(crate) mod hpke {
     use super::{
         _decrypt_with_aad, _encrypt_with_aad, MlKem1024P384PrivateKey,
         MlKem1024P384PublicKey, MlKem768X25519PrivateKey,
-        MlKem768X25519PublicKey, Suite, AEAD, KDF, KEM,
+        MlKem768X25519PublicKey, RecipientContext, SenderContext, Suite,
+        AEAD, KDF, KEM,
     };
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{kdf_params, kem_params, KDF, KEM};
+    use super::{kdf_params, kem_params, next_seq, KDF, KEM};
+
+    #[test]
+    fn test_next_seq() {
+        assert!(matches!(next_seq(0), Ok(1)));
+        assert!(next_seq(u64::MAX).is_err());
+    }
 
     #[test]
     fn test_mlkem768_secret_length() {

@@ -8,6 +8,11 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Added :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_sender` and
+  :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_recipient` to
+  :doc:`/hazmat/primitives/hpke`, which return contexts for sealing and
+  opening several messages, each with its own associated data, after a single
+  key encapsulation.
 * We no longer publish wheels for PyPy 3.11; it can still be installed from
   source. We now publish wheels for PyPy 3.12.
 * Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1`,
