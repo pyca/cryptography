@@ -10,10 +10,9 @@ Changelog
 
 * We no longer publish wheels for PyPy 3.11; it can still be installed from
   source. We now publish wheels for PyPy 3.12.
-* Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1`,
-  a Brainpool curve specified in :rfc:`5639`.
-* Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP320R1`,
-  a Brainpool curve specified in :rfc:`5639`.
+* Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1`
+  and :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP320R1`,
+  Brainpool curves specified in :rfc:`5639`.
 * Added support for loading elliptic curve keys that contain explicit encodings
   of the curves ``brainpoolP224r1``, ``brainpoolP256r1``, ``brainpoolP320r1``,
   ``brainpoolP384r1``, and ``brainpoolP512r1``.
@@ -40,8 +39,6 @@ Changelog
   ``derive_into``) now raise ``ValueError`` if the input and output buffers
   overlap. Previously, overlapping buffers could silently produce incorrect
   output.
-* :func:`~cryptography.hazmat.primitives.serialization.pkcs12.serialize_java_truststore`
-  now accepts iterators of certificates, matching its ``Iterable`` annotation.
 * Parsing a ``subjectAltName`` or ``issuerAltName`` extension now rejects an
   empty ``GeneralNames`` sequence, matching the ``SIZE (1..MAX)`` constraint
   RFC 5280 4.2.1.6/4.2.1.7 places on the field and the strictness already
@@ -49,9 +46,7 @@ Changelog
 * :class:`~cryptography.x509.ExtendedKeyUsage`,
   :class:`~cryptography.x509.SubjectAlternativeName` and
   :class:`~cryptography.x509.IssuerAlternativeName` now raise ``ValueError``
-  when constructed with an empty list. Building a certificate with one of
-  these produced an extension that the parser rejects, since RFC 5280
-  4.2.1.6/4.2.1.7/4.2.1.12 constrain all three fields to ``SIZE (1..MAX)``.
+  when constructed with an empty list.
 * :class:`~cryptography.x509.CertificatePolicies` now raises ``ValueError``
   when constructed with an empty ``policies`` list, matching the
   ``SIZE (1..MAX)`` constraint RFC 5280 4.2.1.4 places on the field and the
@@ -63,8 +58,7 @@ Changelog
   the private key loading functions.
 * :func:`~cryptography.hazmat.primitives.serialization.load_pem_private_key`
   now raises ``ValueError`` for an encrypted traditional PEM whose
-  ``DEK-Info`` IV does not match the cipher's IV length. Previously, some
-  lengths raised ``PanicException``.
+  ``DEK-Info`` IV does not match the cipher's IV length.
 * Added
   :class:`~cryptography.hazmat.primitives.serialization.MLDSA44Ed25519PrivateKey`
   and
@@ -75,19 +69,9 @@ Changelog
   and
   :func:`~cryptography.hazmat.primitives.serialization.load_ssh_public_key`,
   and serialized in the OpenSSH formats.
-* Added missing return type hints to
-  :meth:`~cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.valid_for_all_principals`,
-  :meth:`~cryptography.hazmat.primitives.hashes.SHAKE128.xof`,
-  :meth:`~cryptography.hazmat.primitives.hashes.SHAKE256.xof` and
-  :meth:`~cryptography.hazmat.asn1.TLV.parse`. Previously, type checkers
-  treated their return values as ``Any``.
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now recognizes attribute
   names such as ``cn`` regardless of case, including names supplied in
   ``attr_name_overrides``.
-* RSA encryption and decryption with
-  :class:`~cryptography.hazmat.primitives.asymmetric.padding.OAEP` no longer
-  implicitly fetches SHA-1 when using OpenSSL. This allows OAEP with SHA-2
-  digests to work in OpenSSL configurations where SHA-1 is unavailable.
 * Parsing X.509 ``Name`` structures now rejects ``NumericString`` values that
   contain characters other than digits and spaces.
 * :meth:`~cryptography.x509.verification.PolicyBuilder.build_server_verifier`
@@ -98,24 +82,13 @@ Changelog
   name constraints did not apply. IP addresses must be passed as an
   :class:`~cryptography.x509.IPAddress`.
 * The AEAD ``decrypt_into`` methods, and ``update_into`` on the
-  :doc:`/cobblestone` decryption classes, now zero the output buffer when
-  authentication fails. Previously,
-  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESGCM`,
-  :class:`~cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305`,
-  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV`, and
-  :class:`~cryptography.hazmat.primitives.ciphers.aead.AESOCB3` could leave
-  unauthenticated plaintext in the buffer after raising
-  :class:`~cryptography.exceptions.InvalidTag`.
+  :doc:`/cobblestone` decryption classes now zero the output buffer when
+  authentication fails.
 * Added :class:`~cryptography.x509.CustomExtensionType` which can be used to
   parse and generate X.509 extensions using :mod:`cryptography.hazmat.asn1`.
 * When a server certificate doesn't match the expected name,
   :class:`~cryptography.x509.verification.VerificationError` now says which
   name was expected.
-* :func:`~cryptography.hazmat.primitives.serialization.load_der_private_key`
-  and :func:`~cryptography.hazmat.primitives.serialization.load_pem_private_key`
-  now raise ``ValueError`` for a traditional ``DSA PRIVATE KEY`` whose public
-  key does not correspond to its private key, matching the PKCS8 loader and
-  :meth:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateNumbers.private_key`.
 
 .. _v50-0-2:
 
