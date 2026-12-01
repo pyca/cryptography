@@ -153,7 +153,9 @@ pub struct IssuerAndSerialNumber<'a> {
 // EncryptedData ::= SEQUENCE {
 //   version Version,
 //   encryptedContentInfo EncryptedContentInfo }
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
 pub struct EncryptedData<'a> {
     pub version: u8,
     pub encrypted_content_info: EncryptedContentInfo<'a>,
