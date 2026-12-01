@@ -45,6 +45,33 @@ def large_mmap(length: int = 2**32):
     return mmap.mmap(-1, length, prot=mmap.PROT_READ)  # type: ignore[call-arg,attr-defined,unused-ignore]
 
 
+def _check_reused_object_matches_fresh_objects(cls, key, nonce_lengths):
+    # Objects reuse a context across operations, so a long-lived object must
+    # give the same results as a new object, whatever it did before: switch
+    # direction, fail to decrypt, change the nonce length.
+    aead = cls(key)
+    for i in range(40):
+        nonce = os.urandom(nonce_lengths[i % len(nonce_lengths)])
+        # From 2 KiB, operations run with the GIL released.
+        data = os.urandom(4096 if i == 20 else i * 13)
+        aad = os.urandom(i % 20) if i % 4 else None
+        ct = aead.encrypt(nonce, data, aad)
+        assert ct == cls(key).encrypt(nonce, data, aad)
+        if i % 3 == 0:
+            tampered = bytearray(ct)
+            tampered[-1] ^= 1
+            with pytest.raises(InvalidTag):
+                aead.decrypt(nonce, bytes(tampered), aad)
+        assert aead.decrypt(nonce, ct, aad) == data
+        if i % 5 == 0:
+            buf = bytearray(len(ct))
+            aead.encrypt_into(nonce, data, aad, buf)
+            assert buf == ct
+            out = bytearray(len(data))
+            aead.decrypt_into(nonce, ct, aad, out)
+            assert out == data
+
+
 @pytest.mark.skipif(
     _aead_supported(ChaCha20Poly1305),
     reason="Requires OpenSSL without ChaCha20Poly1305 support",
@@ -189,6 +216,11 @@ class TestChaCha20Poly1305:
                 assert computed_pt == pt
                 computed_ct = chacha.encrypt(nonce, pt, aad)
                 assert computed_ct == ct + tag
+
+    def test_reused_object_matches_fresh_objects(self):
+        _check_reused_object_matches_fresh_objects(
+            ChaCha20Poly1305, ChaCha20Poly1305.generate_key(), [12]
+        )
 
     def test_buffer_protocol(self):
         key = ChaCha20Poly1305.generate_key()
@@ -679,6 +711,16 @@ class TestAESGCM:
 
         with pytest.raises(ValueError):
             AESGCM.generate_key(129)
+
+    @pytest.mark.parametrize("key_size", [128, 192, 256])
+    def test_reused_object_matches_fresh_objects(self, key_size, backend):
+        # FIPS mode only allows 12-byte nonces.
+        nonce_lengths = (
+            [12] if backend._fips_enabled else [12, 8, 16, 64, 128, 12]
+        )
+        _check_reused_object_matches_fresh_objects(
+            AESGCM, AESGCM.generate_key(key_size), nonce_lengths
+        )
 
     def test_associated_data_none_equal_to_empty_bytestring(self):
         key = AESGCM.generate_key(128)
