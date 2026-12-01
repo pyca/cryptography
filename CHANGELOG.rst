@@ -14,6 +14,11 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* Added :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_sender` and
+  :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_recipient` to
+  :doc:`/hazmat/primitives/hpke`, which return contexts for sealing and
+  opening several messages, each with its own associated data, after a single
+  key encapsulation.
 
 .. _v51-0-1:
 
