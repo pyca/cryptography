@@ -23,7 +23,7 @@ use cryptography_x509::extensions::{
 };
 use cryptography_x509::name::GeneralName;
 use cryptography_x509::oid::{
-    AUTHORITY_KEY_IDENTIFIER_OID, NAME_CONSTRAINTS_OID, SUBJECT_ALTERNATIVE_NAME_OID,
+    AUTHORITY_KEY_IDENTIFIER_OID, NAME_CONSTRAINTS_OID, OID_NAMES, SUBJECT_ALTERNATIVE_NAME_OID,
     SUBJECT_KEY_IDENTIFIER_OID,
 };
 
@@ -91,9 +91,10 @@ impl<B: CryptoOps> Display for ValidationError<'_, B> {
                 write!(f, "candidates exhausted: {inner}")
             }
             ValidationErrorKind::Malformed(err) => err.fmt(f),
-            ValidationErrorKind::ExtensionError { oid, reason } => {
-                write!(f, "invalid extension: {oid}: {reason}")
-            }
+            ValidationErrorKind::ExtensionError { oid, reason } => match OID_NAMES.get(oid) {
+                Some(name) => write!(f, "invalid extension: {name} ({oid}): {reason}"),
+                None => write!(f, "invalid extension: {oid}: {reason}"),
+            },
             ValidationErrorKind::FatalError(err) => write!(f, "fatal error: {err}"),
             ValidationErrorKind::Other(err) => write!(f, "{err}"),
         }
@@ -620,7 +621,16 @@ mod tests {
         });
         assert_eq!(
             err.to_string(),
-            "invalid extension: 2.5.29.17: duplicate extension"
+            "invalid extension: subjectAltName (2.5.29.17): duplicate extension"
+        );
+
+        let err = ValidationError::<PublicKeyErrorOps>::new(ValidationErrorKind::ExtensionError {
+            oid: asn1::oid!(1, 2, 3, 4),
+            reason: "duplicate extension",
+        });
+        assert_eq!(
+            err.to_string(),
+            "invalid extension: 1.2.3.4: duplicate extension"
         );
 
         let err =

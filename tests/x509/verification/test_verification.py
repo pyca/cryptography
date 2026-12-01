@@ -200,7 +200,7 @@ class TestClientVerifier:
         verifier = builder.build_client_verifier()
 
         pattern = (
-            r"invalid extension: 2\.5\.29\.37: "
+            r"invalid extension: extendedKeyUsage \(2\.5\.29\.37\): "
             r"Certificate extension has incorrect criticality"
         )
         with pytest.raises(
@@ -638,23 +638,24 @@ class TestCustomExtensionPolicies:
             ),
         )
 
-        def make_pattern(extension_type: type[ExtensionType]):
+        def make_pattern(name: str, extension_type: type[ExtensionType]):
             return (
-                f"invalid extension: {extension_type.oid.dotted_string}:"
+                f"invalid extension: {name} "
+                rf"\({extension_type.oid.dotted_string}\):"
                 " Certificate extension has incorrect criticality"
             )
 
         builder.build_client_verifier().verify(self.leaf, [])
         with pytest.raises(
             VerificationError,
-            match=make_pattern(x509.KeyUsage),
+            match=make_pattern("keyUsage", x509.KeyUsage),
         ):
             noncrit_key_usage_builder.build_client_verifier().verify(
                 self.leaf, []
             )
         with pytest.raises(
             VerificationError,
-            match=make_pattern(x509.ExtendedKeyUsage),
+            match=make_pattern("extendedKeyUsage", x509.ExtendedKeyUsage),
         ):
             critical_eku_builder.build_client_verifier().verify(self.leaf, [])
 
