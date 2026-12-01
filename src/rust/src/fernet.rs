@@ -98,7 +98,9 @@ fn unverified_token_data(
     Ok((timestamp, data))
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(frozen, subclass, module = "cryptography.hazmat.bindings._rust.fernet")]
+// NO-COVERAGE-END
 pub(crate) struct Fernet {
     // Keyed contexts that every operation starts from a copy of. Keying a
     // context is much more expensive than copying one.
@@ -345,7 +347,9 @@ impl Fernet {
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(frozen, module = "cryptography.hazmat.bindings._rust.fernet")]
+// NO-COVERAGE-END
 pub(crate) struct MultiFernet {
     fernets: Vec<pyo3::Py<Fernet>>,
 }
