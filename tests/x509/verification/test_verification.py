@@ -6,7 +6,7 @@ import datetime
 import os
 import typing
 from functools import lru_cache
-from ipaddress import IPv4Address
+from ipaddress import IPv4Address, IPv6Address
 from typing import Optional
 
 import pytest
@@ -859,11 +859,20 @@ class TestCustomExtensionPolicies:
         # even if the extension policy permits any SANs.
         with pytest.raises(
             VerificationError,
-            match="leaf certificate has no matching subjectAltName",
+            match=r"leaf certificate has no matching subjectAltName for "
+            r"wrong\.io \(",
         ):
             builder.build_server_verifier(DNSName("wrong.io")).verify(
                 self.leaf, []
             )
+        with pytest.raises(
+            VerificationError,
+            match=r"leaf certificate has no matching subjectAltName for "
+            r"2001:db8::1 \(",
+        ):
+            builder.build_server_verifier(
+                IPAddress(IPv6Address("2001:db8::1"))
+            ).verify(self.leaf, [])
 
 
 class TestNameConstraints:

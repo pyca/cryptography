@@ -5,6 +5,7 @@
 mod extension;
 
 use std::collections::HashSet;
+use std::fmt::Display;
 use std::ops::{Deref, Range};
 use std::sync::{Arc, LazyLock};
 
@@ -224,6 +225,15 @@ impl Subject<'_> {
     /// match this `Subject`.
     pub fn matches(&self, san: &SubjectAlternativeName<'_>) -> bool {
         san.clone().any(|gn| self.subject_alt_name_matches(&gn))
+    }
+}
+
+impl Display for Subject<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DNS(name) => f.write_str(name.as_str()),
+            Self::IP(addr) => addr.fmt(f),
+        }
     }
 }
 
@@ -642,9 +652,9 @@ fn permits_subject_alternative_name<'chain, B: CryptoOps>(
     };
 
     if !subject.matches(san) {
-        return Err(ValidationError::new(ValidationErrorKind::Other(
-            "leaf certificate has no matching subjectAltName".into(),
-        )));
+        return Err(ValidationError::new(ValidationErrorKind::Other(format!(
+            "leaf certificate has no matching subjectAltName for {subject}"
+        ))));
     }
 
     Ok(())
