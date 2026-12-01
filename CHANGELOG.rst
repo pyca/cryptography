@@ -6,8 +6,7 @@ Changelog
 51.0.0 - `main`_
 ~~~~~~~~~~~~~~~~
 
-.. note:: This version is not yet released and is under active development.
-
+* Updated Windows, macOS, and Linux wheels to be compiled with OpenSSL 4.1.1.
 * We no longer publish wheels for PyPy 3.11; it can still be installed from
   source. We now publish wheels for PyPy 3.12.
 * Added :class:`~cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1`
