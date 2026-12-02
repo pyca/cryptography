@@ -238,6 +238,16 @@ class TestMultiFernet:
         with pytest.raises(ValueError):
             MultiFernet([])
 
+    def test_iterable_argument(self):
+        f1 = Fernet(base64.urlsafe_b64encode(b"\x00" * 32))
+        f2 = Fernet(base64.urlsafe_b64encode(b"\x01" * 32))
+        f = MultiFernet(x for x in [f1, f2])
+        assert f.decrypt(f2.encrypt(b"abc")) == b"abc"
+
+    def test_non_fernet_element(self):
+        with pytest.raises(TypeError):
+            MultiFernet(typing.cast(typing.Any, [object()]))
+
     def test_non_iterable_argument(self):
         with pytest.raises(TypeError):
             MultiFernet(typing.cast(typing.Any, None))

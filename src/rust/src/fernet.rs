@@ -392,7 +392,11 @@ impl MultiFernet {
 #[pyo3::pymethods]
 impl MultiFernet {
     #[new]
-    fn new(fernets: Vec<pyo3::Py<Fernet>>) -> CryptographyResult<MultiFernet> {
+    fn new(fernets: &pyo3::Bound<'_, pyo3::PyAny>) -> CryptographyResult<MultiFernet> {
+        let fernets = fernets
+            .try_iter()?
+            .map(|f| Ok(f?.cast_into::<Fernet>()?.unbind()))
+            .collect::<pyo3::PyResult<Vec<_>>>()?;
         if fernets.is_empty() {
             return Err(CryptographyError::from(
                 pyo3::exceptions::PyValueError::new_err(

@@ -8,6 +8,9 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Fixed a regression in 51.0.0 where :class:`~cryptography.fernet.MultiFernet`
+  no longer accepted a generator (or any other iterable that is not a
+  sequence) of :class:`~cryptography.fernet.Fernet` instances.
 * Fixed a regression in 51.0.0 where :class:`~cryptography.fernet.Fernet`
   rejected keys and tokens whose base64 encoding has non-zero trailing bits or
   contains ASCII whitespace.
