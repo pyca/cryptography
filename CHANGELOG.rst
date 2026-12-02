@@ -8,10 +8,6 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
-* :class:`~cryptography.fernet.Fernet` once again accepts keys and tokens whose
-  base64 encoding has non-zero trailing bits or contains ASCII whitespace,
-  restoring compatibility with versions prior to 51.0.0.
-
 .. _v51-0-0:
 
 51.0.0 - 2026-12-01
