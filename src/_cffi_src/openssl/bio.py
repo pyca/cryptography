@@ -35,6 +35,16 @@ void BIO_ADDR_free(BIO_ADDR *);
 """
 
 CUSTOMIZATIONS = """
+#ifdef OPENSSL_NO_SOCK
+BIO_ADDR *BIO_ADDR_new(void) {
+    return NULL;
+}
+
+void BIO_ADDR_free(BIO_ADDR *ptr) {
+    (void)ptr;
+}
+#endif
+
 #if CRYPTOGRAPHY_IS_LIBRESSL || CRYPTOGRAPHY_IS_BORINGSSL \
     || CRYPTOGRAPHY_IS_AWSLC
 

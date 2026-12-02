@@ -445,6 +445,14 @@ int SSL_CTX_set_client_cert_engine(SSL_CTX *, ENGINE *);
 """
 
 CUSTOMIZATIONS = """
+#if defined(OPENSSL_NO_SOCK) && !CRYPTOGRAPHY_IS_BORINGSSL && !CRYPTOGRAPHY_IS_AWSLC
+int (*DTLSv1_listen)(SSL *, BIO_ADDR *) = NULL;
+#endif
+
+#ifdef OPENSSL_NO_SOCK
+int (*SSL_set_fd)(SSL *, int) = NULL;
+#endif
+
 #ifdef OPENSSL_NO_ENGINE
 int (*SSL_CTX_set_client_cert_engine)(SSL_CTX *, ENGINE *) = NULL;
 #endif
