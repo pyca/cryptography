@@ -1,6 +1,15 @@
 Changelog
 =========
 
+.. _v51-0-1:
+
+51.0.1 - `main`_
+~~~~~~~~~~~~~~~~
+
+* Fixed a regression in 51.0.0 where :class:`~cryptography.fernet.MultiFernet`
+  no longer accepted arbitrary iterables (such as generators) of
+  :class:`~cryptography.fernet.Fernet` instances.
+
 .. _v51-0-0:
 
 51.0.0 - 2026-12-01
