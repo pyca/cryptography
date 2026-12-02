@@ -7,8 +7,8 @@ Changelog
 ~~~~~~~~~~~~~~~~
 
 * Fixed a regression in 51.0.0 where :class:`~cryptography.fernet.MultiFernet`
-  no longer accepted arbitrary iterables (such as generators) of
-  :class:`~cryptography.fernet.Fernet` instances.
+  no longer accepted a generator (or any other iterable that is not a
+  sequence) of :class:`~cryptography.fernet.Fernet` instances.
 
 .. _v51-0-0:
 
