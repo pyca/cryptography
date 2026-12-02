@@ -1,6 +1,13 @@
 Changelog
 =========
 
+.. _v52-0-0:
+
+52.0.0 - `main`_
+~~~~~~~~~~~~~~~~
+
+.. note:: This version is not yet released and is under active development.
+
 .. _v51-0-0:
 
 51.0.0 - 2026-12-01
