@@ -380,13 +380,13 @@ jobs:
             PATH: paramiko
           - DOWNSTREAM: pyopenssl
             REPO: pyca/pyopenssl
-            # Latest commit on the pyopenssl main branch, as of Oct 28, 2026.
-            REF: 1487da3773b0db3977353c9e379ad74124002c43
+            # Latest commit on the pyopenssl main branch, as of Dec 02, 2026.
+            REF: edd41a01e7853958afe578df97198400fc13c80f
             PATH: pyopenssl
           - DOWNSTREAM: pyopenssl-release
             REPO: pyca/pyopenssl
-            # Latest release tag of pyopenssl-release, as of Aug 02, 2026.
-            REF: 26.4.0
+            # Latest release tag of pyopenssl-release, as of Dec 02, 2026.
+            REF: 26.5.1
             PATH: pyopenssl
           - DOWNSTREAM: twisted
             REPO: twisted/twisted
@@ -410,13 +410,13 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Nov 24, 2026.
-            REF: 046618526875cad96d23043bef78b3ffd422b033
+            # Latest commit on the mitmproxy main branch, as of Dec 02, 2026.
+            REF: a8e2fe536f4967c3a85c7cebe6fd8ff5953e938d
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Nov 30, 2026.
-            REF: 9013d7c566da2d2f714eedc4fbacf8133b8f29a6
+            # Latest commit on the scapy master branch, as of Dec 02, 2026.
+            REF: 9192d1460fdf2770526394e3f26d2ea1e26f7409
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python

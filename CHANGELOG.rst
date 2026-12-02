@@ -1,10 +1,12 @@
 Changelog
 =========
 
-.. _v51-0-1:
+.. _v52-0-0:
 
-51.0.1 - `main`_
+52.0.0 - `main`_
 ~~~~~~~~~~~~~~~~
+
+.. note:: This version is not yet released and is under active development.
 
 * Fixed a regression in 51.0.0 where :class:`~cryptography.fernet.MultiFernet`
   no longer accepted a generator (or any other iterable that is not a
