@@ -420,8 +420,8 @@ jobs:
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 01, 2026.
-            REF: de812c7198d3f13dd8c6de3df70c961f38e9c65b
+            # Latest commit on the sigstore-python main branch, as of Dec 03, 2026.
+            REF: c98a5c4fa74492c9ba2db96f8c47c12adb8a9d05
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15
