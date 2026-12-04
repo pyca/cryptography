@@ -6157,8 +6157,7 @@ class TestDSACertificate:
         ca, cert = _generate_ca_and_leaf(
             issuer_private_key, subject_private_key
         )
-        with pytest.warns(utils.DeprecatedIn51):
-            cert.verify_directly_issued_by(ca)
+        cert.verify_directly_issued_by(ca)
 
     def test_verify_directly_issued_by_dsa_bad_sig(self):
         issuer_private_key = DSA_KEY_3072.private_key()
@@ -6168,8 +6167,7 @@ class TestDSACertificate:
         )
         cert_bad_sig = _break_cert_sig(cert)
         with pytest.raises(InvalidSignature):
-            with pytest.warns(utils.DeprecatedIn51):
-                cert_bad_sig.verify_directly_issued_by(ca)
+            cert_bad_sig.verify_directly_issued_by(ca)
 
 
 @pytest.mark.supported(

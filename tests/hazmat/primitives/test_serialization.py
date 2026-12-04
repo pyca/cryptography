@@ -512,7 +512,7 @@ class TestDERSerialization:
                 "dsa",
                 decrepit_dsa.DSAPrivateKey,
                 lambda backend: True,
-                utils.DeprecatedIn51,
+                None,
             ),
             (
                 "dh-pkcs3",
