@@ -10,9 +10,7 @@ case "${1}" in
         ;;
     run)
         cd josepy
-        # josepy's tests load a DSA key, which now emits a deprecation
-        # warning.
-        pytest -W "ignore:DSA is deprecated:cryptography.utils.CryptographyDeprecationWarning" tests
+        pytest tests
         ;;
     *)
         exit 1
