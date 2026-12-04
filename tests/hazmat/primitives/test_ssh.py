@@ -16,9 +16,9 @@ from cryptography.exceptions import (
     InvalidTag,
     UnsupportedAlgorithm,
 )
+from cryptography.hazmat.decrepit.asymmetric import dsa
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import (
-    dsa,
     ec,
     ed25519,
     mldsa,
@@ -798,13 +798,12 @@ class TestOpenSSHSerialization:
         ],
     )
     def test_dsa_private_key_sizes(self, key_path, supported):
-        with pytest.warns(utils.DeprecatedIn51):
-            key = load_vectors_from_file(
-                os.path.join("asymmetric", *key_path),
-                lambda pemfile: load_pem_private_key(pemfile.read(), None),
-                mode="rb",
-            )
-            assert isinstance(key, dsa.DSAPrivateKey)
+        key = load_vectors_from_file(
+            os.path.join("asymmetric", *key_path),
+            lambda pemfile: load_pem_private_key(pemfile.read(), None),
+            mode="rb",
+        )
+        assert isinstance(key, dsa.DSAPrivateKey)
         if supported:
             with pytest.warns(utils.DeprecatedIn40):
                 res = key.private_bytes(
@@ -1019,8 +1018,7 @@ class TestDSSSSHSerialization:
             key = load_ssh_public_key(ssh_key)
 
         assert key is not None
-        with pytest.warns(utils.DeprecatedIn51):
-            assert isinstance(key, dsa.DSAPublicKey)
+        assert isinstance(key, dsa.DSAPublicKey)
 
         numbers = key.public_numbers()
 
@@ -1049,11 +1047,10 @@ class TestDSSSSHSerialization:
             "b656",
             16,
         )
-        with pytest.warns(utils.DeprecatedIn51):
-            expected = dsa.DSAPublicNumbers(
-                expected_y,
-                dsa.DSAParameterNumbers(expected_p, expected_q, expected_g),
-            )
+        expected = dsa.DSAPublicNumbers(
+            expected_y,
+            dsa.DSAParameterNumbers(expected_p, expected_q, expected_g),
+        )
 
         assert numbers == expected
 
