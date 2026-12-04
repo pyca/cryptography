@@ -8,6 +8,12 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Added :mod:`cryptography.hazmat.decrepit.asymmetric.dsa`, which provides DSA
+  without a deprecation warning for users who need interoperability with
+  legacy systems. DSA remains deprecated in
+  ``cryptography.hazmat.primitives.asymmetric.dsa`` and will be removed from
+  there in a future release.
+
 .. _v51-0-1:
 
 51.0.1 - 2026-12-03
