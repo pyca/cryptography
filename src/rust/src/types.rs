@@ -49,8 +49,6 @@ pub static DEPRECATED_IN_43: LazyPyImport =
     LazyPyImport::new("cryptography.utils", &["DeprecatedIn43"]);
 pub static DEPRECATED_IN_50: LazyPyImport =
     LazyPyImport::new("cryptography.utils", &["DeprecatedIn50"]);
-pub static DEPRECATED_IN_51: LazyPyImport =
-    LazyPyImport::new("cryptography.utils", &["DeprecatedIn51"]);
 
 pub static KEY_SERIALIZATION_ENCRYPTION_BUILDER: LazyPyImport = LazyPyImport::new(
     "cryptography.hazmat.primitives._serialization",
