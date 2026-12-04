@@ -4346,7 +4346,7 @@ instances. The following common OIDs are available as constants.
     .. attribute:: DSA
 
         Corresponds to the dotted string ``"1.2.840.10040.4.1"``. This is a
-        :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`
+        :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`
         public key.
 
     .. attribute:: EC_PUBLIC_KEY

@@ -55,7 +55,7 @@ union type aliases can be used instead to reference a multitude of key types.
     Type alias: A union of all public key types supported:
     :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey`,
@@ -69,7 +69,7 @@ union type aliases can be used instead to reference a multitude of key types.
     Type alias: A union of all private key types supported:
     :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`,
@@ -83,7 +83,7 @@ union type aliases can be used instead to reference a multitude of key types.
     Type alias: A union of all public key types supported for X.509
     certificates:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey`,
@@ -100,7 +100,7 @@ union type aliases can be used instead to reference a multitude of key types.
 
     Allowed:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey`.
@@ -115,7 +115,7 @@ union type aliases can be used instead to reference a multitude of key types.
 
     Allowed:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`.
