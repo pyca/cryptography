@@ -51,9 +51,9 @@ Asymmetric Utilities
     and
     :meth:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey.verify`
     as well as DSA
-    :meth:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey.sign`
+    :meth:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey.sign`
     and
-    :meth:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey.verify`
+    :meth:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey.verify`
     methods.
 
     For elliptic curves it can be passed as the ``algorithm`` in
