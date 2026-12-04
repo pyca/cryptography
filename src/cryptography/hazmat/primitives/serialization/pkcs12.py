@@ -9,10 +9,10 @@ from collections.abc import Iterable
 
 from cryptography import x509
 from cryptography.hazmat.bindings._rust import pkcs12 as rust_pkcs12
+from cryptography.hazmat.decrepit.asymmetric import dsa
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives._serialization import PBES as PBES
 from cryptography.hazmat.primitives.asymmetric import (
-    dsa,
     ec,
     ed448,
     ed25519,
@@ -33,7 +33,7 @@ __all__ = [
 
 PKCS12PrivateKeyTypes = typing.Union[
     rsa.RSAPrivateKey,
-    dsa._DSAPrivateKey,
+    dsa.DSAPrivateKey,
     ec.EllipticCurvePrivateKey,
     ed25519.Ed25519PrivateKey,
     ed448.Ed448PrivateKey,
@@ -54,7 +54,7 @@ class PKCS12KeyAndCertificates:
             key,
             (
                 rsa.RSAPrivateKey,
-                dsa._DSAPrivateKey,
+                dsa.DSAPrivateKey,
                 ec.EllipticCurvePrivateKey,
                 ed25519.Ed25519PrivateKey,
                 ed448.Ed448PrivateKey,
@@ -150,7 +150,7 @@ def serialize_key_and_certificates(
         key,
         (
             rsa.RSAPrivateKey,
-            dsa._DSAPrivateKey,
+            dsa.DSAPrivateKey,
             ec.EllipticCurvePrivateKey,
             ed25519.Ed25519PrivateKey,
             ed448.Ed448PrivateKey,

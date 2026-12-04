@@ -11,7 +11,7 @@ use crate::{error, exceptions, types};
 
 fn warn_dsa_deprecated(py: pyo3::Python<'_>) -> pyo3::PyResult<()> {
     let warning_cls = types::DEPRECATED_IN_51.get(py)?;
-    let message = c"DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.";
+    let message = c"DSA is deprecated. Use a more modern signature algorithm.";
     pyo3::PyErr::warn(py, &warning_cls, message, 1)
 }
 
@@ -353,7 +353,7 @@ fn check_dsa_private_numbers(
 
 #[pyo3::pyclass(
     frozen,
-    module = "cryptography.hazmat.primitives.asymmetric.dsa",
+    module = "cryptography.hazmat.decrepit.asymmetric.dsa",
     name = "DSAPrivateNumbers"
 )]
 struct DsaPrivateNumbers {
@@ -365,7 +365,7 @@ struct DsaPrivateNumbers {
 
 #[pyo3::pyclass(
     frozen,
-    module = "cryptography.hazmat.primitives.asymmetric.dsa",
+    module = "cryptography.hazmat.decrepit.asymmetric.dsa",
     name = "DSAPublicNumbers"
 )]
 struct DsaPublicNumbers {
@@ -377,7 +377,7 @@ struct DsaPublicNumbers {
 
 #[pyo3::pyclass(
     frozen,
-    module = "cryptography.hazmat.primitives.asymmetric.dsa",
+    module = "cryptography.hazmat.decrepit.asymmetric.dsa",
     name = "DSAParameterNumbers"
 )]
 struct DsaParameterNumbers {

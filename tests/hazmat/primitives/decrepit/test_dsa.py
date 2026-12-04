@@ -13,25 +13,24 @@ import pytest
 from cryptography import utils
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.bindings._rust import openssl as rust_openssl
+from cryptography.hazmat.decrepit.asymmetric import dsa
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import dsa
 from cryptography.hazmat.primitives.asymmetric.utils import (
     Prehashed,
     encode_dss_signature,
 )
 
-from ...doubles import DummyHashAlgorithm, DummyKeySerializationEncryption
-from ...utils import (
+from ....doubles import DummyHashAlgorithm, DummyKeySerializationEncryption
+from ....utils import (
     load_fips_dsa_key_pair_vectors,
     load_fips_dsa_sig_vectors,
     load_vectors_from_file,
 )
-from .fixtures_dsa import DSA_KEY_1024, DSA_KEY_2048, DSA_KEY_3072
-from .utils import skip_fips_traditional_openssl
+from ..fixtures_dsa import DSA_KEY_1024, DSA_KEY_2048, DSA_KEY_3072
+from ..utils import skip_fips_traditional_openssl
 
-# Accessing any attribute of the dsa module and loading any DSA key emits the
-# DSA deprecation warning. Ignore it module-wide rather than wrapping every
-# call site.
+# Loading any DSA key emits the DSA deprecation warning. Ignore it
+# module-wide rather than wrapping every call site.
 pytestmark = pytest.mark.filterwarnings(
     "ignore:DSA is deprecated"
     ":cryptography.utils.CryptographyDeprecationWarning"
@@ -1128,3 +1127,38 @@ class TestDSAPEMPublicKeySerialization:
         key = DSA_KEY_2048.private_key().public_key()
         with pytest.raises((ValueError, TypeError)):
             key.public_bytes(encoding, fmt)
+
+
+def test_deprecated_dsa_import_with_warning():
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            DSAParameterNumbers,  # noqa: F401
+        )
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            DSAParameters,  # noqa: F401
+        )
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            DSAPrivateKey,  # noqa: F401
+        )
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            DSAPrivateNumbers,  # noqa: F401
+        )
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            DSAPublicKey,  # noqa: F401
+        )
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            DSAPublicNumbers,  # noqa: F401
+        )
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            generate_parameters,  # noqa: F401
+        )
+    with pytest.warns(utils.CryptographyDeprecationWarning):
+        from cryptography.hazmat.primitives.asymmetric.dsa import (
+            generate_private_key,  # noqa: F401
+        )

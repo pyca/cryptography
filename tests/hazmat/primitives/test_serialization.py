@@ -16,6 +16,7 @@ import pytest
 from cryptography import utils
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.bindings._rust import openssl as rust_openssl
+from cryptography.hazmat.decrepit.asymmetric import dsa as decrepit_dsa
 from cryptography.hazmat.decrepit.ciphers.algorithms import _DES, ARC4, RC2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import (
@@ -509,7 +510,7 @@ class TestDERSerialization:
             ("ec", ec.EllipticCurvePrivateKey, lambda backend: True, None),
             (
                 "dsa",
-                dsa._DSAPrivateKey,
+                decrepit_dsa.DSAPrivateKey,
                 lambda backend: True,
                 utils.DeprecatedIn51,
             ),
