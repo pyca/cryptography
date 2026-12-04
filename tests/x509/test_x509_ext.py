@@ -2395,6 +2395,39 @@ class TestRFC822Name:
         with pytest.raises(ValueError):
             x509.RFC822Name("")
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            # parseaddr strips these, so the value that would be encoded
+            # is not the mailbox that was validated.
+            "<email@host.com>",
+            "email@host.com>",
+            "<email@host.com",
+            " email@host.com ",
+            "email @host.com",
+            "email@host.com\n",
+            "email@host.com\r\n",
+            "email@host.com\t",
+            "email@host.com;",
+            # parseaddr returns only the first address.
+            "email@host.com, admin@host.com",
+            # parseaddr passes control characters through untouched.
+            "email@host.com\x00",
+            "email\x00@host.com",
+            "email@host.com\x7f",
+        ],
+    )
+    def test_not_a_mailbox(self, value):
+        with pytest.raises(ValueError):
+            x509.RFC822Name(value)
+
+    def test_init_without_validation_allows_non_mailbox(self):
+        # Parsing a certificate must still surface the value as it was
+        # encoded, however malformed.
+        value = "email@host.com\x00"
+        gn = x509.RFC822Name._init_without_validation(value)
+        assert gn.value == value
+
     def test_single_label(self):
         gn = x509.RFC822Name("administrator")
         assert gn.value == "administrator"
