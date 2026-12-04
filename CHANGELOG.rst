@@ -3,7 +3,7 @@ Changelog
 
 .. _v51-0-1:
 
-51.0.1 - 2026-12-02
+51.0.1 - 2026-12-03
 ~~~~~~~~~~~~~~~~~~~
 
 * Fixed a regression in 51.0.0 where :class:`~cryptography.fernet.MultiFernet`
