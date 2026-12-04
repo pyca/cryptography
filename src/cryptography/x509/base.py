@@ -11,9 +11,9 @@ from collections.abc import Iterable
 
 from cryptography import utils
 from cryptography.hazmat.bindings._rust import x509 as rust_x509
+from cryptography.hazmat.decrepit.asymmetric import dsa
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import (
-    dsa,
     ec,
     ed448,
     ed25519,
@@ -365,7 +365,7 @@ class CertificateBuilder:
         if not isinstance(
             key,
             (
-                dsa._DSAPublicKey,
+                dsa.DSAPublicKey,
                 rsa.RSAPublicKey,
                 ec.EllipticCurvePublicKey,
                 ed25519.Ed25519PublicKey,

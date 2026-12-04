@@ -483,15 +483,13 @@ pub static MLDSA87_PUBLIC_KEY: LazyPyImport = LazyPyImport::new(
     &["MLDSA87PublicKey"],
 );
 
-// These use the private aliases so that looking them up doesn't emit the
-// DSA deprecation warning.
 pub static DSA_PRIVATE_KEY: LazyPyImport = LazyPyImport::new(
-    "cryptography.hazmat.primitives.asymmetric.dsa",
-    &["_DSAPrivateKey"],
+    "cryptography.hazmat.decrepit.asymmetric.dsa",
+    &["DSAPrivateKey"],
 );
 pub static DSA_PUBLIC_KEY: LazyPyImport = LazyPyImport::new(
-    "cryptography.hazmat.primitives.asymmetric.dsa",
-    &["_DSAPublicKey"],
+    "cryptography.hazmat.decrepit.asymmetric.dsa",
+    &["DSAPublicKey"],
 );
 
 #[cfg(not(Py_3_11))]
