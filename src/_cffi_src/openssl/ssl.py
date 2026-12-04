@@ -20,6 +20,8 @@ static const long Cryptography_HAS_PSK_TLSv1_3;
 static const long Cryptography_HAS_VERIFIED_CHAIN;
 static const long Cryptography_HAS_KEYLOG;
 static const long Cryptography_HAS_SSL_COOKIE;
+static const long Cryptography_HAS_DTLSV1_LISTEN;
+static const long Cryptography_HAS_SSL_SET_FD;
 
 static const long Cryptography_HAS_SSL_OP_IGNORE_UNEXPECTED_EOF;
 static const long Cryptography_HAS_NEXTPROTONEG;
@@ -447,11 +449,17 @@ int SSL_CTX_set_client_cert_engine(SSL_CTX *, ENGINE *);
 CUSTOMIZATIONS = """
 #if defined(OPENSSL_NO_SOCK) && !CRYPTOGRAPHY_IS_BORINGSSL \
     && !CRYPTOGRAPHY_IS_AWSLC
+static const long Cryptography_HAS_DTLSV1_LISTEN = 0;
 int (*DTLSv1_listen)(SSL *, BIO_ADDR *) = NULL;
+#else
+static const long Cryptography_HAS_DTLSV1_LISTEN = 1;
 #endif
 
 #ifdef OPENSSL_NO_SOCK
+static const long Cryptography_HAS_SSL_SET_FD = 0;
 int (*SSL_set_fd)(SSL *, int) = NULL;
+#else
+static const long Cryptography_HAS_SSL_SET_FD = 1;
 #endif
 
 #ifdef OPENSSL_NO_ENGINE

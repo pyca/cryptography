@@ -136,6 +136,25 @@ def cryptography_has_ssl_cookie() -> list[str]:
     ]
 
 
+def cryptography_has_ssl_set_fd() -> list[str]:
+    return [
+        "SSL_set_fd",
+    ]
+
+
+def cryptography_has_dtlsv1_listen() -> list[str]:
+    return [
+        "DTLSv1_listen",
+    ]
+
+
+def cryptography_has_bio_addr() -> list[str]:
+    return [
+        "BIO_ADDR_new",
+        "BIO_ADDR_free",
+    ]
+
+
 def cryptography_has_prime_checks() -> list[str]:
     return [
         "BN_prime_checks_for_size",
@@ -185,6 +204,9 @@ CONDITIONAL_NAMES = {
     "Cryptography_HAS_SRTP": cryptography_has_srtp,
     "Cryptography_HAS_DTLS_GET_DATA_MTU": cryptography_has_dtls_get_data_mtu,
     "Cryptography_HAS_SSL_COOKIE": cryptography_has_ssl_cookie,
+    "Cryptography_HAS_SSL_SET_FD": cryptography_has_ssl_set_fd,
+    "Cryptography_HAS_DTLSV1_LISTEN": cryptography_has_dtlsv1_listen,
+    "Cryptography_HAS_BIO_ADDR": cryptography_has_bio_addr,
     "Cryptography_HAS_PRIME_CHECKS": cryptography_has_prime_checks,
     "Cryptography_HAS_UNEXPECTED_EOF_WHILE_READING": (
         cryptography_has_unexpected_eof_while_reading
