@@ -474,7 +474,9 @@ class TestOpenSSHSerialization:
     def test_load_ssh_private_key_errors(self):
         # bad kdf
         data = self.make_file(kdfname=b"unknown", ciphername=b"aes256-ctr")
-        with raises_unsupported_algorithm(None):
+        with pytest.raises(
+            UnsupportedAlgorithm, match="Unsupported KDF: b'unknown'"
+        ):
             load_ssh_private_key(data, None)
 
         # bad cipher
@@ -2191,7 +2193,7 @@ class TestSSHSK:
         ssh.load_application(self.ssh_str("ssh:test"))
 
     def test_load_application_valueerror(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"\(b'hss:test'\)"):
             ssh.load_application(self.ssh_str("hss:test"))
 
 

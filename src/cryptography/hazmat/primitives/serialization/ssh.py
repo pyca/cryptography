@@ -766,7 +766,7 @@ def load_application(data) -> tuple[memoryview, memoryview]:
     if not application.tobytes().startswith(b"ssh:"):
         raise ValueError(
             "U2F application string does not start with b'ssh:' "
-            f"({application})"
+            f"({application.tobytes()!r})"
         )
     return application, data
 
@@ -905,7 +905,9 @@ def load_ssh_private_key(
                 f"Unsupported cipher: {ciphername_bytes!r}"
             )
         if kdfname != _BCRYPT:
-            raise UnsupportedAlgorithm(f"Unsupported KDF: {kdfname!r}")
+            raise UnsupportedAlgorithm(
+                f"Unsupported KDF: {kdfname.tobytes()!r}"
+            )
         blklen = _SSH_CIPHERS[ciphername_bytes].block_len
         tag_len = _SSH_CIPHERS[ciphername_bytes].tag_len
         # load secret data
