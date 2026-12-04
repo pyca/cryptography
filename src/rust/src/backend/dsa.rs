@@ -37,21 +37,19 @@ struct DsaParameters {
 }
 
 pub(crate) fn private_key_from_pkey(
-    _py: pyo3::Python<'_>,
     pkey: &openssl::pkey::PKeyRef<openssl::pkey::Private>,
-) -> CryptographyResult<DsaPrivateKey> {
-    Ok(DsaPrivateKey {
+) -> DsaPrivateKey {
+    DsaPrivateKey {
         pkey: pkey.to_owned(),
-    })
+    }
 }
 
 pub(crate) fn public_key_from_pkey(
-    _py: pyo3::Python<'_>,
     pkey: &openssl::pkey::PKeyRef<openssl::pkey::Public>,
-) -> CryptographyResult<DsaPublicKey> {
-    Ok(DsaPublicKey {
+) -> DsaPublicKey {
+    DsaPublicKey {
         pkey: pkey.to_owned(),
-    })
+    }
 }
 
 #[pyo3::pyfunction]
