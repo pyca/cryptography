@@ -410,8 +410,8 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 02, 2026.
-            REF: a8e2fe536f4967c3a85c7cebe6fd8ff5953e938d
+            # Latest commit on the mitmproxy main branch, as of Dec 05, 2026.
+            REF: aee2aad41a3736779d1f7bbe0000088f535bc1e9
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
