@@ -65,6 +65,8 @@ _ECDSA_NISTP384 = b"ecdsa-sha2-nistp384"
 _ECDSA_NISTP521 = b"ecdsa-sha2-nistp521"
 _SSH_MLDSA44_ED25519 = b"ssh-mldsa44-ed25519"
 _CERT_SUFFIX = b"-cert-v01@openssh.com"
+# Unlike the other certificate types, this one has no "-v01@openssh.com".
+_SSH_MLDSA44_ED25519_CERT = b"ssh-mldsa44-ed25519-cert"
 
 # U2F application string suffixed pubkey
 _SK_SSH_ED25519 = b"sk-ssh-ed25519@openssh.com"
@@ -85,6 +87,11 @@ _DEFAULT_CIPHER = b"aes256-ctr"
 _DEFAULT_ROUNDS = 16
 
 _MLDSA44_PUBLIC_KEY_LENGTH = 1312
+_MLDSA44_SIGNATURE_LENGTH = 2420
+
+# From draft-ietf-lamps-pq-composite-sigs
+_COMPOSITE_PREFIX = b"CompositeAlgorithmSignatures2025"
+_COMPOSITE_LABEL = b"COMPSIG-MLDSA44-Ed25519-SHA512"
 
 # padding for max blocksize
 _PADDING = memoryview(bytearray(range(1, 1 + 16)))
@@ -597,6 +604,14 @@ class _SSHFormatEd25519:
         f_priv.put_sshstr(f_keypair)
 
 
+def _mldsa44_ed25519_message(data: bytes) -> bytes:
+    """The message that both component keys of a composite key sign."""
+    h = hashes.Hash(hashes.SHA512())
+    h.update(data)
+    # SSH always uses an empty context, so its length is zero.
+    return _COMPOSITE_PREFIX + _COMPOSITE_LABEL + b"\x00" + h.finalize()
+
+
 class MLDSA44Ed25519PrivateKey:
     """An OpenSSH ``ssh-mldsa44-ed25519`` composite private key."""
 
@@ -616,6 +631,12 @@ class MLDSA44Ed25519PrivateKey:
         return MLDSA44Ed25519PublicKey(
             self._mldsa_key.public_key(), self._ed25519_key.public_key()
         )
+
+    def _sign(self, data: bytes) -> bytes:
+        message = _mldsa44_ed25519_message(data)
+        return self._mldsa_key.sign(
+            message, _COMPOSITE_LABEL
+        ) + self._ed25519_key.sign(message)
 
     def private_bytes(
         self,
@@ -678,6 +699,15 @@ class MLDSA44Ed25519PublicKey:
                 "OpenSSH format must be used with OpenSSH encoding"
             )
         return serialize_ssh_public_key(self)
+
+    def _verify(self, signature: bytes, data: bytes) -> None:
+        message = _mldsa44_ed25519_message(data)
+        self._mldsa_key.verify(
+            signature[:_MLDSA44_SIGNATURE_LENGTH], message, _COMPOSITE_LABEL
+        )
+        self._ed25519_key.verify(
+            signature[_MLDSA44_SIGNATURE_LENGTH:], message
+        )
 
 
 class _SSHFormatMLDSA44Ed25519:
@@ -1066,6 +1096,7 @@ SSHCertPublicKeyTypes = typing.Union[
     ec.EllipticCurvePublicKey,
     rsa.RSAPublicKey,
     ed25519.Ed25519PublicKey,
+    MLDSA44Ed25519PublicKey,
 ]
 
 
@@ -1158,12 +1189,6 @@ class SSHCertificate:
         return self._extensions
 
     def signature_key(self) -> SSHCertPublicKeyTypes:
-        # MLDSA44Ed25519PublicKey can't verify signatures.
-        if self._sig_type == _SSH_MLDSA44_ED25519:
-            raise UnsupportedAlgorithm(
-                "Certificates signed with ssh-mldsa44-ed25519 keys are not "
-                "supported"
-            )
         sigformat = _lookup_kformat(self._sig_type)
         signature_key, sigkey_rest = sigformat.load_public(self._sig_key)
         _check_empty(sigkey_rest)
@@ -1180,6 +1205,10 @@ class SSHCertificate:
         signature_key = self.signature_key()
         if isinstance(signature_key, ed25519.Ed25519PublicKey):
             signature_key.verify(
+                bytes(self._signature), bytes(self._tbs_cert_body)
+            )
+        elif isinstance(signature_key, MLDSA44Ed25519PublicKey):
+            signature_key._verify(
                 bytes(self._signature), bytes(self._tbs_cert_body)
             )
         elif isinstance(signature_key, ec.EllipticCurvePublicKey):
@@ -1231,7 +1260,10 @@ def _load_ssh_public_identity(
     key_type = orig_key_type = m.group(1)
     key_body = m.group(2)
     with_cert = False
-    if key_type.endswith(_CERT_SUFFIX):
+    if key_type == _SSH_MLDSA44_ED25519_CERT:
+        with_cert = True
+        key_type = _SSH_MLDSA44_ED25519
+    elif key_type.endswith(_CERT_SUFFIX):
         with_cert = True
         key_type = key_type[: -len(_CERT_SUFFIX)]
     if key_type == _SSH_DSA and not _legacy_dsa_allowed:
@@ -1415,6 +1447,7 @@ SSHCertPrivateKeyTypes = typing.Union[
     ec.EllipticCurvePrivateKey,
     rsa.RSAPrivateKey,
     ed25519.Ed25519PrivateKey,
+    MLDSA44Ed25519PrivateKey,
 ]
 
 
@@ -1457,6 +1490,7 @@ class SSHCertificateBuilder:
                 ec.EllipticCurvePublicKey,
                 rsa.RSAPublicKey,
                 ed25519.Ed25519PublicKey,
+                MLDSA44Ed25519PublicKey,
             ),
         ):
             raise TypeError("Unsupported key type")
@@ -1694,6 +1728,7 @@ class SSHCertificateBuilder:
                 ec.EllipticCurvePrivateKey,
                 rsa.RSAPrivateKey,
                 ed25519.Ed25519PrivateKey,
+                MLDSA44Ed25519PrivateKey,
             ),
         ):
             raise TypeError("Unsupported private key type")
@@ -1734,7 +1769,10 @@ class SSHCertificateBuilder:
         self._extensions.sort(key=lambda x: x[0])
 
         key_type = _get_ssh_key_type(self._public_key)
-        cert_prefix = key_type + _CERT_SUFFIX
+        if key_type == _SSH_MLDSA44_ED25519:
+            cert_prefix = _SSH_MLDSA44_ED25519_CERT
+        else:
+            cert_prefix = key_type + _CERT_SUFFIX
 
         # Marshal the bytes to be signed
         nonce = os.urandom(32)
@@ -1782,9 +1820,17 @@ class SSHCertificateBuilder:
         f.put_sshstr(caf.tobytes())
         # Sigs according to the rules defined for the CA's public key
         # (RFC4253 section 6.6 for ssh-rsa, RFC5656 for ECDSA,
-        # and RFC8032 for Ed25519).
+        # RFC8032 for Ed25519, and
+        # draft-miller-sshm-mldsa44-ed25519-composite-sigs for
+        # ML-DSA-44/Ed25519).
         if isinstance(private_key, ed25519.Ed25519PrivateKey):
             signature = private_key.sign(f.tobytes())
+            fsig = _FragList()
+            fsig.put_sshstr(ca_type)
+            fsig.put_sshstr(signature)
+            f.put_sshstr(fsig.tobytes())
+        elif isinstance(private_key, MLDSA44Ed25519PrivateKey):
+            signature = private_key._sign(f.tobytes())
             fsig = _FragList()
             fsig.put_sshstr(ca_type)
             fsig.put_sshstr(signature)

@@ -8,6 +8,13 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Added support for OpenSSH ``ssh-mldsa44-ed25519`` keys in SSH certificates.
+  :class:`~cryptography.hazmat.primitives.serialization.SSHCertificateBuilder`
+  can now issue certificates for these keys and sign certificates with them,
+  and
+  :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
+  verify certificates signed by them.
+
 .. _v51-0-1:
 
 51.0.1 - 2026-12-03
