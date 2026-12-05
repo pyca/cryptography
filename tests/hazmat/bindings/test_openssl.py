@@ -6,6 +6,7 @@ import pytest
 
 from cryptography.exceptions import InternalError
 from cryptography.hazmat.bindings._rust import openssl as rust_openssl
+from cryptography.hazmat.bindings.openssl._conditional import CONDITIONAL_NAMES
 from cryptography.hazmat.bindings.openssl.binding import (
     Binding,
     _openssl_assert,
@@ -68,6 +69,19 @@ class TestOpenSSL:
         else:
             with pytest.raises(AttributeError):
                 b.lib.TLS_ST_OK
+
+    def test_every_conditional_name_is_resolved(self):
+        b = Binding()
+
+        for condition, names_cb in CONDITIONAL_NAMES.items():
+            flag = getattr(b.lib, condition)
+            assert flag in (0, 1)
+            names = names_cb()
+            assert names
+            if not flag:
+                for name in names:
+                    with pytest.raises(AttributeError):
+                        getattr(b.lib, name)
 
     def test_openssl_assert_error_on_stack(self):
         b = Binding()
