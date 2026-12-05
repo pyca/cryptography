@@ -1230,6 +1230,9 @@ Custom OpenSSH Certificate Test Vectors
   signed by a P256 CA with a key ID that ends in a null byte.
 * ``p256-p256-nul-principal.pub`` - A certificate with a P256 public key
   signed by a P256 CA with a principal that ends in a null byte.
+* ``mldsa44-ed25519-ed25519.pub`` - A certificate with a composite ML-DSA-44
+  and Ed25519 public key signed by an Ed25519 CA, from
+  `OpenSSH's test data`_.
 * ``p256-mldsa44-ed25519.pub`` - A certificate with a P256 public key signed
   by ``mldsa44-ed25519-nopsw.key`` with ``ssh-keygen`` from OpenSSH 10.6p1.
 * ``p256-p384.pub`` - A certificate with a P256 public key signed by a P384
@@ -1433,4 +1436,5 @@ header format (substituting the correct information):
 .. _`OpenSSL's RFC 6979 test vectors`: https://github.com/openssl/openssl/blob/1dbe8a6e1c56d010c271a80eafb2c7fd1b92fbda/test/recipes/30-test_evp_data/evppkey_ecdsa_rfc6979.txt
 .. _`IETF CFRG HPKE repository`: https://github.com/cfrg/draft-irtf-cfrg-hpke
 .. _`hpkewg/hpke-pq test vectors`: https://github.com/hpkewg/hpke-pq/blob/main/test-vectors.json
+.. _`OpenSSH's test data`: https://github.com/openssh/openssh-portable/blob/7eb0ba1cbe23449ea2c52d8117f214a571b3af0c/regress/unittests/sshkey/testdata/mldsa44_ed25519_1-cert.pub
 .. _`draft-ietf-lamps-pq-composite-sigs`: https://github.com/lamps-wg/draft-composite-sigs/blob/f0627ab34acfe1aee0abce4bee91ed2b577eab76/src/testvectors.json
