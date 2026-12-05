@@ -4,7 +4,7 @@
 
 import typing
 
-from cryptography.hazmat.primitives.asymmetric import dsa
+from cryptography.hazmat.decrepit.asymmetric import dsa
 
 class DSAPrivateKey: ...
 class DSAPublicKey: ...

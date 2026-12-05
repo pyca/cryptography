@@ -6,9 +6,11 @@ DSA
 .. module:: cryptography.hazmat.primitives.asymmetric.dsa
 
 .. deprecated:: 51.0.0
-    DSA is deprecated and support will be removed in a future release. Users
-    should migrate to a more modern signature algorithm such as
-    :doc:`ML-DSA</hazmat/primitives/asymmetric/mldsa>`.
+    DSA is deprecated. Users should migrate to a more modern signature
+    algorithm such as :doc:`ML-DSA</hazmat/primitives/asymmetric/mldsa>`.
+    Users who need DSA for interoperability with legacy systems should import
+    it from :mod:`cryptography.hazmat.decrepit.asymmetric.dsa`; this module
+    will be removed in a future release.
 
 .. note::
 

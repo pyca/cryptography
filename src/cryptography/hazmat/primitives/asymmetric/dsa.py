@@ -4,199 +4,41 @@
 
 from __future__ import annotations
 
-import abc
-import typing
-
 from cryptography import utils
-from cryptography.hazmat.bindings._rust import openssl as rust_openssl
-from cryptography.hazmat.primitives import _serialization, hashes
-from cryptography.hazmat.primitives.asymmetric import utils as asym_utils
-from cryptography.utils import Buffer
-
-_DSA_DEPRECATION_MSG = (
-    "DSA is deprecated and support will be removed in a future release. "
-    "Use a more modern signature algorithm."
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    DSAParameterNumbers as DSAParameterNumbers,
+)
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    DSAParameters as DSAParameters,
+)
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    DSAPrivateKey as DSAPrivateKey,
+)
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    DSAPrivateNumbers as DSAPrivateNumbers,
+)
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    DSAPublicKey as DSAPublicKey,
+)
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    DSAPublicNumbers as DSAPublicNumbers,
+)
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    generate_parameters as generate_parameters,
+)
+from cryptography.hazmat.decrepit.asymmetric.dsa import (
+    generate_private_key as generate_private_key,
 )
 
-
-class DSAParameters(metaclass=abc.ABCMeta):
-    @abc.abstractmethod
-    def generate_private_key(self) -> DSAPrivateKey:
-        """
-        Generates and returns a DSAPrivateKey.
-        """
-
-    @abc.abstractmethod
-    def parameter_numbers(self) -> DSAParameterNumbers:
-        """
-        Returns a DSAParameterNumbers.
-        """
-
-
 DSAParametersWithNumbers = DSAParameters
-DSAParameters.register(rust_openssl.dsa.DSAParameters)
-
-
-class DSAPrivateKey(metaclass=abc.ABCMeta):
-    @property
-    @abc.abstractmethod
-    def key_size(self) -> int:
-        """
-        The bit length of the prime modulus.
-        """
-
-    @abc.abstractmethod
-    def public_key(self) -> DSAPublicKey:
-        """
-        The DSAPublicKey associated with this private key.
-        """
-
-    @abc.abstractmethod
-    def parameters(self) -> DSAParameters:
-        """
-        The DSAParameters object associated with this private key.
-        """
-
-    @abc.abstractmethod
-    def sign(
-        self,
-        data: Buffer,
-        algorithm: asym_utils.Prehashed | hashes.HashAlgorithm,
-    ) -> bytes:
-        """
-        Signs the data
-        """
-
-    @abc.abstractmethod
-    def private_numbers(self) -> DSAPrivateNumbers:
-        """
-        Returns a DSAPrivateNumbers.
-        """
-
-    @abc.abstractmethod
-    def private_bytes(
-        self,
-        encoding: _serialization.Encoding,
-        format: _serialization.PrivateFormat,
-        encryption_algorithm: _serialization.KeySerializationEncryption,
-    ) -> bytes:
-        """
-        Returns the key serialized as bytes.
-        """
-
-    @abc.abstractmethod
-    def __copy__(self) -> DSAPrivateKey:
-        """
-        Returns a copy.
-        """
-
-    @abc.abstractmethod
-    def __deepcopy__(self, memo: dict) -> DSAPrivateKey:
-        """
-        Returns a deep copy.
-        """
-
-
 DSAPrivateKeyWithSerialization = DSAPrivateKey
-DSAPrivateKey.register(rust_openssl.dsa.DSAPrivateKey)
-
-
-class DSAPublicKey(metaclass=abc.ABCMeta):
-    @property
-    @abc.abstractmethod
-    def key_size(self) -> int:
-        """
-        The bit length of the prime modulus.
-        """
-
-    @abc.abstractmethod
-    def parameters(self) -> DSAParameters:
-        """
-        The DSAParameters object associated with this public key.
-        """
-
-    @abc.abstractmethod
-    def public_numbers(self) -> DSAPublicNumbers:
-        """
-        Returns a DSAPublicNumbers.
-        """
-
-    @abc.abstractmethod
-    def public_bytes(
-        self,
-        encoding: _serialization.Encoding,
-        format: _serialization.PublicFormat,
-    ) -> bytes:
-        """
-        Returns the key serialized as bytes.
-        """
-
-    @abc.abstractmethod
-    def verify(
-        self,
-        signature: Buffer,
-        data: Buffer,
-        algorithm: asym_utils.Prehashed | hashes.HashAlgorithm,
-    ) -> None:
-        """
-        Verifies the signature of the data.
-        """
-
-    @abc.abstractmethod
-    def __eq__(self, other: object) -> bool:
-        """
-        Checks equality.
-        """
-
-    @abc.abstractmethod
-    def __copy__(self) -> DSAPublicKey:
-        """
-        Returns a copy.
-        """
-
-    @abc.abstractmethod
-    def __deepcopy__(self, memo: dict) -> DSAPublicKey:
-        """
-        Returns a deep copy.
-        """
-
-
 DSAPublicKeyWithSerialization = DSAPublicKey
-DSAPublicKey.register(rust_openssl.dsa.DSAPublicKey)
 
-DSAPrivateNumbers = rust_openssl.dsa.DSAPrivateNumbers
-DSAPublicNumbers = rust_openssl.dsa.DSAPublicNumbers
-DSAParameterNumbers = rust_openssl.dsa.DSAParameterNumbers
-
-
-def generate_parameters(
-    key_size: int, backend: typing.Any = None
-) -> DSAParameters:
-    if key_size not in (1024, 2048, 3072, 4096):
-        raise ValueError("Key size must be 1024, 2048, 3072, or 4096 bits.")
-
-    return rust_openssl.dsa.generate_parameters(key_size)
-
-
-def generate_private_key(
-    key_size: int, backend: typing.Any = None
-) -> DSAPrivateKey:
-    parameters = _generate_parameters(key_size)
-    return parameters.generate_private_key()
-
-
-# Aliases that do not emit the deprecation warning on attribute access, for
-# internal use (e.g. the unions in
-# cryptography.hazmat.primitives.asymmetric.types, which are evaluated at
-# import time, and isinstance checks in the serialization and X.509 code).
-# `utils.deprecated` replaces the public names in this module's namespace, so
-# `generate_private_key` must go through the alias too.
-_generate_parameters = generate_parameters
-_DSAPublicKey = DSAPublicKey
-_DSAPrivateKey = DSAPrivateKey
-_DSAPrivateNumbers = DSAPrivateNumbers
-_DSAPublicNumbers = DSAPublicNumbers
-_DSAParameterNumbers = DSAParameterNumbers
+_DSA_DEPRECATION_MSG = (
+    "DSA is deprecated and has been moved to "
+    "cryptography.hazmat.decrepit.asymmetric.dsa. It will be removed from "
+    "this module in a future release."
+)
 
 utils.deprecated(
     generate_parameters,

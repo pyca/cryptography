@@ -381,7 +381,7 @@ Creating Responses
 
         :param private_key: The
             :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-            :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
+            :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`,
             :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`,
             :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey` or
             :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`

@@ -88,7 +88,8 @@ methods.
 
     .. doctest::
 
-        >>> from cryptography.hazmat.primitives.asymmetric import dsa, rsa
+        >>> from cryptography.hazmat.decrepit.asymmetric import dsa
+        >>> from cryptography.hazmat.primitives.asymmetric import rsa
         >>> from cryptography.hazmat.primitives.serialization import load_pem_private_key
         >>> key = load_pem_private_key(pem_data, password=None)
         >>> if isinstance(key, rsa.RSAPrivateKey):
@@ -105,7 +106,7 @@ The ``serialization`` module contains functions for loading keys from
 ``bytes``. To dump a ``key`` object to ``bytes``, you must call the appropriate
 method on the key object. Documentation for these methods is found in the
 :mod:`~cryptography.hazmat.primitives.asymmetric.rsa`,
-:mod:`~cryptography.hazmat.primitives.asymmetric.dsa`, and
+:mod:`~cryptography.hazmat.decrepit.asymmetric.dsa`, and
 :mod:`~cryptography.hazmat.primitives.asymmetric.ec` module documentation.
 
 PEM
@@ -162,7 +163,7 @@ all begin with ``-----BEGIN {format}-----`` and end with ``-----END
         :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-        :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
+        :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey`,
         or
         :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
@@ -201,7 +202,7 @@ all begin with ``-----BEGIN {format}-----`` and end with ``-----END
         :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-        :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`,
+        :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey`,
         or
         :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
@@ -284,7 +285,7 @@ the rest.
         :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-        :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
+        :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey`,
         or
         :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
@@ -324,7 +325,7 @@ the rest.
         :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-        :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`,
+        :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`,
         :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey`,
         or
         :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
@@ -403,7 +404,7 @@ DSA keys look almost identical but begin with ``ssh-dss`` rather than
 
     Type alias: A union of public key types accepted for SSH:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
     ,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`
@@ -494,7 +495,7 @@ An example ECDSA key in OpenSSH format::
 
     Type alias: A union of private key types accepted for SSH:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
     ,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`
@@ -926,7 +927,7 @@ file suffix.
     ,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`
     or
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`.
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`.
 
 .. function:: load_key_and_certificates(data, password)
 
@@ -1747,7 +1748,7 @@ Serialization Formats
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
     , :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey`
     and
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`.
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`.
 
     .. attribute:: TraditionalOpenSSL
 
@@ -1857,7 +1858,7 @@ Serialization Formats
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
     , :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey`
     , and
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`.
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPublicKey`.
 
     .. attribute:: SubjectPublicKeyInfo
 
@@ -1937,7 +1938,7 @@ Serialization Encodings
     ,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
     , :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`,
     and
     :class:`~cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey`
     as well as ``public_bytes`` on
@@ -2002,7 +2003,7 @@ Serialization Encryption Types
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
     , :class:`~cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey`
     and
-    :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`.
+    :class:`~cryptography.hazmat.decrepit.asymmetric.dsa.DSAPrivateKey`.
     All other classes in this section represent the available choices for
     encryption and have this interface.
 
