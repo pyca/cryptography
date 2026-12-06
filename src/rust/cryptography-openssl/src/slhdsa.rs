@@ -7,11 +7,21 @@
 //! OpenSSL 3.5+ implements SLH-DSA in its default provider, and BoringSSL
 //! implements SLH-DSA-SHA2-128s through its EVP API. AWS-LC and LibreSSL do
 //! not implement it.
+//!
+//! Keys are always held as `PKey`s so that they go through the same
+//! PKCS#8/SubjectPublicKeyInfo code as every other key type. On OpenSSL this
+//! uses `openssl::slh_dsa`, converting to and from `PKey`. On BoringSSL,
+//! `openssl::slh_dsa::SlhDsa` holds raw key bytes and cannot be converted to
+//! a `PKey`, so this uses BoringSSL's SLH-DSA EVP_PKEY API directly.
 
 #[cfg(CRYPTOGRAPHY_IS_BORINGSSL)]
 use foreign_types_shared::{ForeignType, ForeignTypeRef};
+#[cfg(CRYPTOGRAPHY_OPENSSL_350_OR_GREATER)]
+use openssl::slh_dsa::SlhDsa;
 #[cfg(CRYPTOGRAPHY_IS_BORINGSSL)]
 use openssl_sys as ffi;
+
+use openssl::slh_dsa::ParameterSet;
 
 use crate::OpenSSLResult;
 
@@ -22,26 +32,21 @@ pub enum SlhDsaVariant {
 }
 
 impl SlhDsaVariant {
+    fn parameter_set(self) -> ParameterSet {
+        match self {
+            SlhDsaVariant::Sha2_128s => ParameterSet::SHA2_128S,
+        }
+    }
+
     /// The length, in bytes, of a raw public key (`PK.seed || PK.root`).
     pub fn public_key_bytes(self) -> usize {
-        match self {
-            SlhDsaVariant::Sha2_128s => 32,
-        }
+        self.parameter_set().public_key_len()
     }
 
     /// The length, in bytes, of a raw private key
     /// (`SK.seed || SK.prf || PK.seed || PK.root`).
     pub fn private_key_bytes(self) -> usize {
-        match self {
-            SlhDsaVariant::Sha2_128s => 64,
-        }
-    }
-
-    #[cfg(CRYPTOGRAPHY_OPENSSL_350_OR_GREATER)]
-    fn key_type(self) -> shim::KeyType {
-        match self {
-            SlhDsaVariant::Sha2_128s => shim::KeyType::SLH_DSA_SHA2_128S,
-        }
+        self.parameter_set().private_key_len()
     }
 
     #[cfg(CRYPTOGRAPHY_IS_BORINGSSL)]
@@ -67,7 +72,7 @@ impl SlhDsaVariant {
             } else {
                 // Provider-based keys in OpenSSL 3.x return -1 from
                 // EVP_PKEY_get_id(), so we must use name-based lookup.
-                if shim::is_a(pkey, SlhDsaVariant::Sha2_128s.key_type()) {
+                if pkey.is_a(ParameterSet::SHA2_128S.key_type()) {
                     SlhDsaVariant::Sha2_128s
                 } else {
                     panic!("Unsupported SLH-DSA variant")
@@ -83,7 +88,7 @@ pub fn is_slhdsa_pkey<T>(pkey: &openssl::pkey::PKeyRef<T>) -> bool {
         if #[cfg(CRYPTOGRAPHY_IS_BORINGSSL)] {
             pkey.id().as_raw() == ffi::NID_SLH_DSA_SHA2_128s
         } else {
-            shim::is_a(pkey, SlhDsaVariant::Sha2_128s.key_type())
+            pkey.is_a(ParameterSet::SHA2_128S.key_type())
         }
     }
 }
@@ -101,9 +106,7 @@ pub fn generate(
                 Ok(openssl::pkey::PKey::from_ptr(pkey))
             }
         } else {
-            let mut ctx = shim::pkey_ctx_new_from_name(variant.key_type())?;
-            ctx.keygen_init()?;
-            ctx.keygen()
+            Ok(SlhDsa::generate(variant.parameter_set())?.into_pkey())
         }
     }
 }
@@ -130,7 +133,7 @@ pub fn new_raw_private_key(
                 Ok(openssl::pkey::PKey::from_ptr(pkey))
             }
         } else {
-            shim::private_key_from_raw_bytes_ex(variant.key_type(), data)
+            Ok(SlhDsa::private_key_from_raw_bytes(variant.parameter_set(), data)?.into_pkey())
         }
     }
 }
@@ -154,7 +157,7 @@ pub fn new_raw_public_key(
                 Ok(openssl::pkey::PKey::from_ptr(pkey))
             }
         } else {
-            shim::public_key_from_raw_bytes_ex(variant.key_type(), data)
+            Ok(SlhDsa::public_key_from_raw_bytes(variant.parameter_set(), data)?.into_pkey())
         }
     }
 }
@@ -175,15 +178,15 @@ pub fn check_private_key(
             match SlhDsaVariant::from_pkey(pkey) {
                 SlhDsaVariant::Sha2_128s => {
                     let raw = pkey.raw_private_key()?;
-                    assert_eq!(raw.len(), SlhDsaVariant::Sha2_128s.private_key_bytes());
-                    let mut public_key = [0u8; 32];
-                    let mut private_key = [0u8; 64];
+                    assert_eq!(raw.len(), ffi::SLHDSA_SHA2_128S_PRIVATE_KEY_BYTES as usize);
+                    let mut public_key = [0u8; ffi::SLHDSA_SHA2_128S_PUBLIC_KEY_BYTES as usize];
+                    let mut private_key = [0u8; ffi::SLHDSA_SHA2_128S_PRIVATE_KEY_BYTES as usize];
                     // SAFETY: The output buffers are the sizes the function
-                    // requires. The first 48 bytes of a private key are the
-                    // seed (SK.seed || SK.prf || PK.seed) that the function
-                    // reads, and `raw` is 64 bytes long.
+                    // requires. The first SLHDSA_SHA2_128S_SEED_BYTES of a
+                    // private key are the seed (SK.seed || SK.prf || PK.seed)
+                    // that the function reads, and `raw` is longer than that.
                     unsafe {
-                        boringssl_shim::SLHDSA_SHA2_128S_generate_key_from_seed(
+                        ffi::SLHDSA_SHA2_128S_generate_key_from_seed(
                             public_key.as_mut_ptr(),
                             private_key.as_mut_ptr(),
                             raw.as_ptr(),
@@ -204,14 +207,20 @@ pub fn sign(
     data: &[u8],
     context: &[u8],
 ) -> OpenSSLResult<Vec<u8>> {
-    let mut md_ctx = openssl::md_ctx::MdCtx::new()?;
-    let pkey_ctx = md_ctx.digest_sign_init(None, pkey)?;
-    if !context.is_empty() {
-        set_context_string(pkey_ctx, context)?;
+    cfg_if::cfg_if! {
+        if #[cfg(CRYPTOGRAPHY_IS_BORINGSSL)] {
+            let mut md_ctx = openssl::md_ctx::MdCtx::new()?;
+            let pkey_ctx = md_ctx.digest_sign_init(None, pkey)?;
+            if !context.is_empty() {
+                boringssl_set_context_string(pkey_ctx, context)?;
+            }
+            let mut sig = vec![];
+            md_ctx.digest_sign_to_vec(data, &mut sig)?;
+            Ok(sig)
+        } else {
+            SlhDsa::from_pkey(pkey.to_owned())?.sign(data, context)
+        }
     }
-    let mut sig = vec![];
-    md_ctx.digest_sign_to_vec(data, &mut sig)?;
-    Ok(sig)
 }
 
 pub fn verify(
@@ -220,149 +229,47 @@ pub fn verify(
     data: &[u8],
     context: &[u8],
 ) -> OpenSSLResult<bool> {
-    let mut md_ctx = openssl::md_ctx::MdCtx::new()?;
-    let pkey_ctx = md_ctx.digest_verify_init(None, pkey)?;
-    if !context.is_empty() {
-        set_context_string(pkey_ctx, context)?;
+    cfg_if::cfg_if! {
+        if #[cfg(CRYPTOGRAPHY_IS_BORINGSSL)] {
+            let mut md_ctx = openssl::md_ctx::MdCtx::new()?;
+            let pkey_ctx = md_ctx.digest_verify_init(None, pkey)?;
+            if !context.is_empty() {
+                boringssl_set_context_string(pkey_ctx, context)?;
+            }
+            Ok(md_ctx.digest_verify(data, signature).unwrap_or(false))
+        } else {
+            SlhDsa::from_pkey(pkey.to_owned())?.verify(data, context, signature)
+        }
     }
-    Ok(md_ctx.digest_verify(data, signature).unwrap_or(false))
 }
 
-fn set_context_string<T>(
+#[cfg(CRYPTOGRAPHY_IS_BORINGSSL)]
+fn boringssl_set_context_string<T>(
     pkey_ctx: &mut openssl::pkey_ctx::PkeyCtxRef<T>,
     context: &[u8],
 ) -> OpenSSLResult<()> {
-    cfg_if::cfg_if! {
-        if #[cfg(CRYPTOGRAPHY_IS_BORINGSSL)] {
-            // SAFETY: pkey_ctx is a valid EVP_PKEY_CTX, and the context is
-            // copied by the call.
-            let res = unsafe {
-                ffi::EVP_PKEY_CTX_set1_signature_context_string(
-                    pkey_ctx.as_ptr(),
-                    context.as_ptr(),
-                    context.len(),
-                )
-            };
-            crate::cvt(res)?;
-        } else {
-            pkey_ctx.set_context_string(context)?;
-        }
-    }
+    // SAFETY: pkey_ctx is a valid EVP_PKEY_CTX, and the context is copied by
+    // the call.
+    let res = unsafe {
+        ffi::EVP_PKEY_CTX_set1_signature_context_string(
+            pkey_ctx.as_ptr(),
+            context.as_ptr(),
+            context.len(),
+        )
+    };
+    crate::cvt(res)?;
     Ok(())
 }
 
-/// Declarations of BoringSSL functions that openssl-sys does not bind yet,
-/// because its BoringSSL bindgen run does not include `<openssl/slhdsa.h>`.
-/// Once it does, this module can be deleted and its callers pointed at
-/// `ffi`.
-#[cfg(CRYPTOGRAPHY_IS_BORINGSSL)]
-mod boringssl_shim {
-    extern "C" {
-        pub(super) fn SLHDSA_SHA2_128S_generate_key_from_seed(
-            out_public_key: *mut u8,
-            out_private_key: *mut u8,
-            seed: *const u8,
-        );
-    }
-}
-
-/// Stand-ins for rust-openssl APIs that SLH-DSA needs on OpenSSL 3.5+ but
-/// that rust-openssl does not have yet.
-///
-/// Each item mirrors the name and signature of an existing or proposed
-/// rust-openssl API, so once rust-openssl has them this module can be deleted
-/// and each call replaced with the rust-openssl one:
-///
-/// - `KeyType::SLH_DSA_SHA2_128S` -> `openssl::pkey::KeyType::SLH_DSA_SHA2_128S`
-///   (new constant; `KeyType`'s field is private, so it cannot be defined
-///   outside rust-openssl, and so neither can any call taking a `KeyType`).
-/// - `is_a(pkey, t)` -> `pkey.is_a(t)` (exists).
-/// - `private_key_from_raw_bytes_ex(t, b)` ->
-///   `PKey::private_key_from_raw_bytes_ex(None, t, None, b)` (exists).
-/// - `public_key_from_raw_bytes_ex(t, b)` ->
-///   `PKey::public_key_from_raw_bytes_ex(None, t, None, b)` (exists).
-/// - `pkey_ctx_new_from_name(t)` -> `PkeyCtx::new_from_name(None, t, None)`
-///   (new; wraps `EVP_PKEY_CTX_new_from_name`).
-/// - `check(&mut ctx)` -> `ctx.check()` (new; wraps `EVP_PKEY_check`).
+/// A stand-in for a key-consistency check that rust-openssl does not have
+/// yet: `check(&mut ctx)` -> `ctx.check()`, a proposed
+/// `openssl::pkey_ctx::PkeyCtxRef::check` wrapping `EVP_PKEY_check`.
 #[cfg(CRYPTOGRAPHY_OPENSSL_350_OR_GREATER)]
 mod shim {
-    use std::ffi::CStr;
-    use std::ptr;
-
-    use foreign_types_shared::{ForeignType, ForeignTypeRef};
+    use foreign_types_shared::ForeignTypeRef;
     use openssl_sys as ffi;
 
-    use crate::{cvt_p, OpenSSLResult};
-
-    /// The name of a key algorithm. Mirrors `openssl::pkey::KeyType`.
-    #[derive(Debug, Copy, Clone, PartialEq, Eq)]
-    pub(super) struct KeyType(&'static CStr);
-
-    impl KeyType {
-        pub(super) const SLH_DSA_SHA2_128S: KeyType = KeyType(c"SLH-DSA-SHA2-128s");
-
-        fn as_cstr(&self) -> &'static CStr {
-            self.0
-        }
-    }
-
-    pub(super) fn is_a<T>(pkey: &openssl::pkey::PKeyRef<T>, key_type: KeyType) -> bool {
-        // SAFETY: pkey is a valid EVP_PKEY and the name is a NUL-terminated
-        // string.
-        unsafe { ffi::EVP_PKEY_is_a(pkey.as_ptr(), key_type.as_cstr().as_ptr()) == 1 }
-    }
-
-    pub(super) fn private_key_from_raw_bytes_ex(
-        key_type: KeyType,
-        bytes: &[u8],
-    ) -> OpenSSLResult<openssl::pkey::PKey<openssl::pkey::Private>> {
-        // SAFETY: EVP_PKEY_new_raw_private_key_ex copies `bytes` into a new
-        // EVP_PKEY, or returns NULL on error.
-        unsafe {
-            let pkey = cvt_p(ffi::EVP_PKEY_new_raw_private_key_ex(
-                ptr::null_mut(),
-                key_type.as_cstr().as_ptr(),
-                ptr::null(),
-                bytes.as_ptr(),
-                bytes.len(),
-            ))?;
-            Ok(openssl::pkey::PKey::from_ptr(pkey))
-        }
-    }
-
-    pub(super) fn public_key_from_raw_bytes_ex(
-        key_type: KeyType,
-        bytes: &[u8],
-    ) -> OpenSSLResult<openssl::pkey::PKey<openssl::pkey::Public>> {
-        // SAFETY: EVP_PKEY_new_raw_public_key_ex copies `bytes` into a new
-        // EVP_PKEY, or returns NULL on error.
-        unsafe {
-            let pkey = cvt_p(ffi::EVP_PKEY_new_raw_public_key_ex(
-                ptr::null_mut(),
-                key_type.as_cstr().as_ptr(),
-                ptr::null(),
-                bytes.as_ptr(),
-                bytes.len(),
-            ))?;
-            Ok(openssl::pkey::PKey::from_ptr(pkey))
-        }
-    }
-
-    pub(super) fn pkey_ctx_new_from_name(
-        key_type: KeyType,
-    ) -> OpenSSLResult<openssl::pkey_ctx::PkeyCtx<()>> {
-        // SAFETY: EVP_PKEY_CTX_new_from_name returns a new EVP_PKEY_CTX, or
-        // NULL on error. Ownership passes to the returned PkeyCtx, which
-        // frees it.
-        unsafe {
-            let ctx = cvt_p(ffi::EVP_PKEY_CTX_new_from_name(
-                ptr::null_mut(),
-                key_type.as_cstr().as_ptr(),
-                ptr::null(),
-            ))?;
-            Ok(openssl::pkey_ctx::PkeyCtx::from_ptr(ctx))
-        }
-    }
+    use crate::OpenSSLResult;
 
     /// Returns whether the key in `ctx` passes `EVP_PKEY_check`, which for
     /// SLH-DSA recomputes `PK.root` from the private key.

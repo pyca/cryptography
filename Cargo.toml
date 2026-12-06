@@ -36,3 +36,10 @@ self_cell = "1"
 
 [profile.release]
 overflow-checks = true
+
+# TEMPORARY, do not merge: SLH-DSA support from an unreleased rust-openssl
+# branch. Remove once a rust-openssl release includes `openssl::slh_dsa`, and
+# bump `openssl`/`openssl-sys` in [workspace.dependencies] to that release.
+[patch.crates-io]
+openssl = { git = "https://github.com/reaperhulk/rust-openssl", rev = "c0e734703802fed8b91b1c3423899cf01238ad29" }
+openssl-sys = { git = "https://github.com/reaperhulk/rust-openssl", rev = "c0e734703802fed8b91b1c3423899cf01238ad29" }
