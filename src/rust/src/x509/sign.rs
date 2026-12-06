@@ -352,9 +352,19 @@ pub(crate) fn verify_signature_with_signature_algorithm<'p>(
     py: pyo3::Python<'p>,
     issuer_public_key: pyo3::Bound<'p, pyo3::PyAny>,
     signature_algorithm: &common::AlgorithmIdentifier<'_>,
-    signature: &[u8],
+    signature: &asn1::BitString<'_>,
     data: &[u8],
 ) -> CryptographyResult<()> {
+    // The signature value is a whole number of octets for every algorithm we
+    // support, so a non-zero unused-bits count in the enclosing BIT STRING
+    // is a malformed encoding. Accepting it would let anyone re-encode a
+    // signed certificate, CSR or CRL without invalidating its signature.
+    if signature.padding_bits() != 0 {
+        return Err(CryptographyError::from(
+            exceptions::InvalidSignature::new_err("Signature BIT STRING has non-zero unused bits"),
+        ));
+    }
+    let signature = signature.as_bytes();
     let key_type = identify_public_key_type(py, issuer_public_key.clone())?;
     let sig_key_type = identify_key_type_for_algorithm_params(&signature_algorithm.params)?;
     if key_type != sig_key_type {
