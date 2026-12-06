@@ -14,6 +14,13 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* Added support for SLH-DSA-SHA2-128s signing, from FIPS 205, with
+  :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPrivateKey`
+  and
+  :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPublicKey`.
+  Keys can be serialized to and loaded from PKCS#8 and SubjectPublicKeyInfo
+  as specified in :rfc:`9909`. This is supported with OpenSSL 3.5 and later,
+  and with BoringSSL.
 
 .. _v51-0-1:
 
