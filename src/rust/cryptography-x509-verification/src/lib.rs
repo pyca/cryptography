@@ -556,8 +556,15 @@ impl<'a, 'chain, B: CryptoOps> ChainBuilder<'a, 'chain, B> {
         Err(ValidationError::new(
             ValidationErrorKind::CandidatesExhausted(last_err.map_or_else(
                 || {
+                    // No certificate in the store or the intermediates has
+                    // a subject matching the working certificate's issuer.
+                    let reason = if cert_is_self_issued(working_cert.certificate()) {
+                        "self-issued certificate is not in the trust store"
+                    } else {
+                        "no issuer certificate found in the trust store or intermediates"
+                    };
                     Box::new(ValidationError::new(ValidationErrorKind::Other(
-                        "all candidates exhausted with no interior errors".to_string(),
+                        reason.to_string(),
                     )))
                 },
                 |e| match e {
