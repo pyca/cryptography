@@ -112,12 +112,8 @@ class TestSLHDSASHA2128s:
         pub = key.public_key()
         with pytest.raises(InvalidSignature):
             pub.verify(signature, b"wrong data")
-        with pytest.raises(InvalidSignature):
-            pub.verify(b"0" * SIGNATURE_SIZE, b"test data")
-        with pytest.raises(InvalidSignature):
-            pub.verify(signature[:-1], b"test data")
-        with pytest.raises(InvalidSignature):
-            pub.verify(signature + b"\x00", b"test data")
+        # Malformed signatures (too short, too long, modified) are covered
+        # by the ACVP sigVer vectors.
 
     def test_context_too_long(self, key):
         with pytest.raises(ValueError):
@@ -318,33 +314,26 @@ class TestSLHDSASHA2128s:
             serialization.load_der_private_key(der, None)
 
     @pytest.mark.parametrize(
-        "der",
+        "path",
         [
-            # privateKey is 63 bytes
-            bytes.fromhex("3051020100300b0609608648016503040314043f")
-            + b"\x00" * 63,
-            # SubjectPublicKeyInfo-style parameters present (NULL)
-            bytes.fromhex("3054020100300d0609608648016503040314050004")
-            + bytes.fromhex("40")
-            + b"\x00" * 64,
+            "slhdsa_sha2_128s_short_priv.der",
+            "slhdsa_sha2_128s_params_priv.der",
         ],
     )
-    def test_load_pkcs8_invalid(self, der):
+    def test_load_pkcs8_invalid(self, path):
+        der = _load_der(path)
         with pytest.raises(ValueError):
             serialization.load_der_private_key(der, None)
 
     @pytest.mark.parametrize(
-        "der",
+        "path",
         [
-            # subjectPublicKey is 31 bytes
-            bytes.fromhex("302f300b0609608648016503040314032000")
-            + b"\x00" * 31,
-            # parameters present (NULL)
-            bytes.fromhex("3032300d06096086480165030403140500032100")
-            + b"\x00" * 32,
+            "slhdsa_sha2_128s_short_pub.der",
+            "slhdsa_sha2_128s_params_pub.der",
         ],
     )
-    def test_load_spki_invalid(self, der):
+    def test_load_spki_invalid(self, path):
+        der = _load_der(path)
         with pytest.raises(ValueError):
             serialization.load_der_public_key(der)
 

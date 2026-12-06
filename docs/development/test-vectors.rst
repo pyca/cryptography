@@ -416,6 +416,18 @@ Custom asymmetric vectors
 * ``asymmetric/SLHDSA/slhdsa_sha2_128s_bad_root_priv.der``
   ``slhdsa_sha2_128s_priv.der`` with the last bit of ``PK.root`` flipped, so
   that ``PK.root`` does not match the rest of the private key.
+* ``asymmetric/SLHDSA/slhdsa_sha2_128s_short_priv.der``
+  ``slhdsa_sha2_128s_priv.der`` with the last byte of the ``privateKey`` removed
+  (63 bytes instead of 64).
+* ``asymmetric/SLHDSA/slhdsa_sha2_128s_params_priv.der``
+  ``slhdsa_sha2_128s_priv.der`` with a NULL ``parameters`` field added to its
+  ``AlgorithmIdentifier``, which :rfc:`9909` requires to be absent.
+* ``asymmetric/SLHDSA/slhdsa_sha2_128s_short_pub.der``
+  ``slhdsa_sha2_128s_pub.der`` with the last byte of the ``subjectPublicKey``
+  removed (31 bytes instead of 32).
+* ``asymmetric/SLHDSA/slhdsa_sha2_128s_params_pub.der``
+  ``slhdsa_sha2_128s_pub.der`` with a NULL ``parameters`` field added to its
+  ``AlgorithmIdentifier``, which :rfc:`9909` requires to be absent.
 * ``asymmetric/MLDSA/composite-mldsa44-ed25519-sha512.json`` the
   ``id-MLDSA44-Ed25519-SHA512`` test vector from
   `draft-ietf-lamps-pq-composite-sigs`_.
