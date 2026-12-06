@@ -14,6 +14,10 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* When no issuer certificate is found,
+  :class:`~cryptography.x509.verification.VerificationError` now says so, or
+  says that a self-issued certificate is not in the trust store, instead of
+  "all candidates exhausted with no interior errors".
 
 .. _v51-0-1:
 

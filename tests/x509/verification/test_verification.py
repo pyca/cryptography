@@ -1205,13 +1205,40 @@ class TestIssuerNotFound:
         )
         return verifier.verify(leaf, intermediates)
 
+    def test_missing_intermediate(self):
+        with pytest.raises(
+            VerificationError,
+            match=r"^validation failed: candidates exhausted: no issuer "
+            r"certificate found in the trust store or intermediates$",
+        ):
+            self._verify([self.root], self.leaf, [])
+
+    def test_untrusted_root(self):
+        with pytest.raises(
+            VerificationError,
+            match=r"^validation failed: candidates exhausted: no issuer "
+            r"certificate found in the trust store or intermediates$",
+        ):
+            self._verify([self.other_root], self.leaf, [self.inter])
+
     def test_untrusted_root_in_intermediates(self):
         with pytest.raises(
             VerificationError,
-            match=r"^validation failed: candidates exhausted: all candidates "
-            r"exhausted with no interior errors$",
+            match=r"^validation failed: candidates exhausted: self-issued "
+            r"certificate is not in the trust store$",
         ):
             self._verify([self.other_root], self.leaf, [self.inter, self.root])
+
+    def test_untrusted_self_issued(self):
+        self_signed = self._cert(
+            "Self", "Self", self.leaf_key, self.leaf_key, ca=False
+        )
+        with pytest.raises(
+            VerificationError,
+            match=r"^validation failed: candidates exhausted: self-issued "
+            r"certificate is not in the trust store$",
+        ):
+            self._verify([self.other_root], self_signed, [])
 
     def test_untrusted_self_issued_in_intermediates(self):
         self_signed = self._cert(
@@ -1219,7 +1246,7 @@ class TestIssuerNotFound:
         )
         with pytest.raises(
             VerificationError,
-            match=r"^validation failed: candidates exhausted: all candidates "
-            r"exhausted with no interior errors$",
+            match=r"^validation failed: candidates exhausted: self-issued "
+            r"certificate is not in the trust store$",
         ):
             self._verify([self.other_root], self_signed, [self_signed])
