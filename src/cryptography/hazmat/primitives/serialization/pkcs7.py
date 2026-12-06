@@ -399,7 +399,11 @@ def _smime_remove_text_headers(data: bytes) -> bytes:
             "Decrypted MIME data has no 'Content-Type' header. "
             "Please remove the 'Text' option to parse it manually."
         )
-    if "text/plain" not in content_type:
+    # get_content_type() parses the header and returns the media type on its
+    # own, so a parameter can't satisfy the comparison. Searching the raw
+    # value matched parameters too, which let a sender pass off any content
+    # type as text with, e.g., 'text/html; name="text/plain"'.
+    if m.get_content_type() != "text/plain":
         raise ValueError(
             f"Decrypted MIME data content type is '{content_type}', not "
             "'text/plain'. Remove the 'Text' option to parse it manually."

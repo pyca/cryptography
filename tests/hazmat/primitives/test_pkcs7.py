@@ -1360,6 +1360,35 @@ class TestPKCS7Decrypt:
                 enveloped, certificate, private_key, [pkcs7.PKCS7Options.Text]
             )
 
+    @pytest.mark.parametrize(
+        "content_type",
+        [
+            b'text/html; name="text/plain"',
+            b'application/octet-stream; name="text/plain"',
+            b'multipart/mixed; boundary="text/plain"',
+        ],
+    )
+    def test_pkcs7_decrypt_text_content_type_parameter(
+        self, content_type, certificate, private_key
+    ):
+        # Encryption of data whose content type only contains "text/plain"
+        # in a parameter
+        data = b"Content-Type: " + content_type + b"\r\n\r\nHello world!"
+        builder = (
+            pkcs7.PKCS7EnvelopeBuilder()
+            .set_data(data)
+            .add_recipient(certificate)
+        )
+        enveloped = builder.encrypt(
+            serialization.Encoding.DER, [pkcs7.PKCS7Options.Binary]
+        )
+
+        # Test decryption with text option
+        with pytest.raises(ValueError):
+            pkcs7.pkcs7_decrypt_der(
+                enveloped, certificate, private_key, [pkcs7.PKCS7Options.Text]
+            )
+
     def test_smime_decrypt_no_recipient_match(
         self, data, certificate, rsa_key_2048: rsa.RSAPrivateKey
     ):

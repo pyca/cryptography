@@ -18,6 +18,12 @@ Changelog
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`
   could no longer be used as dictionary keys or in sets.
+* :func:`~cryptography.hazmat.primitives.serialization.pkcs7.pkcs7_decrypt_der`
+  and its PEM and S/MIME variants now compare the decrypted content's media
+  type against ``text/plain`` with any parameters stripped off when the
+  ``Text`` option is passed. The raw ``Content-Type`` header was previously
+  searched for ``text/plain``, so a header such as ``text/html;
+  name="text/plain"`` was accepted as text.
 
 .. _v51-0-1:
 
