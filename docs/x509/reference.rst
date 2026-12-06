@@ -2643,7 +2643,7 @@ X.509 Extensions
     :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
     objects.
 
-    :param list scts: A ``list`` of
+    :param list signed_certificate_timestamps: A ``list`` of
         :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
         objects.
 
@@ -2727,7 +2727,7 @@ X.509 Extensions
     :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
     objects.
 
-    :param list scts: A ``list`` of
+    :param list signed_certificate_timestamps: A ``list`` of
         :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
         objects.
 
