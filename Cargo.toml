@@ -41,5 +41,5 @@ overflow-checks = true
 # branch. Remove once a rust-openssl release includes `openssl::slh_dsa`, and
 # bump `openssl`/`openssl-sys` in [workspace.dependencies] to that release.
 [patch.crates-io]
-openssl = { git = "https://github.com/reaperhulk/rust-openssl", rev = "f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812" }
-openssl-sys = { git = "https://github.com/reaperhulk/rust-openssl", rev = "f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812" }
+openssl = { git = "https://github.com/reaperhulk/rust-openssl", rev = "a17a629771f4cc32154409a02685e8190e380da2" }
+openssl-sys = { git = "https://github.com/reaperhulk/rust-openssl", rev = "a17a629771f4cc32154409a02685e8190e380da2" }

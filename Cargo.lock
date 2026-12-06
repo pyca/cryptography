@@ -187,7 +187,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 [[package]]
 name = "openssl"
 version = "0.10.82"
-source = "git+https://github.com/reaperhulk/rust-openssl?rev=f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812#f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812"
+source = "git+https://github.com/reaperhulk/rust-openssl?rev=a17a629771f4cc32154409a02685e8190e380da2#a17a629771f4cc32154409a02685e8190e380da2"
 dependencies = [
  "bitflags",
  "cfg-if",
@@ -200,7 +200,7 @@ dependencies = [
 [[package]]
 name = "openssl-macros"
 version = "0.1.1"
-source = "git+https://github.com/reaperhulk/rust-openssl?rev=f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812#f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812"
+source = "git+https://github.com/reaperhulk/rust-openssl?rev=a17a629771f4cc32154409a02685e8190e380da2#a17a629771f4cc32154409a02685e8190e380da2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -210,7 +210,7 @@ dependencies = [
 [[package]]
 name = "openssl-sys"
 version = "0.9.118"
-source = "git+https://github.com/reaperhulk/rust-openssl?rev=f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812#f4408ee7b5cb4b9cf8f69152e7f7bfcf3e696812"
+source = "git+https://github.com/reaperhulk/rust-openssl?rev=a17a629771f4cc32154409a02685e8190e380da2#a17a629771f4cc32154409a02685e8190e380da2"
 dependencies = [
  "cc",
  "libc",
