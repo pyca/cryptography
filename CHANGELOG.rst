@@ -17,7 +17,7 @@ Changelog
 * Fixed a regression in 50.0.0 where the builtin
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`
-  were no longer hashable.
+  could no longer be used as dictionary keys or in sets.
 
 .. _v51-0-1:
 
