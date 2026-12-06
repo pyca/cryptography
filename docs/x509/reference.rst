@@ -948,7 +948,7 @@ X.509 Certificate Builder
 
         :return: A new :class:`CertificateBuilder` with the updated subject name.
 
-    .. method:: public_key(public_key, *, rsa_padding=None)
+    .. method:: public_key(key, *, rsa_padding=None)
 
         Sets the subject's public key.
 
@@ -956,7 +956,7 @@ X.509 Certificate Builder
 
             Added the ``rsa_padding`` keyword-only parameter.
 
-        :param public_key: The subject's public key. This can be one of
+        :param key: The subject's public key. This can be one of
             :data:`~cryptography.hazmat.primitives.asymmetric.types.CertificatePublicKeyTypes`.
 
         :param rsa_padding: This keyword argument is only valid with
@@ -971,7 +971,7 @@ X.509 Certificate Builder
 
         :return: A new :class:`CertificateBuilder` with the updated public key.
 
-    .. method:: serial_number(serial_number)
+    .. method:: serial_number(number)
 
         Sets the certificate's serial number (an integer).  The CA's policy
         determines how it attributes serial numbers to certificates. This
@@ -981,7 +981,7 @@ X.509 Certificate Builder
         information on secure random number generation, see
         :doc:`/random-numbers`.
 
-        :param serial_number: Integer number that will be used by the CA to
+        :param number: Integer number that will be used by the CA to
             identify this certificate (most notably during certificate
             revocation checking). Users should consider using
             :func:`~cryptography.x509.random_serial_number` when possible.
@@ -1280,31 +1280,31 @@ X.509 Certificate Revocation List Builder
         >>> len(crl)
         1
 
-    .. method:: issuer_name(name)
+    .. method:: issuer_name(issuer_name)
 
         Sets the issuer's distinguished name.
 
-        :param name: The :class:`~cryptography.x509.Name` that describes the
+        :param issuer_name: The :class:`~cryptography.x509.Name` that describes the
             issuer (CA).
 
-    .. method:: last_update(time)
+    .. method:: last_update(last_update)
 
         Sets this CRL's activation time.  This is the time from which
         clients can start trusting this CRL.  It may be different from
         the time at which this CRL was created. This is also known as the
         ``thisUpdate`` time.
 
-        :param time: The :class:`datetime.datetime` object (in UTC) that marks
+        :param last_update: The :class:`datetime.datetime` object (in UTC) that marks
             the activation time for this CRL.  The CRL may not be trusted if it
             is used before this time.
 
-    .. method:: next_update(time)
+    .. method:: next_update(next_update)
 
         Sets this CRL's next update time. This is the time by which
         a new CRL will be issued. The CA is allowed to issue a new CRL before
         this date, however clients are not required to check for it.
 
-        :param time: The :class:`datetime.datetime` object (in UTC) that marks
+        :param next_update: The :class:`datetime.datetime` object (in UTC) that marks
             the next update time for this CRL.
 
     .. method:: add_extension(extval, critical)
@@ -1468,11 +1468,11 @@ X.509 Revoked Certificate Builder
         >>> isinstance(revoked_certificate, x509.RevokedCertificate)
         True
 
-    .. method:: serial_number(serial_number)
+    .. method:: serial_number(number)
 
         Sets the revoked certificate's serial number.
 
-        :param serial_number: Integer number that is used to identify the
+        :param number: Integer number that is used to identify the
             revoked certificate.
 
     .. method:: revocation_date(time)
@@ -1539,9 +1539,9 @@ X.509 CSR (Certificate Signing Request) Builder Object
         :returns: A new
             :class:`~cryptography.x509.CertificateSigningRequestBuilder`.
 
-    .. method:: add_extension(extension, critical)
+    .. method:: add_extension(extval, critical)
 
-        :param extension: An extension conforming to the
+        :param extval: An extension conforming to the
             :class:`~cryptography.x509.ExtensionType` interface.
         :param critical: Set to `True` if the extension must be understood and
              handled by whoever reads the certificate.
@@ -2628,7 +2628,7 @@ X.509 Extensions
         :returns: A list of values extracted from the matched general names.
 
 
-.. class:: PrecertificateSignedCertificateTimestamps(scts)
+.. class:: PrecertificateSignedCertificateTimestamps(signed_certificate_timestamps)
     :canonical: cryptography.x509.extensions.PrecertificateSignedCertificateTimestamps
 
     .. versionadded:: 2.0
@@ -2643,7 +2643,7 @@ X.509 Extensions
     :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
     objects.
 
-    :param list scts: A ``list`` of
+    :param list signed_certificate_timestamps: A ``list`` of
         :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
         objects.
 
@@ -2711,7 +2711,7 @@ X.509 Extensions
         :attr:`~cryptography.x509.oid.ExtensionOID.PRIVATE_KEY_USAGE_PERIOD`.
 
 
-.. class:: SignedCertificateTimestamps(scts)
+.. class:: SignedCertificateTimestamps(signed_certificate_timestamps)
     :canonical: cryptography.x509.extensions.SignedCertificateTimestamps
 
     .. versionadded:: 3.0
@@ -2727,7 +2727,7 @@ X.509 Extensions
     :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
     objects.
 
-    :param list scts: A ``list`` of
+    :param list signed_certificate_timestamps: A ``list`` of
         :class:`~cryptography.x509.certificate_transparency.SignedCertificateTimestamp`
         objects.
 
@@ -3520,7 +3520,7 @@ OCSP Extensions
 
         :type: bytes
 
-.. class:: OCSPAcceptableResponses(response)
+.. class:: OCSPAcceptableResponses(responses)
     :canonical: cryptography.x509.extensions.OCSPAcceptableResponses
 
     .. versionadded:: 41.0.0

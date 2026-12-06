@@ -1057,7 +1057,7 @@ file suffix.
         ...     b"friendlyname", key, cert, None, encryption
         ... )
 
-.. function:: serialize_java_truststore(pkcs12_certs, encryption_algorithm)
+.. function:: serialize_java_truststore(certs, encryption_algorithm)
 
     .. versionadded:: 45.0.0
 
