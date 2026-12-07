@@ -55,7 +55,12 @@ elif [[ "${TYPE}" == "boringssl" ]]; then
   git clone https://boringssl.googlesource.com/boringssl
   pushd boringssl
   git checkout "${VERSION}"
-  cmake -GNinja -B build -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=RelWithAsserts -DCMAKE_INSTALL_PREFIX="${OSSL_PATH}"
+  # GCC 15 emits a false-positive -Wstringop-overflow in left_encode()
+  # (crypto/fipsmodule/keccak/keccak.cc.inc), which BoringSSL's -Werror
+  # turns into a build failure. Remove once
+  # https://boringssl-review.googlesource.com/c/boringssl/+/107028 lands and
+  # the pinned BoringSSL version includes it.
+  cmake -GNinja -B build -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=RelWithAsserts -DCMAKE_CXX_FLAGS="-Wno-error=stringop-overflow" -DCMAKE_INSTALL_PREFIX="${OSSL_PATH}"
   ninja -C build install
   # delete binaries we don't need
   rm -rf "${OSSL_PATH}/bin"
