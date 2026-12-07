@@ -14,6 +14,13 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* The ``update_into`` method on the
+  :class:`~cryptography.hazmat.primitives.ciphers.Cipher` streaming
+  decryption API now zeroes the output buffers when authentication fails.
+  Previously, decrypting with
+  :class:`~cryptography.hazmat.primitives.ciphers.modes.GCM` could leave
+  unauthenticated plaintext in the buffer after raising
+  :class:`~cryptography.exceptions.InvalidTag`.
 
 .. _v51-0-1:
 

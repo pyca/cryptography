@@ -335,6 +335,10 @@ struct PyAEADDecryptionContext {
     updated: bool,
     bytes_remaining: u64,
     aad_bytes_remaining: u64,
+    // Buffers `update_into` wrote unauthenticated plaintext into, with the
+    // number of bytes written to each. Retained so `finalize` can zero them
+    // if authentication fails.
+    update_into_buffers: Vec<(pyo3::Py<pyo3::PyAny>, usize)>,
 }
 
 fn get_mut_ctx(ctx: Option<&mut CipherContext>) -> CryptographyResult<&mut CipherContext> {
@@ -484,6 +488,20 @@ impl PyAEADEncryptionContext {
     }
 }
 
+impl PyAEADDecryptionContext {
+    // Zero every buffer `update_into` wrote to. Called when `finalize`
+    // fails: the plaintext in those buffers was never authenticated.
+    fn zero_update_into_buffers(&mut self, py: pyo3::Python<'_>) {
+        for (obj, n) in self.update_into_buffers.drain(..) {
+            if let Ok(mut buf) = obj.bind(py).extract::<crate::buf::CffiMutBuf<'_>>() {
+                let bytes = buf.as_mut_bytes();
+                let len = bytes.len();
+                bytes[..n.min(len)].fill(0);
+            }
+        }
+    }
+}
+
 // NO-COVERAGE-START
 #[pyo3::pymethods]
 // NO-COVERAGE-END
@@ -520,7 +538,9 @@ impl PyAEADDecryptionContext {
             .ok_or_else(|| {
                 pyo3::exceptions::PyValueError::new_err("Exceeded maximum encrypted byte limit")
             })?;
-        get_mut_ctx(self.ctx.as_mut())?.update_into(py, data, buf.as_mut_bytes())
+        let n = get_mut_ctx(self.ctx.as_mut())?.update_into(py, data, buf.as_mut_bytes())?;
+        self.update_into_buffers.push((buf.into_pyobj(), n));
+        Ok(n)
     }
 
     fn authenticate_additional_data(
@@ -549,9 +569,7 @@ impl PyAEADDecryptionContext {
         &mut self,
         py: pyo3::Python<'p>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
-        let ctx = get_mut_ctx(self.ctx.as_mut())?;
-
-        if ctx
+        if get_mut_ctx(self.ctx.as_mut())?
             .py_mode
             .bind(py)
             .getattr(pyo3::intern!(py, "tag"))?
@@ -564,7 +582,13 @@ impl PyAEADDecryptionContext {
             ));
         }
 
-        let result = ctx.finalize(py)?;
+        let result = get_mut_ctx(self.ctx.as_mut())?.finalize(py);
+        if result.is_err() {
+            // OpenSSL writes the plaintext before it checks the tag, so
+            // don't leave unauthenticated data in the caller's buffers.
+            self.zero_update_into_buffers(py);
+        }
+        let result = result?;
         self.ctx = None;
         Ok(result)
     }
@@ -610,7 +634,13 @@ impl PyAEADDecryptionContext {
         }
 
         ctx.ctx.set_tag(tag)?;
-        let result = ctx.finalize(py)?;
+        let result = ctx.finalize(py);
+        if result.is_err() {
+            // OpenSSL writes the plaintext before it checks the tag, so
+            // don't leave unauthenticated data in the caller's buffers.
+            self.zero_update_into_buffers(py);
+        }
+        let result = result?;
         self.ctx = None;
         Ok(result)
     }
@@ -679,6 +709,7 @@ fn create_decryption_ctx<'p>(
             aad_bytes_remaining: mode
                 .getattr(pyo3::intern!(py, "_MAX_AAD_BYTES"))?
                 .extract()?,
+            update_into_buffers: Vec::new(),
         }
         .into_pyobject(py)?
         .into_any())

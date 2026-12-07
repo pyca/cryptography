@@ -11,7 +11,7 @@ import typing
 import pytest
 
 from cryptography import utils
-from cryptography.exceptions import AlreadyFinalized
+from cryptography.exceptions import AlreadyFinalized, InvalidTag
 from cryptography.hazmat.decrepit.ciphers.algorithms import Camellia
 from cryptography.hazmat.decrepit.ciphers.modes import CFB, CFB8, OFB
 from cryptography.hazmat.primitives import ciphers
@@ -143,6 +143,87 @@ class TestCipherUpdateInto:
         decryptor.finalize()
         assert res == len(pt)
         assert bytes(buf)[:res] == pt
+
+    def test_update_into_gcm_invalid_tag_zeroes_buffer(self):
+        key = binascii.unhexlify(b"e98b72a9881a84ca6b76e0f43e68647a")
+        iv = binascii.unhexlify(b"8b23299fde174053f3d652ba")
+        ct = binascii.unhexlify(b"5a3c1cf1985dbb8bed818036fdd5ab42")
+        pt = binascii.unhexlify(b"28286a321293253c3e0aa2704a278032")
+        c = ciphers.Cipher(AES(key), modes.GCM(iv))
+        encryptor = c.encryptor()
+        buf = bytearray(len(pt) + 15)
+        encryptor.update_into(pt, buf)
+        encryptor.finalize()
+        tampered = bytearray(ct)
+        tampered[0] ^= 1
+        c = ciphers.Cipher(AES(key), modes.GCM(iv, encryptor.tag))
+        decryptor = c.decryptor()
+        buf = bytearray(len(pt))
+        res = decryptor.update_into(bytes(tampered), buf)
+        assert res == len(pt)
+        # GCM is CTR-based, so flipping a ciphertext byte flips the same
+        # plaintext byte; the buffer holds unauthenticated plaintext here.
+        expected = bytearray(pt)
+        expected[0] ^= 1
+        assert bytes(buf) == bytes(expected)
+        with pytest.raises(InvalidTag):
+            decryptor.finalize()
+        assert buf == bytearray(len(pt))
+
+    def test_update_into_gcm_invalid_tag_zeroes_all_buffers(self):
+        key = binascii.unhexlify(b"e98b72a9881a84ca6b76e0f43e68647a")
+        iv = binascii.unhexlify(b"8b23299fde174053f3d652ba")
+        ct = binascii.unhexlify(b"5a3c1cf1985dbb8bed818036fdd5ab42")
+        pt = binascii.unhexlify(b"28286a321293253c3e0aa2704a278032")
+        c = ciphers.Cipher(AES(key), modes.GCM(iv))
+        encryptor = c.encryptor()
+        buf = bytearray(len(pt) + 15)
+        encryptor.update_into(pt, buf)
+        encryptor.finalize()
+        tampered = bytearray(ct)
+        tampered[0] ^= 1
+        c = ciphers.Cipher(AES(key), modes.GCM(iv, encryptor.tag))
+        decryptor = c.decryptor()
+        buf1 = bytearray(8)
+        buf2 = bytearray(8)
+        assert decryptor.update_into(bytes(tampered[:8]), buf1) == 8
+        assert decryptor.update_into(bytes(tampered[8:]), buf2) == 8
+        # GCM is CTR-based, so flipping a ciphertext byte flips the same
+        # plaintext byte; the buffers hold unauthenticated plaintext here.
+        expected = bytearray(pt)
+        expected[0] ^= 1
+        assert bytes(buf1) == bytes(expected[:8])
+        assert bytes(buf2) == pt[8:]
+        with pytest.raises(InvalidTag):
+            decryptor.finalize()
+        assert buf1 == bytearray(8)
+        assert buf2 == bytearray(8)
+
+    def test_update_into_gcm_invalid_tag_zeroes_buffer_finalize_with_tag(self):
+        key = binascii.unhexlify(b"e98b72a9881a84ca6b76e0f43e68647a")
+        iv = binascii.unhexlify(b"8b23299fde174053f3d652ba")
+        ct = binascii.unhexlify(b"5a3c1cf1985dbb8bed818036fdd5ab42")
+        pt = binascii.unhexlify(b"28286a321293253c3e0aa2704a278032")
+        c = ciphers.Cipher(AES(key), modes.GCM(iv))
+        encryptor = c.encryptor()
+        buf = bytearray(len(pt) + 15)
+        encryptor.update_into(pt, buf)
+        encryptor.finalize()
+        tampered = bytearray(ct)
+        tampered[0] ^= 1
+        c = ciphers.Cipher(AES(key), modes.GCM(iv))
+        decryptor = c.decryptor()
+        buf = bytearray(len(pt))
+        res = decryptor.update_into(bytes(tampered), buf)
+        assert res == len(pt)
+        # GCM is CTR-based, so flipping a ciphertext byte flips the same
+        # plaintext byte; the buffer holds unauthenticated plaintext here.
+        expected = bytearray(pt)
+        expected[0] ^= 1
+        assert bytes(buf) == bytes(expected)
+        with pytest.raises(InvalidTag):
+            decryptor.finalize_with_tag(encryptor.tag)
+        assert buf == bytearray(len(pt))
 
     def test_finalize_with_tag_already_finalized(self):
         key = binascii.unhexlify(b"e98b72a9881a84ca6b76e0f43e68647a")

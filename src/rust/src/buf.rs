@@ -201,6 +201,12 @@ impl<'a> CffiMutBuf<'a> {
     pub(crate) fn as_mut_bytes(&mut self) -> &mut [u8] {
         self.buf
     }
+
+    /// Returns the Python object that owns the buffer, so the caller can
+    /// retain it beyond this call (for example, to zero it later).
+    pub(crate) fn into_pyobj(self) -> pyo3::Py<pyo3::PyAny> {
+        self._pyobj.unbind()
+    }
 }
 
 impl<'p> pyo3::conversion::FromPyObject<'_, 'p> for CffiMutBuf<'p> {
