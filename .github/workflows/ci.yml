@@ -375,8 +375,8 @@ jobs:
         include:
           - DOWNSTREAM: paramiko
             REPO: paramiko/paramiko
-            # Latest commit on the paramiko main branch, as of Oct 18, 2026.
-            REF: 0e9ccb91e0f9a68f2587233d523ad7fe46e730fe
+            # Latest commit on the paramiko main branch, as of Dec 07, 2026.
+            REF: e93073265bd7d3347ccf9f04fc1d37708edf5ea2
             PATH: paramiko
           - DOWNSTREAM: pyopenssl
             REPO: pyca/pyopenssl
