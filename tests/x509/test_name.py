@@ -3,6 +3,8 @@
 # for complete details.
 
 
+import re
+
 import pytest
 
 from cryptography.x509 import (
@@ -15,16 +17,34 @@ from cryptography.x509 import (
 
 class TestRFC4514:
     def test_invalid(self, subtests):
-        for value in [
-            "C=US,CN=Joe , Smith,DC=example",
-            ",C=US,CN=Joe , Smith,DC=example",
-            "C=US,UNKNOWN=Joe , Smith,DC=example",
-            "C=US,CN,DC=example",
-            "C=US,FOOBAR=example",
-            "CN=Lu\\C4\\8Di\\C4partial character",
+        for value, match in [
+            (
+                "C=US,CN=Joe , Smith,DC=example",
+                "expected ',' at position 11, found ' '",
+            ),
+            (
+                ",C=US,CN=Joe , Smith,DC=example",
+                "expected an attribute type at position 0, found ','",
+            ),
+            (
+                "C=US,UNKNOWN=Joe , Smith,DC=example",
+                "Unknown attribute type in RFC 4514 string: 'UNKNOWN'",
+            ),
+            (
+                "C=US,CN,DC=example",
+                "expected '=' at position 7, found ','",
+            ),
+            (
+                "C=US,FOOBAR=example",
+                "Unknown attribute type in RFC 4514 string: 'FOOBAR'",
+            ),
+            ("CN=Lu\\C4\\8Di\\C4partial character", "can't decode"),
+            ("CN=a,", "expected an attribute type at position 5, found end"),
+            ("CN = a", "expected '=' at position 2, found ' '"),
+            ("CN=#", "expected a hex string at position 3, found '#'"),
         ]:
             with subtests.test():
-                with pytest.raises(ValueError):
+                with pytest.raises(ValueError, match=re.escape(match)):
                     Name.from_rfc4514_string(value)
 
     def test_valid(self, subtests):
