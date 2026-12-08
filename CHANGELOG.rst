@@ -14,6 +14,9 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
+  wrong with a malformed string, instead of raising a ``ValueError`` with an
+  empty message.
 
 .. _v51-0-1:
 
