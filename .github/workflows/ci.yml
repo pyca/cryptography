@@ -400,8 +400,8 @@ jobs:
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 01, 2026.
-            REF: 20544631bbcb6c1b76fc2673877a5bc3efa11809
+            # Latest commit on the certbot main branch, as of Dec 08, 2026.
+            REF: e615fe96b7e0e805fdb4ca352d2e8d9fcc1ee817
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
@@ -410,13 +410,13 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 06, 2026.
-            REF: 96f268eeb1845a5d269a2081bcfb3bef34b438ac
+            # Latest commit on the mitmproxy main branch, as of Dec 08, 2026.
+            REF: ea511942c7c154cc50ea567546bc503ecac8684c
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 02, 2026.
-            REF: 9192d1460fdf2770526394e3f26d2ea1e26f7409
+            # Latest commit on the scapy master branch, as of Dec 08, 2026.
+            REF: 996b3d6e56294bfc4cea591ee0e5f2a54a89cb06
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
