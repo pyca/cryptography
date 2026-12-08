@@ -229,6 +229,7 @@ class TestHashAlgorithmEquality:
     )
     def test_eq(self, algorithm_cls):
         assert algorithm_cls() == algorithm_cls()
+        assert hash(algorithm_cls()) == hash(algorithm_cls())
         assert algorithm_cls() != DummyHashAlgorithm()
         assert DummyHashAlgorithm() != algorithm_cls()
         assert algorithm_cls() != object()
@@ -247,6 +248,9 @@ class TestHashAlgorithmEquality:
     )
     def test_eq_digest_size(self, algorithm_cls, digest_size):
         assert algorithm_cls(digest_size) == algorithm_cls(digest_size)
+        assert hash(algorithm_cls(digest_size)) == hash(
+            algorithm_cls(digest_size)
+        )
         assert algorithm_cls(digest_size) != DummyHashAlgorithm(digest_size)
         assert DummyHashAlgorithm(digest_size) != algorithm_cls(digest_size)
         assert algorithm_cls(digest_size) != object()

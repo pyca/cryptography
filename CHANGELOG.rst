@@ -14,6 +14,10 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* Fixed a regression in 50.0.0 where the builtin
+  :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
+  the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`
+  could no longer be used as dictionary keys or in sets.
 * Added support for SLH-DSA-SHA2-128s signing, from FIPS 205, with
   :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPrivateKey`
   and
