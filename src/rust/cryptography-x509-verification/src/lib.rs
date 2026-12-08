@@ -556,8 +556,13 @@ impl<'a, 'chain, B: CryptoOps> ChainBuilder<'a, 'chain, B> {
         Err(ValidationError::new(
             ValidationErrorKind::CandidatesExhausted(last_err.map_or_else(
                 || {
+                    // No certificate in the store or the intermediates has
+                    // a subject matching the working certificate's issuer.
+                    // Other paths may have failed for other reasons, but only
+                    // the last attempted one is reported.
                     Box::new(ValidationError::new(ValidationErrorKind::Other(
-                        "all candidates exhausted with no interior errors".to_string(),
+                        "no issuer candidate found for a certificate on the last attempted path"
+                            .to_string(),
                     )))
                 },
                 |e| match e {

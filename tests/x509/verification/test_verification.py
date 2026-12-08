@@ -1120,6 +1120,10 @@ class TestRSAKeySize:
 
 class TestIssuerNotFound:
     validation_time = datetime.datetime(2025, 1, 1)
+    no_issuer = (
+        r"^validation failed: candidates exhausted: no issuer candidate "
+        r"found for a certificate on the last attempted path$"
+    )
 
     root_key: ec.EllipticCurvePrivateKey
     inter_key: ec.EllipticCurvePrivateKey
@@ -1205,21 +1209,21 @@ class TestIssuerNotFound:
         )
         return verifier.verify(leaf, intermediates)
 
+    def test_missing_intermediate(self):
+        with pytest.raises(VerificationError, match=self.no_issuer):
+            self._verify([self.root], self.leaf, [])
+
+    def test_untrusted_root(self):
+        with pytest.raises(VerificationError, match=self.no_issuer):
+            self._verify([self.other_root], self.leaf, [self.inter])
+
     def test_untrusted_root_in_intermediates(self):
-        with pytest.raises(
-            VerificationError,
-            match=r"^validation failed: candidates exhausted: all candidates "
-            r"exhausted with no interior errors$",
-        ):
+        with pytest.raises(VerificationError, match=self.no_issuer):
             self._verify([self.other_root], self.leaf, [self.inter, self.root])
 
     def test_untrusted_self_issued_in_intermediates(self):
         self_signed = self._cert(
             "Self", "Self", self.leaf_key, self.leaf_key, ca=False
         )
-        with pytest.raises(
-            VerificationError,
-            match=r"^validation failed: candidates exhausted: all candidates "
-            r"exhausted with no interior errors$",
-        ):
+        with pytest.raises(VerificationError, match=self.no_issuer):
             self._verify([self.other_root], self_signed, [self_signed])
