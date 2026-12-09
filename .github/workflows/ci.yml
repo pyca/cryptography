@@ -390,8 +390,8 @@ jobs:
             PATH: pyopenssl
           - DOWNSTREAM: twisted
             REPO: twisted/twisted
-            # Latest commit on the twisted trunk branch, as of Dec 01, 2026.
-            REF: d0d9334ecf88e1e5c30168864893856027da43d2
+            # Latest commit on the twisted trunk branch, as of Dec 09, 2026.
+            REF: 2fb7adb98a4bd2f704964eb76dacb284f3bf3c3c
             PATH: twisted
           - DOWNSTREAM: aws-encryption-sdk-python
             REPO: awslabs/aws-encryption-sdk-python
@@ -400,8 +400,8 @@ jobs:
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 08, 2026.
-            REF: e615fe96b7e0e805fdb4ca352d2e8d9fcc1ee817
+            # Latest commit on the certbot main branch, as of Dec 09, 2026.
+            REF: a9d63e77236f974ccf30da944c539a3c4ec99e5f
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
@@ -420,8 +420,8 @@ jobs:
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 03, 2026.
-            REF: c98a5c4fa74492c9ba2db96f8c47c12adb8a9d05
+            # Latest commit on the sigstore-python main branch, as of Dec 09, 2026.
+            REF: a434c2f9b6bb7b08992871ede7a7d1cb6bb796a4
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15
