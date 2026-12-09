@@ -1888,7 +1888,8 @@ General Name Classes
         internationalized domain name then it must be encoded to an
         :term:`A-label` string before being passed.
 
-    :raises ValueError: If the provided string is not an :term:`A-label`.
+    :raises ValueError: If the provided string is not an :term:`A-label` or
+        is not a mailbox as defined in :rfc:`2821` 4.1.2.
 
     .. attribute:: value
 
