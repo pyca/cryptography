@@ -614,9 +614,13 @@ The format used by OpenSSH for certificates, as specified in
     Type alias: A union of public key types supported for SSH
     certificates:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
-    or
+    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`
+    or :class:`MLDSA44Ed25519PublicKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added :class:`MLDSA44Ed25519PublicKey`.
 
 .. data:: SSHCertPrivateKeyTypes
 
@@ -625,9 +629,13 @@ The format used by OpenSSH for certificates, as specified in
     Type alias: A union of private key types supported for SSH
     certificates:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
-    or
+    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`
+    or :class:`MLDSA44Ed25519PrivateKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added :class:`MLDSA44Ed25519PrivateKey`.
 
 .. function:: load_ssh_public_identity(data)
 
@@ -1049,7 +1057,7 @@ file suffix.
         ...     b"friendlyname", key, cert, None, encryption
         ... )
 
-.. function:: serialize_java_truststore(pkcs12_certs, encryption_algorithm)
+.. function:: serialize_java_truststore(certs, encryption_algorithm)
 
     .. versionadded:: 45.0.0
 

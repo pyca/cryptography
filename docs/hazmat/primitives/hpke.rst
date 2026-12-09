@@ -24,13 +24,18 @@ specifying auxiliary authenticated information.
 
 .. code-block:: python
 
-    from cryptography.hazmat.primitives.hpke import Suite, KEM, KDF, AEAD
-    from cryptography.hazmat.primitives.asymmetric import x25519
+    from cryptography.hazmat.primitives.hpke import (
+        AEAD, KDF, KEM, MLKEM768X25519PrivateKey, Suite
+    )
+    from cryptography.hazmat.primitives.asymmetric import mlkem, x25519
 
-    suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+    suite = Suite(KEM.MLKEM768_X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
 
     # Generate recipient key pair
-    private_key = x25519.X25519PrivateKey.generate()
+    private_key = MLKEM768X25519PrivateKey(
+        mlkem.MLKEM768PrivateKey.generate(),
+        x25519.X25519PrivateKey.generate(),
+    )
     public_key = private_key.public_key()
 
     # Encrypt
@@ -111,7 +116,7 @@ specifying auxiliary authenticated information.
             the result into ``enc`` and the AEAD ciphertext::
 
                 ciphertext = suite.encrypt(plaintext, public_key)
-                enc_len = KEM.X25519.enc_length()
+                enc_len = KEM.MLKEM768_X25519.enc_length()
                 enc, ct = ciphertext[:enc_len], ciphertext[enc_len:]
 
         :rtype: int

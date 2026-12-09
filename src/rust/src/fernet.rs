@@ -34,11 +34,30 @@ fn invalid_token() -> CryptographyError {
     CryptographyError::from(InvalidToken::new_err(()))
 }
 
-// Padding is optional when decoding.
+// Padding is optional when decoding, and non-zero trailing bits are ignored,
+// matching Python's `base64.urlsafe_b64decode`.
 const URL_SAFE_LENIENT: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,
-    GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
+    GeneralPurposeConfig::new()
+        .with_decode_padding_mode(DecodePaddingMode::Indifferent)
+        .with_decode_allow_trailing_bits(true),
 );
+
+/// Decodes url-safe base64, ignoring ASCII whitespace anywhere in the input
+/// (e.g. a trailing newline from reading a key or token from a file), for
+/// compatibility with the previous Python implementation.
+fn b64decode_lenient(data: &[u8]) -> Option<Vec<u8>> {
+    if data.iter().any(u8::is_ascii_whitespace) {
+        let stripped = data
+            .iter()
+            .copied()
+            .filter(|b| !b.is_ascii_whitespace())
+            .collect::<Vec<u8>>();
+        URL_SAFE_LENIENT.decode(stripped).ok()
+    } else {
+        URL_SAFE_LENIENT.decode(data).ok()
+    }
+}
 
 fn b64encode<'p>(
     py: pyo3::Python<'p>,
@@ -82,9 +101,9 @@ fn unverified_token_data(
     token: &pyo3::Bound<'_, pyo3::PyAny>,
 ) -> CryptographyResult<(u64, Vec<u8>)> {
     let data = if let Ok(s) = token.cast::<pyo3::types::PyString>() {
-        URL_SAFE_LENIENT.decode(s.to_cow()?.as_bytes()).ok()
+        b64decode_lenient(s.to_cow()?.as_bytes())
     } else if let Ok(b) = token.cast::<pyo3::types::PyBytes>() {
-        URL_SAFE_LENIENT.decode(b.as_bytes()).ok()
+        b64decode_lenient(b.as_bytes())
     } else {
         return Err(CryptographyError::from(
             pyo3::exceptions::PyTypeError::new_err("token must be bytes or str"),
@@ -98,7 +117,9 @@ fn unverified_token_data(
     Ok((timestamp, data))
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(frozen, subclass, module = "cryptography.hazmat.bindings._rust.fernet")]
+// NO-COVERAGE-END
 pub(crate) struct Fernet {
     // Keyed contexts that every operation starts from a copy of. Keying a
     // context is much more expensive than copying one.
@@ -244,11 +265,9 @@ impl Fernet {
             ))
         };
         let key = if let Ok(s) = key.cast::<pyo3::types::PyString>() {
-            URL_SAFE_LENIENT.decode(s.to_cow()?.as_bytes()).ok()
+            b64decode_lenient(s.to_cow()?.as_bytes())
         } else {
-            URL_SAFE_LENIENT
-                .decode(key.extract::<CffiBuf<'_>>()?.as_bytes())
-                .ok()
+            b64decode_lenient(key.extract::<CffiBuf<'_>>()?.as_bytes())
         };
         let key = key.ok_or_else(invalid_key)?;
         if key.len() != KEY_LEN {
@@ -345,7 +364,9 @@ impl Fernet {
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(frozen, module = "cryptography.hazmat.bindings._rust.fernet")]
+// NO-COVERAGE-END
 pub(crate) struct MultiFernet {
     fernets: Vec<pyo3::Py<Fernet>>,
 }
@@ -371,7 +392,11 @@ impl MultiFernet {
 #[pyo3::pymethods]
 impl MultiFernet {
     #[new]
-    fn new(fernets: Vec<pyo3::Py<Fernet>>) -> CryptographyResult<MultiFernet> {
+    fn new(fernets: &pyo3::Bound<'_, pyo3::PyAny>) -> CryptographyResult<MultiFernet> {
+        let fernets = fernets
+            .try_iter()?
+            .map(|f| Ok(f?.cast_into::<Fernet>()?.unbind()))
+            .collect::<pyo3::PyResult<Vec<_>>>()?;
         if fernets.is_empty() {
             return Err(CryptographyError::from(
                 pyo3::exceptions::PyValueError::new_err(

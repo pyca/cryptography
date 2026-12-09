@@ -132,6 +132,11 @@ Custom asymmetric vectors
   encoded in several of the PKCS12 custom vectors.
 * ``x509/custom/ca/rsa_key.pem`` - An unencrypted PCKS8 4096 bit RSA key. It is
   the private key for the certificate ``x509/custom/ca/rsa_ca.pem``.
+* ``x509/custom/ca/rsa_2040_key.pem`` and
+  ``x509/custom/ca/rsa_2047_key.pem`` - Unencrypted PKCS8 2040 and 2047 bit
+  RSA keys generated using OpenSSL. Both moduli are 256 bytes once DER
+  encoded, so they are used to check that the X.509 verifier measures an
+  issuer's modulus in bits rather than in encoded bytes.
 * ``asymmetric/EC/compressed_points.txt`` - Contains compressed public points
   generated using OpenSSL.
 * ``asymmetric/EC/explicit_parameters_private_key.pem`` - Contains an EC
@@ -175,6 +180,13 @@ Custom asymmetric vectors
 * ``asymmetric/EC/secp521r1-pub-explicit-seed.pem`` - A public key with the
   ``secp521r1`` curve explicitly encoded. This is the  public key for the
   private key ``asymmetric/EC/secp521r1-explicit-seed.pem``.
+* ``asymmetric/EC/brainpoolP224r1-explicit-no-seed.pem`` - An unencrypted PKCS8
+  private key with the ``brainpoolP224r1`` curve explicitly encoded and with the
+  seed omitted.
+* ``asymmetric/EC/brainpoolP224r1-pub-explicit-no-seed.pem`` - A public key with
+  the ``brainpoolP224r1`` curve explicitly encoded and with the seed omitted.
+  This is the public key for the private key
+  ``asymmetric/EC/brainpoolP224r1-explicit-no-seed.pem``.
 * ``asymmetric/EC/brainpoolP256r1-explicit-no-seed.pem`` - An unencrypted PKCS8
   private key with the ``brainpoolP256r1`` curve explicitly encoded and with the
   seed omitted.
@@ -182,6 +194,13 @@ Custom asymmetric vectors
   the ``brainpoolP256r1`` curve explicitly encoded and with the seed omitted.
   This is the public key for the private key
   ``asymmetric/EC/brainpoolP256r1-explicit-no-seed.pem``.
+* ``asymmetric/EC/brainpoolP320r1-explicit-no-seed.pem`` - An unencrypted PKCS8
+  private key with the ``brainpoolP320r1`` curve explicitly encoded and with the
+  seed omitted.
+* ``asymmetric/EC/brainpoolP320r1-pub-explicit-no-seed.pem`` - A public key with
+  the ``brainpoolP320r1`` curve explicitly encoded and with the seed omitted.
+  This is the public key for the private key
+  ``asymmetric/EC/brainpoolP320r1-explicit-no-seed.pem``.
 * ``asymmetric/EC/brainpoolP384r1-explicit-no-seed.pem`` - An unencrypted PKCS8
   private key with the ``brainpoolP384r1`` curve explicitly encoded and with the
   seed omitted.
@@ -268,6 +287,8 @@ Custom asymmetric vectors
   a ring and the generator of the multiplicative subgroup is actually
   nilpotent with low degree. Taken from BoringSSL (see
   ``TEST(DSATest, NilpotentGenerator)``).
+* ``asymmetric/DSA/custom/nilpotent-pkcs8.pem`` -- The above key encoded as an
+  unencrypted PKCS8 ``PRIVATE KEY``.
 * ``asymmetric/PKCS8/ec-invalid-private-scalar.pem`` - Contains a PKCS8 encoded
   PEM with a ``secp256r1`` OID and an invalid (very large) private scalar.
 * ``asymmetric/PKCS8/invalid-version.der`` - Contains a PKCS8 encoded DER with
@@ -324,6 +345,9 @@ Custom asymmetric vectors
 * ``asymmetric/Traditional_OpenSSL_Serialization/dsa-wrong-version.pem`` - A
   DSA key, encoded as a "traditional" ``DSA PRIVATE KEY`` PEM block, with an
   invalid version number.
+* ``asymmetric/Traditional_OpenSSL_Serialization/dsa-inconsistent-public-key.pem``
+  - A DSA key, encoded as a "traditional" ``DSA PRIVATE KEY`` PEM block, whose
+  public key does not correspond to its private key.
 * ``asymmetric/PKCS8/ec-inconsistent-curve.pem`` - A PKCS8 encoded EC key where
   the curve OID in the parameters does not match the curve OID in the key.
 * ``asymmetric/PKCS8/ec-inconsistent-curve2.pem`` - A PKCS8 encoded EC key
@@ -1206,6 +1230,9 @@ Custom OpenSSH Certificate Test Vectors
   signed by a P256 CA with a key ID that ends in a null byte.
 * ``p256-p256-nul-principal.pub`` - A certificate with a P256 public key
   signed by a P256 CA with a principal that ends in a null byte.
+* ``mldsa44-ed25519-ed25519.pub`` - A certificate with a composite ML-DSA-44
+  and Ed25519 public key signed by an Ed25519 CA, from
+  `OpenSSH's test data`_.
 * ``p256-mldsa44-ed25519.pub`` - A certificate with a P256 public key signed
   by ``mldsa44-ed25519-nopsw.key`` with ``ssh-keygen`` from OpenSSH 10.6p1.
 * ``p256-p384.pub`` - A certificate with a P256 public key signed by a P384
@@ -1409,4 +1436,5 @@ header format (substituting the correct information):
 .. _`OpenSSL's RFC 6979 test vectors`: https://github.com/openssl/openssl/blob/1dbe8a6e1c56d010c271a80eafb2c7fd1b92fbda/test/recipes/30-test_evp_data/evppkey_ecdsa_rfc6979.txt
 .. _`IETF CFRG HPKE repository`: https://github.com/cfrg/draft-irtf-cfrg-hpke
 .. _`hpkewg/hpke-pq test vectors`: https://github.com/hpkewg/hpke-pq/blob/main/test-vectors.json
+.. _`OpenSSH's test data`: https://github.com/openssh/openssh-portable/blob/7eb0ba1cbe23449ea2c52d8117f214a571b3af0c/regress/unittests/sshkey/testdata/mldsa44_ed25519_1-cert.pub
 .. _`draft-ietf-lamps-pq-composite-sigs`: https://github.com/lamps-wg/draft-composite-sigs/blob/f0627ab34acfe1aee0abce4bee91ed2b577eab76/src/testvectors.json

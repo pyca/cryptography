@@ -64,12 +64,12 @@ of a message.
     :raises cryptography.exceptions.UnsupportedAlgorithm: This is raised if the
         provided ``algorithm`` isn't supported.
 
-    .. method:: update(msg)
+    .. method:: update(data)
 
-        :param msg: The bytes to hash and authenticate.
-        :type msg: :term:`bytes-like`
+        :param data: The bytes to hash and authenticate.
+        :type data: :term:`bytes-like`
         :raises cryptography.exceptions.AlreadyFinalized: See :meth:`finalize`
-        :raises TypeError: This exception is raised if ``msg`` is not ``bytes``.
+        :raises TypeError: This exception is raised if ``data`` is not ``bytes``.
 
     .. method:: copy()
 

@@ -5,6 +5,7 @@
 
 import base64
 import datetime
+import json
 import os
 import typing
 
@@ -474,7 +475,9 @@ class TestOpenSSHSerialization:
     def test_load_ssh_private_key_errors(self):
         # bad kdf
         data = self.make_file(kdfname=b"unknown", ciphername=b"aes256-ctr")
-        with raises_unsupported_algorithm(None):
+        with pytest.raises(
+            UnsupportedAlgorithm, match="Unsupported KDF: b'unknown'"
+        ):
             load_ssh_private_key(data, None)
 
         # bad cipher
@@ -1486,10 +1489,104 @@ class TestMLDSA44Ed25519SSHSerialization:
         )
         assert isinstance(cert, SSHCertificate)
         assert isinstance(cert.public_key(), ec.EllipticCurvePublicKey)
-        with raises_unsupported_algorithm(None):
-            cert.signature_key()
-        with raises_unsupported_algorithm(None):
-            cert.verify_cert_signature()
+        ca_key = _load_openssh_vector("mldsa44-ed25519-nopsw.key.pub")
+        signature_key = cert.signature_key()
+        assert isinstance(signature_key, MLDSA44Ed25519PublicKey)
+        assert signature_key.public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        ) == b" ".join(ca_key.split()[:2])
+        cert.verify_cert_signature()
+
+    def test_cert_for_mldsa44_ed25519(self):
+        data = _load_openssh_vector(
+            os.path.join("certs", "mldsa44-ed25519-ed25519.pub")
+        )
+        cert = load_ssh_public_identity(data)
+        assert isinstance(cert, SSHCertificate)
+        assert isinstance(cert.public_key(), MLDSA44Ed25519PublicKey)
+        assert cert.type is SSHCertificateType.HOST
+        assert cert.valid_principals == [b"host1", b"host2"]
+        cert.verify_cert_signature()
+        assert cert.public_bytes() == b" ".join(data.split()[:2])
+
+    def test_composite_signature_vector(self):
+        vector = load_vectors_from_file(
+            os.path.join(
+                "asymmetric", "MLDSA", "composite-mldsa44-ed25519-sha512.json"
+            ),
+            json.load,
+        )
+        pk = base64.b64decode(vector["pk"])
+        message = base64.b64decode(vector["m"])
+        signature = base64.b64decode(vector["s"])
+        public_key = MLDSA44Ed25519PublicKey(
+            mldsa.MLDSA44PublicKey.from_public_bytes(pk[:1312]),
+            ed25519.Ed25519PublicKey.from_public_bytes(pk[1312:]),
+        )
+        public_key._verify(signature, message)
+
+        with pytest.raises(InvalidSignature):
+            public_key._verify(signature, b"other message")
+        # Both component signatures have to be valid.
+        for invalid in [
+            bytes([signature[0] ^ 1]) + signature[1:],
+            signature[:-64] + bytes([signature[-64] ^ 1]) + signature[-63:],
+            signature[:-64],
+            signature[:100],
+            signature + b"\x00",
+        ]:
+            with pytest.raises(InvalidSignature):
+                public_key._verify(invalid, message)
+
+    def test_sign_cert_with_mldsa44_ed25519(self):
+        ca_key = MLDSA44Ed25519PrivateKey(
+            mldsa.MLDSA44PrivateKey.generate(),
+            ed25519.Ed25519PrivateKey.generate(),
+        )
+        cert = (
+            SSHCertificateBuilder()
+            .public_key(ed25519.Ed25519PrivateKey.generate().public_key())
+            .valid_for_all_principals()
+            .valid_after(0)
+            .valid_before(2**64 - 1)
+            .type(SSHCertificateType.USER)
+            .sign(ca_key)
+        )
+        signature_key = cert.signature_key()
+        assert isinstance(signature_key, MLDSA44Ed25519PublicKey)
+        assert signature_key.public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        ) == ca_key.public_key().public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        )
+        cert.verify_cert_signature()
+
+    def test_sign_cert_for_mldsa44_ed25519(self):
+        public_key = MLDSA44Ed25519PublicKey(
+            mldsa.MLDSA44PrivateKey.generate().public_key(),
+            ed25519.Ed25519PrivateKey.generate().public_key(),
+        )
+        public_bytes = public_key.public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        )
+        cert = (
+            SSHCertificateBuilder()
+            .public_key(public_key)
+            .valid_for_all_principals()
+            .valid_after(0)
+            .valid_before(2**64 - 1)
+            .type(SSHCertificateType.USER)
+            .sign(ed25519.Ed25519PrivateKey.generate())
+        )
+        cert.verify_cert_signature()
+        cert_bytes = cert.public_bytes()
+        assert cert_bytes.startswith(b"ssh-mldsa44-ed25519-cert ")
+        loaded_key = load_ssh_public_key(cert_bytes)
+        assert isinstance(loaded_key, MLDSA44Ed25519PublicKey)
+        assert (
+            loaded_key.public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH)
+            == public_bytes
+        )
 
 
 class TestSSHCertificate:
@@ -2191,7 +2288,7 @@ class TestSSHSK:
         ssh.load_application(self.ssh_str("ssh:test"))
 
     def test_load_application_valueerror(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"\(b'hss:test'\)"):
             ssh.load_application(self.ssh_str("hss:test"))
 
 
