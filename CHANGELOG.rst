@@ -18,6 +18,13 @@ Changelog
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`
   could no longer be used as dictionary keys or in sets.
+* :class:`~cryptography.x509.RFC822Name` now raises ``ValueError`` for
+  values that are not a mailbox as defined in :rfc:`2821` 4.1.2, such as one
+  wrapped in angle brackets, one with surrounding or embedded whitespace, a
+  comma separated list of addresses, or one containing a control character.
+  Previously ``parseaddr`` normalized the value for validation while the
+  original was stored and encoded, so the mailbox that was checked was not
+  the one written to the certificate. Parsing is unaffected.
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
