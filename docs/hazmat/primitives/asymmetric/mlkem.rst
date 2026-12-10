@@ -25,9 +25,6 @@ Encapsulation & Decapsulation
 Checking for support
 ~~~~~~~~~~~~~~~~~~~~
 
-ML-KEM is only available when ``cryptography`` is using a backend that
-supports it (OpenSSL 3.5.0 or newer, BoringSSL, or AWS-LC).
-
 .. function:: is_supported()
 
     .. versionadded:: 52.0.0
