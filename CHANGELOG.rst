@@ -25,6 +25,9 @@ Changelog
   Previously ``parseaddr`` normalized the value for validation while the
   original was stored and encoded, so the mailbox that was checked was not
   the one written to the certificate. Parsing is unaffected.
+* Fixed a regression in 51.0.0 where :class:`~cryptography.fernet.Fernet`
+  and :class:`~cryptography.fernet.MultiFernet` instances could no longer be
+  copied with :func:`copy.copy` or :func:`copy.deepcopy`.
 
 .. _v51-0-1:
 
