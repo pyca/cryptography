@@ -400,8 +400,8 @@ jobs:
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 09, 2026.
-            REF: a9d63e77236f974ccf30da944c539a3c4ec99e5f
+            # Latest commit on the certbot main branch, as of Dec 10, 2026.
+            REF: 757059260237c5535d5bdf4df1c61fbd4ade6062
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
