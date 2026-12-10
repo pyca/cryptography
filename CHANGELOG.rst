@@ -14,6 +14,9 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* Fixed a regression in 51.0.0 where subclasses of
+  :class:`~cryptography.fernet.Fernet` that define their own ``__init__`` and
+  call ``super().__init__(key)`` raised ``TypeError``.
 * Fixed a regression in 50.0.0 where the builtin
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`

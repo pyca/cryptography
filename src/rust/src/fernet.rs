@@ -121,6 +121,14 @@ fn unverified_token_data(
 #[pyo3::pyclass(frozen, subclass, module = "cryptography.hazmat.bindings._rust.fernet")]
 // NO-COVERAGE-END
 pub(crate) struct Fernet {
+    // The key is set by `__init__` rather than `__new__`, so that subclasses
+    // can define an `__init__` with a different signature that calls
+    // `super().__init__(key)`, as they could when `Fernet` was implemented in
+    // Python.
+    keys: std::sync::OnceLock<FernetKeys>,
+}
+
+struct FernetKeys {
     // Keyed contexts that every operation starts from a copy of. Keying a
     // context is much more expensive than copying one.
     hmac: cryptography_openssl::hmac::Hmac,
@@ -128,8 +136,8 @@ pub(crate) struct Fernet {
     decryptor: openssl::cipher_ctx::CipherCtx,
 }
 
-impl Fernet {
-    fn from_key(key: &[u8]) -> OpenSSLResult<Fernet> {
+impl FernetKeys {
+    fn from_key(key: &[u8]) -> OpenSSLResult<FernetKeys> {
         let (signing_key, encryption_key) = key.split_at(KEY_LEN / 2);
         let hmac = cryptography_openssl::hmac::Hmac::new(signing_key, MessageDigest::sha256())?;
         let cipher = openssl::cipher::Cipher::aes_128_cbc();
@@ -137,7 +145,7 @@ impl Fernet {
         encryptor.encrypt_init(Some(cipher), Some(encryption_key), None)?;
         let mut decryptor = openssl::cipher_ctx::CipherCtx::new()?;
         decryptor.decrypt_init(Some(cipher), Some(encryption_key), None)?;
-        Ok(Fernet {
+        Ok(FernetKeys {
             hmac,
             encryptor,
             decryptor,
@@ -173,6 +181,16 @@ impl Fernet {
         let n = ctx.cipher_update(input, Some(output))?;
         Ok(n + ctx.cipher_final(&mut output[n..])?)
     }
+}
+
+impl Fernet {
+    fn keys(&self) -> CryptographyResult<&FernetKeys> {
+        self.keys.get().ok_or_else(|| {
+            CryptographyError::from(pyo3::exceptions::PyValueError::new_err(
+                "Fernet instance has no key; Fernet.__init__ was not called.",
+            ))
+        })
+    }
 
     /// Builds the raw (not yet base64-encoded) token.
     fn encrypt_from_parts(
@@ -182,6 +200,7 @@ impl Fernet {
         timestamp: u64,
         iv: &[u8],
     ) -> CryptographyResult<Vec<u8>> {
+        let keys = self.keys()?;
         run_with_gil_detached(py, data.len(), || {
             // PKCS7 padding always adds at least one byte.
             let ciphertext_len = (data.len() / BLOCK_LEN + 1) * BLOCK_LEN;
@@ -192,9 +211,9 @@ impl Fernet {
             token[9..HEADER_LEN].copy_from_slice(iv);
             // The cipher needs room for one extra block beyond the input; the
             // not-yet-written HMAC region provides that slack.
-            let n = self.aes_cbc(Mode::Encrypt, iv, data, &mut token[HEADER_LEN..])?;
+            let n = keys.aes_cbc(Mode::Encrypt, iv, data, &mut token[HEADER_LEN..])?;
             debug_assert_eq!(n, ciphertext_len);
-            let hmac = self.hmac(&token[..body_len])?;
+            let hmac = keys.hmac(&token[..body_len])?;
             token[body_len..].copy_from_slice(&hmac);
             Ok(token)
         })
@@ -202,7 +221,7 @@ impl Fernet {
 
     fn verify_signature(&self, data: &[u8]) -> CryptographyResult<()> {
         let (body, tag) = data.split_at(data.len().saturating_sub(HMAC_LEN));
-        if !constant_time::bytes_eq(&self.hmac(body)?, tag) {
+        if !constant_time::bytes_eq(&self.keys()?.hmac(body)?, tag) {
             return Err(invalid_token());
         }
         Ok(())
@@ -231,6 +250,7 @@ impl Fernet {
             // The signature is valid, so the only way the cipher can fail is
             // bad padding.
             let n = self
+                .keys()?
                 .aes_cbc(Mode::Decrypt, iv, ciphertext, &mut plaintext)
                 .map_err(|_| invalid_token())?;
             plaintext.truncate(n);
@@ -253,11 +273,23 @@ impl Fernet {
 #[pyo3::pymethods]
 impl Fernet {
     #[new]
-    #[pyo3(signature = (key, backend=None))]
+    #[pyo3(signature = (*args, **kwargs), text_signature = "(key, backend=None)")]
     fn new(
+        args: &pyo3::Bound<'_, pyo3::types::PyTuple>,
+        kwargs: Option<&pyo3::Bound<'_, pyo3::types::PyDict>>,
+    ) -> Fernet {
+        let _ = (args, kwargs);
+        Fernet {
+            keys: std::sync::OnceLock::new(),
+        }
+    }
+
+    #[pyo3(signature = (key, backend=None))]
+    fn __init__(
+        &self,
         key: &pyo3::Bound<'_, pyo3::PyAny>,
         backend: Option<&pyo3::Bound<'_, pyo3::PyAny>>,
-    ) -> CryptographyResult<Fernet> {
+    ) -> CryptographyResult<()> {
         let _ = backend;
         let invalid_key = || {
             CryptographyError::from(pyo3::exceptions::PyValueError::new_err(
@@ -273,7 +305,11 @@ impl Fernet {
         if key.len() != KEY_LEN {
             return Err(invalid_key());
         }
-        Ok(Fernet::from_key(&key)?)
+        self.keys.set(FernetKeys::from_key(&key)?).map_err(|_| {
+            CryptographyError::from(pyo3::exceptions::PyValueError::new_err(
+                "Fernet instance is already initialized.",
+            ))
+        })
     }
 
     #[classmethod]
@@ -403,6 +439,9 @@ impl MultiFernet {
                     "MultiFernet requires at least one Fernet instance",
                 ),
             ));
+        }
+        for f in &fernets {
+            f.get().keys()?;
         }
         Ok(MultiFernet { fernets })
     }

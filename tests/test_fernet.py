@@ -181,6 +181,40 @@ class TestFernet:
         with pytest.raises(InvalidToken):
             f.extract_timestamp(b"nonsensetoken")
 
+    def test_subclass_with_custom_init(self):
+        key = Fernet.generate_key()
+
+        class SubFernet(Fernet):
+            def __init__(self, config):
+                self.config = config
+                super().__init__(config["key"])
+
+        f = SubFernet({"key": key})
+        assert f.config == {"key": key}
+        assert Fernet(key).decrypt(f.encrypt(b"abc")) == b"abc"
+        assert f.decrypt(Fernet(key).encrypt(b"abc")) == b"abc"
+        assert MultiFernet([f]).decrypt(f.encrypt(b"abc")) == b"abc"
+
+    def test_init_not_called(self):
+        class NoInitFernet(Fernet):
+            def __init__(self):
+                pass
+
+        f = NoInitFernet()
+        with pytest.raises(ValueError):
+            f.encrypt(b"abc")
+        with pytest.raises(ValueError):
+            f.decrypt(Fernet(Fernet.generate_key()).encrypt(b"abc"))
+        with pytest.raises(ValueError):
+            f.extract_timestamp(Fernet(Fernet.generate_key()).encrypt(b""))
+        with pytest.raises(ValueError):
+            MultiFernet([f])
+
+    def test_init_twice(self):
+        f = Fernet(Fernet.generate_key())
+        with pytest.raises(ValueError):
+            Fernet.__init__(f, Fernet.generate_key())
+
 
 class TestMultiFernet:
     def test_encrypt(self):
