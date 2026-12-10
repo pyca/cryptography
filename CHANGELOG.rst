@@ -8,6 +8,10 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
+  and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
+  to check whether ML-DSA and ML-KEM are supported by the backend
+  ``cryptography`` is using.
 * Added support for OpenSSH ``ssh-mldsa44-ed25519`` keys in SSH certificates.
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificateBuilder`
   can now issue certificates for these keys and sign certificates with them,

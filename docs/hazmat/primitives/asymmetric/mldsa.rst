@@ -60,6 +60,25 @@ message is large or only available as a stream.
     >>> signature = private_key.sign_mu(mu)
     >>> public_key.verify_mu(signature, mu)
 
+Checking for support
+~~~~~~~~~~~~~~~~~~~~
+
+ML-DSA is only available when ``cryptography`` is using a backend that
+supports it (OpenSSL 3.5.0 or newer, BoringSSL, or AWS-LC). Use
+:func:`is_supported` to check before using it, instead of attempting an
+operation and catching
+:class:`~cryptography.exceptions.UnsupportedAlgorithm`.
+
+.. function:: is_supported()
+
+    .. versionadded:: 52.0.0
+
+    Check whether ML-DSA (ML-DSA-44, ML-DSA-65 and ML-DSA-87) is supported
+    by the backend ``cryptography`` is using.
+
+    :returns: ``True`` if ML-DSA is supported, ``False`` otherwise.
+    :rtype: bool
+
 Key interfaces
 ~~~~~~~~~~~~~~
 

@@ -12,6 +12,16 @@ from cryptography.hazmat.primitives import _serialization
 from cryptography.utils import Buffer
 
 
+def is_supported() -> bool:
+    """
+    Returns ``True`` if ML-KEM is supported by the backend
+    ``cryptography`` is using, and ``False`` otherwise.
+    """
+    from cryptography.hazmat.backends.openssl.backend import backend
+
+    return backend.mlkem_supported()
+
+
 class MLKEM768PublicKey(metaclass=abc.ABCMeta):
     @classmethod
     def from_public_bytes(cls, data: Buffer) -> MLKEM768PublicKey:

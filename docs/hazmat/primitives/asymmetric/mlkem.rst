@@ -22,6 +22,25 @@ Encapsulation & Decapsulation
     >>> shared_secret == recovered_secret
     True
 
+Checking for support
+~~~~~~~~~~~~~~~~~~~~
+
+ML-KEM is only available when ``cryptography`` is using a backend that
+supports it (OpenSSL 3.5.0 or newer, BoringSSL, or AWS-LC). Use
+:func:`is_supported` to check before using it, instead of attempting an
+operation and catching
+:class:`~cryptography.exceptions.UnsupportedAlgorithm`.
+
+.. function:: is_supported()
+
+    .. versionadded:: 52.0.0
+
+    Check whether ML-KEM (ML-KEM-768 and ML-KEM-1024) is supported by the
+    backend ``cryptography`` is using.
+
+    :returns: ``True`` if ML-KEM is supported, ``False`` otherwise.
+    :rtype: bool
+
 Key interfaces
 ~~~~~~~~~~~~~~
 
