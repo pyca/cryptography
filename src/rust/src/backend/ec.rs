@@ -47,11 +47,15 @@ fn curve_from_py_curve(
 
         "secp256k1" => openssl::nid::Nid::SECP256K1,
 
-        #[cfg(not(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_IS_AWSLC)))]
+        #[cfg(not(CRYPTOGRAPHY_IS_BORINGSSL))]
+        "brainpoolP224r1" => openssl::nid::Nid::BRAINPOOL_P224R1,
+        #[cfg(not(CRYPTOGRAPHY_IS_BORINGSSL))]
         "brainpoolP256r1" => openssl::nid::Nid::BRAINPOOL_P256R1,
-        #[cfg(not(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_IS_AWSLC)))]
+        #[cfg(not(CRYPTOGRAPHY_IS_BORINGSSL))]
+        "brainpoolP320r1" => openssl::nid::Nid::BRAINPOOL_P320R1,
+        #[cfg(not(CRYPTOGRAPHY_IS_BORINGSSL))]
         "brainpoolP384r1" => openssl::nid::Nid::BRAINPOOL_P384R1,
-        #[cfg(not(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_IS_AWSLC)))]
+        #[cfg(not(CRYPTOGRAPHY_IS_BORINGSSL))]
         "brainpoolP512r1" => openssl::nid::Nid::BRAINPOOL_P512R1,
 
         curve_name => {
@@ -187,7 +191,9 @@ pub(crate) fn from_public_bytes(
     ECPublicKey::new(pkey, py_curve.into())
 }
 
+// NO-COVERAGE-START
 #[pyo3::pymethods]
+// NO-COVERAGE-END
 impl ECPrivateKey {
     #[getter]
     fn key_size<'p>(
@@ -568,6 +574,12 @@ impl EllipticCurvePrivateNumbers {
             public_key.public_key(),
         )
         .map_err(|_| pyo3::exceptions::PyValueError::new_err("Invalid EC key."))?;
+        // The comparison above can't catch a private value outside the
+        // group order (e.g. n + d gives the same point as d), so validate
+        // the key as `derive_private_key` and the key loaders do.
+        private_key
+            .check_key()
+            .map_err(|_| pyo3::exceptions::PyValueError::new_err("Invalid EC key."))?;
 
         let pkey = openssl::pkey::PKey::from_ec_key(private_key)?;
 

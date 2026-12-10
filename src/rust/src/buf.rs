@@ -4,7 +4,7 @@
 
 use std::slice;
 
-use pyo3::types::PyAnyMethods;
+use pyo3::types::{PyAnyMethods, PyBytesMethods};
 
 #[cfg(not(Py_3_11))]
 use crate::types;
@@ -26,11 +26,38 @@ fn generate_non_convertible_buffer_error_msg(
     }
 }
 
+// Fast path for `bytes`: it's immutable, so holding a reference to it keeps
+// its contents valid and unchanged without acquiring a buffer. Acquiring and
+// releasing one is a significant part of the cost of calls with small
+// inputs. Subclasses take the slow path, since they can override
+// `__buffer__`. (Not `cast_exact`: on a mismatch it builds an error object,
+// a cost every other buffer type would pay.)
+//
+// It's called from `_extract_buffer_length`, which callers already reach
+// through a function call, rather than from `CffiBuf::extract`: making that
+// bigger stops LLVM from inlining it into its callers, which costs every
+// argument. It doesn't apply to mutable buffers, so `CffiMutBuf` still
+// rejects `bytes`.
+fn exact_bytes_contents(pyobj: &pyo3::Borrowed<'_, '_, pyo3::PyAny>) -> Option<(usize, usize)> {
+    if !pyobj.is_exact_instance_of::<pyo3::types::PyBytes>() {
+        return None;
+    }
+    // SAFETY: the type was checked just above.
+    let b = unsafe { pyobj.cast_unchecked::<pyo3::types::PyBytes>() };
+    let data = b.as_bytes();
+    Some((data.as_ptr() as usize, data.len()))
+}
+
 #[cfg(Py_3_11)]
 fn _extract_buffer_length(
     pyobj: &pyo3::Borrowed<'_, '_, pyo3::PyAny>,
     mutable: bool,
 ) -> pyo3::PyResult<(Option<pyo3::buffer::PyBuffer<u8>>, usize, usize)> {
+    if !mutable {
+        if let Some((ptr, len)) = exact_bytes_contents(pyobj) {
+            return Ok((None, ptr, len));
+        }
+    }
     let buf = pyo3::buffer::PyBuffer::<u8>::get(pyobj).map_err(|_| {
         let errmsg = generate_non_convertible_buffer_error_msg(pyobj);
         pyo3::exceptions::PyTypeError::new_err(errmsg)
@@ -56,6 +83,11 @@ fn _extract_buffer_length<'p>(
     mutable: bool,
 ) -> pyo3::PyResult<(pyo3::Bound<'p, pyo3::PyAny>, usize, usize)> {
     let py = pyobj.py();
+    if !mutable {
+        if let Some((ptr, len)) = exact_bytes_contents(pyobj) {
+            return Ok((py.None().into_bound(py), ptr, len));
+        }
+    }
     let bufobj = if mutable {
         let kwargs = [(pyo3::intern!(py, "require_writable"), true)];
         let kwargs = pyo3::types::IntoPyDict::into_py_dict(kwargs, py)?;
@@ -72,8 +104,11 @@ fn _extract_buffer_length<'p>(
     let ptrval = types::FFI_CAST
         .get(py)?
         .call1((pyo3::intern!(py, "uintptr_t"), bufobj.clone()))?
-        .call_method0(pyo3::intern!(py, "__int__"))?
-        .extract::<usize>()?;
+        .call_method0(pyo3::intern!(py, "__int__"))?;
+    // This is a separate statement, rather than the end of the chain above,
+    // because Rust 1.100+ coverage doesn't map an argument-less method call
+    // on a chain continuation line, leaving only its (untaken) `?` branch.
+    let ptrval = ptrval.extract::<usize>()?;
     let len = bufobj.len()?;
     Ok((bufobj, ptrval, len))
 }
@@ -118,10 +153,13 @@ impl<'p> pyo3::conversion::FromPyObject<'_, 'p> for CffiBuf<'p> {
         let buf = if len == 0 {
             &[]
         } else {
-            // SAFETY: _extract_buffer_length ensures that we have a valid ptr
-            // and length (and we ensure we meet slice's requirements for
-            // 0-length slices above), we're keeping pyobj alive which ensures
-            // the buffer is valid. But! There is no actually guarantee
+            // SAFETY: _extract_buffer_length ensures that `ptrval` and `len`
+            // describe either the contents of a `bytes` object or a buffer
+            // (and we ensure we meet slice's requirements for 0-length slices
+            // above). The returned `CffiBuf` keeps pyobj alive, and with it
+            // this memory, and `as_bytes` only lends the slice out while the
+            // `CffiBuf` is borrowed. Since `bytes` is immutable, that's all it
+            // needs. But! For any other object, there is no actual guarantee
             // against concurrent mutation. See
             // https://alexgaynor.net/2022/oct/23/buffers-on-the-edge/
             // for details. This is the same as our cffi status quo ante, so

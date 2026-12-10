@@ -512,6 +512,9 @@ impl ChunkedDecryptor {
         let result = Self::update_impl(py, params, state, data, out);
         if result.is_err() {
             self.state = None;
+            // Earlier chunks in this call may already have been written;
+            // don't leave any output from a failed call behind.
+            out[..out_len].fill(0);
         }
         result
     }
@@ -549,7 +552,9 @@ impl ChunkedDecryptor {
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(module = "cryptography.hazmat.bindings._rust.cobblestone")]
+// NO-COVERAGE-END
 pub(crate) struct Cobblestone128Encryptor {
     inner: ChunkedEncryptor,
 }
@@ -600,12 +605,16 @@ impl Cobblestone128Encryptor {
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(module = "cryptography.hazmat.bindings._rust.cobblestone")]
+// NO-COVERAGE-END
 pub(crate) struct Cobblestone128Decryptor {
     inner: ChunkedDecryptor,
 }
 
+// NO-COVERAGE-START
 #[pyo3::pymethods]
+// NO-COVERAGE-END
 impl Cobblestone128Decryptor {
     #[new]
     fn new(key: CffiBuf<'_>, context: CffiBuf<'_>) -> CryptographyResult<Self> {
@@ -640,7 +649,9 @@ impl Cobblestone128Decryptor {
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(module = "cryptography.hazmat.bindings._rust.cobblestone")]
+// NO-COVERAGE-END
 pub(crate) struct Cobblestone256Encryptor {
     inner: ChunkedEncryptor,
 }
@@ -691,12 +702,16 @@ impl Cobblestone256Encryptor {
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(module = "cryptography.hazmat.bindings._rust.cobblestone")]
+// NO-COVERAGE-END
 pub(crate) struct Cobblestone256Decryptor {
     inner: ChunkedDecryptor,
 }
 
+// NO-COVERAGE-START
 #[pyo3::pymethods]
+// NO-COVERAGE-END
 impl Cobblestone256Decryptor {
     #[new]
     fn new(key: CffiBuf<'_>, context: CffiBuf<'_>) -> CryptographyResult<Self> {

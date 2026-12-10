@@ -38,7 +38,15 @@ pub(crate) fn load_der_ocsp_response(
         | INTERNAL_ERROR_RESPONSE
         | TRY_LATER_RESPONSE
         | SIG_REQUIRED_RESPONSE
-        | UNAUTHORIZED_RESPONSE => {}
+        | UNAUTHORIZED_RESPONSE => {
+            if response.response_bytes.is_some() {
+                return Err(CryptographyError::from(
+                    pyo3::exceptions::PyValueError::new_err(
+                        "Unsuccessful OCSP response contains a BasicResponse",
+                    ),
+                ));
+            }
+        }
         _ => {
             return Err(CryptographyError::from(
                 pyo3::exceptions::PyValueError::new_err("OCSP response has an unknown status code"),
@@ -101,7 +109,9 @@ const TRY_LATER_RESPONSE: u32 = 3;
 const SIG_REQUIRED_RESPONSE: u32 = 5;
 const UNAUTHORIZED_RESPONSE: u32 = 6;
 
+// NO-COVERAGE-START
 #[pyo3::pymethods]
+// NO-COVERAGE-END
 impl OCSPResponse {
     #[getter]
     fn responses(&self) -> Result<OCSPResponseIterator, CryptographyError> {
@@ -907,7 +917,9 @@ struct OCSPResponseIterator {
     contents: OwnedOCSPResponseIteratorData,
 }
 
+// NO-COVERAGE-START
 #[pyo3::pymethods]
+// NO-COVERAGE-END
 impl OCSPResponseIterator {
     fn __iter__(slf: pyo3::PyRef<'_, Self>) -> pyo3::PyRef<'_, Self> {
         slf
@@ -945,7 +957,9 @@ impl OCSPSingleResponse {
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pymethods]
+// NO-COVERAGE-END
 impl OCSPSingleResponse {
     #[getter]
     fn serial_number<'p>(

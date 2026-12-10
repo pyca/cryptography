@@ -1364,7 +1364,7 @@ X963KDF
 
 .. currentmodule:: cryptography.hazmat.primitives.kdf.x963kdf
 
-.. class:: X963KDF(algorithm, length, otherinfo)
+.. class:: X963KDF(algorithm, length, sharedinfo)
 
     .. versionadded:: 1.1
 

@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.asymmetric import (
     dsa,
     ec,
     ed25519,
+    mldsa,
     padding,
     rsa,
 )
@@ -30,6 +31,7 @@ from cryptography.hazmat.primitives.ciphers import (
     modes,
 )
 from cryptography.hazmat.primitives.serialization import (
+    BestAvailableEncryption,
     Encoding,
     KeySerializationEncryption,
     NoEncryption,
@@ -61,7 +63,10 @@ _SSH_DSA = b"ssh-dss"
 _ECDSA_NISTP256 = b"ecdsa-sha2-nistp256"
 _ECDSA_NISTP384 = b"ecdsa-sha2-nistp384"
 _ECDSA_NISTP521 = b"ecdsa-sha2-nistp521"
+_SSH_MLDSA44_ED25519 = b"ssh-mldsa44-ed25519"
 _CERT_SUFFIX = b"-cert-v01@openssh.com"
+# Unlike the other certificate types, this one has no "-v01@openssh.com".
+_SSH_MLDSA44_ED25519_CERT = b"ssh-mldsa44-ed25519-cert"
 
 # U2F application string suffixed pubkey
 _SK_SSH_ED25519 = b"sk-ssh-ed25519@openssh.com"
@@ -80,6 +85,13 @@ _BCRYPT = b"bcrypt"
 _NONE = b"none"
 _DEFAULT_CIPHER = b"aes256-ctr"
 _DEFAULT_ROUNDS = 16
+
+_MLDSA44_PUBLIC_KEY_LENGTH = 1312
+_MLDSA44_SIGNATURE_LENGTH = 2420
+
+# From draft-ietf-lamps-pq-composite-sigs
+_COMPOSITE_PREFIX = b"CompositeAlgorithmSignatures2025"
+_COMPOSITE_LABEL = b"COMPSIG-MLDSA44-Ed25519-SHA512"
 
 # padding for max blocksize
 _PADDING = memoryview(bytearray(range(1, 1 + 16)))
@@ -148,6 +160,8 @@ def _get_ssh_key_type(key: SSHPrivateKeyTypes | SSHPublicKeyTypes) -> bytes:
         key, (ed25519.Ed25519PrivateKey, ed25519.Ed25519PublicKey)
     ):
         key_type = _SSH_ED25519
+    elif isinstance(key, (MLDSA44Ed25519PrivateKey, MLDSA44Ed25519PublicKey)):
+        key_type = _SSH_MLDSA44_ED25519
     else:
         raise ValueError("Unsupported key type")
 
@@ -590,7 +604,191 @@ class _SSHFormatEd25519:
         f_priv.put_sshstr(f_keypair)
 
 
-def load_application(data) -> tuple[memoryview, memoryview]:
+def _mldsa44_ed25519_message(data: bytes) -> bytes:
+    """The message that both component keys of a composite key sign."""
+    h = hashes.Hash(hashes.SHA512())
+    h.update(data)
+    # SSH always uses an empty context, so its length is zero.
+    return _COMPOSITE_PREFIX + _COMPOSITE_LABEL + b"\x00" + h.finalize()
+
+
+class MLDSA44Ed25519PrivateKey:
+    """An OpenSSH ``ssh-mldsa44-ed25519`` composite private key."""
+
+    def __init__(
+        self,
+        mldsa_key: mldsa.MLDSA44PrivateKey,
+        ed25519_key: ed25519.Ed25519PrivateKey,
+    ) -> None:
+        if not isinstance(mldsa_key, mldsa.MLDSA44PrivateKey):
+            raise TypeError("Expected MLDSA44PrivateKey for mldsa_key")
+        if not isinstance(ed25519_key, ed25519.Ed25519PrivateKey):
+            raise TypeError("Expected Ed25519PrivateKey for ed25519_key")
+        self._mldsa_key = mldsa_key
+        self._ed25519_key = ed25519_key
+
+    def public_key(self) -> MLDSA44Ed25519PublicKey:
+        return MLDSA44Ed25519PublicKey(
+            self._mldsa_key.public_key(), self._ed25519_key.public_key()
+        )
+
+    def _sign(self, data: bytes) -> bytes:
+        message = _mldsa44_ed25519_message(data)
+        return self._mldsa_key.sign(
+            message, _COMPOSITE_LABEL
+        ) + self._ed25519_key.sign(message)
+
+    def private_bytes(
+        self,
+        encoding: Encoding,
+        format: PrivateFormat,
+        encryption_algorithm: KeySerializationEncryption,
+    ) -> bytes:
+        if not isinstance(encryption_algorithm, KeySerializationEncryption):
+            raise TypeError(
+                "Encryption algorithm must be a KeySerializationEncryption "
+                "instance"
+            )
+        if format is not PrivateFormat.OpenSSH:
+            raise ValueError("format is invalid with this key")
+        if encoding is not Encoding.PEM:
+            raise ValueError(
+                "OpenSSH private key format can only be used with PEM encoding"
+            )
+
+        if isinstance(encryption_algorithm, NoEncryption):
+            password = b""
+        elif isinstance(encryption_algorithm, BestAvailableEncryption) or (
+            isinstance(encryption_algorithm, _KeySerializationEncryption)
+            and encryption_algorithm._format is PrivateFormat.OpenSSH
+        ):
+            password = encryption_algorithm.password
+        else:
+            raise ValueError("Unsupported encryption type")
+
+        data = _serialize_ssh_private_key(self, password, encryption_algorithm)
+        b64 = binascii.b2a_base64(data, newline=False)
+        lines = [b64[i : i + 64] for i in range(0, len(b64), 64)]
+        return b"\n".join([_SK_START, *lines, _SK_END, b""])
+
+
+class MLDSA44Ed25519PublicKey:
+    """An OpenSSH ``ssh-mldsa44-ed25519`` composite public key."""
+
+    def __init__(
+        self,
+        mldsa_key: mldsa.MLDSA44PublicKey,
+        ed25519_key: ed25519.Ed25519PublicKey,
+    ) -> None:
+        if not isinstance(mldsa_key, mldsa.MLDSA44PublicKey):
+            raise TypeError("Expected MLDSA44PublicKey for mldsa_key")
+        if not isinstance(ed25519_key, ed25519.Ed25519PublicKey):
+            raise TypeError("Expected Ed25519PublicKey for ed25519_key")
+        self._mldsa_key = mldsa_key
+        self._ed25519_key = ed25519_key
+
+    def public_bytes(
+        self,
+        encoding: Encoding,
+        format: PublicFormat,
+    ) -> bytes:
+        if format is not PublicFormat.OpenSSH:
+            raise ValueError("format is invalid with this key")
+        if encoding is not Encoding.OpenSSH:
+            raise ValueError(
+                "OpenSSH format must be used with OpenSSH encoding"
+            )
+        return serialize_ssh_public_key(self)
+
+    def _verify(self, signature: bytes, data: bytes) -> None:
+        message = _mldsa44_ed25519_message(data)
+        self._mldsa_key.verify(
+            signature[:_MLDSA44_SIGNATURE_LENGTH], message, _COMPOSITE_LABEL
+        )
+        self._ed25519_key.verify(
+            signature[_MLDSA44_SIGNATURE_LENGTH:], message
+        )
+
+
+class _SSHFormatMLDSA44Ed25519:
+    """Format for ML-DSA-44/Ed25519 composite keys.
+
+    Public:
+        bytes mldsa44_public_key || ed25519_public_key
+    Private:
+        bytes mldsa44_public_key || ed25519_public_key
+        bytes mldsa44_seed || ed25519_seed
+    """
+
+    def get_public(
+        self, data: memoryview
+    ) -> tuple[tuple[memoryview], memoryview]:
+        """ML-DSA-44/Ed25519 public fields"""
+        public, data = _get_sshstr(data)
+        return (public,), data
+
+    def load_public(
+        self, data: memoryview
+    ) -> tuple[MLDSA44Ed25519PublicKey, memoryview]:
+        """Make ML-DSA-44/Ed25519 public key from data."""
+        (public,), data = self.get_public(data)
+        if len(public) != _MLDSA44_PUBLIC_KEY_LENGTH + 32:
+            raise ValueError("Corrupt data: invalid mldsa44-ed25519 key")
+        public_key = MLDSA44Ed25519PublicKey(
+            mldsa.MLDSA44PublicKey.from_public_bytes(
+                public[:_MLDSA44_PUBLIC_KEY_LENGTH].tobytes()
+            ),
+            ed25519.Ed25519PublicKey.from_public_bytes(
+                public[_MLDSA44_PUBLIC_KEY_LENGTH:].tobytes()
+            ),
+        )
+        return public_key, data
+
+    def load_private(
+        self, data: memoryview, pubfields, unsafe_skip_rsa_key_validation: bool
+    ) -> tuple[MLDSA44Ed25519PrivateKey, memoryview]:
+        """Make ML-DSA-44/Ed25519 private key from data."""
+        (public,), data = self.get_public(data)
+        seeds, data = _get_sshstr(data)
+        if (public,) != pubfields:
+            raise ValueError("Corrupt data: mldsa44-ed25519 field mismatch")
+        if len(seeds) != 64:
+            raise ValueError("Corrupt data: invalid mldsa44-ed25519 key")
+        private_key = MLDSA44Ed25519PrivateKey(
+            mldsa.MLDSA44PrivateKey.from_seed_bytes(seeds[:32]),
+            ed25519.Ed25519PrivateKey.from_private_bytes(seeds[32:]),
+        )
+        if public != self._public_bytes(private_key.public_key()):
+            raise ValueError(
+                "Corrupt data: mldsa44-ed25519 public key does not match "
+                "private key"
+            )
+        return private_key, data
+
+    def _public_bytes(self, public_key: MLDSA44Ed25519PublicKey) -> bytes:
+        return (
+            public_key._mldsa_key.public_bytes_raw()
+            + public_key._ed25519_key.public_bytes_raw()
+        )
+
+    def encode_public(
+        self, public_key: MLDSA44Ed25519PublicKey, f_pub: _FragList
+    ) -> None:
+        """Write ML-DSA-44/Ed25519 public key"""
+        f_pub.put_sshstr(self._public_bytes(public_key))
+
+    def encode_private(
+        self, private_key: MLDSA44Ed25519PrivateKey, f_priv: _FragList
+    ) -> None:
+        """Write ML-DSA-44/Ed25519 private key"""
+        self.encode_public(private_key.public_key(), f_priv)
+        f_priv.put_sshstr(
+            private_key._mldsa_key.private_bytes_raw()
+            + private_key._ed25519_key.private_bytes_raw()
+        )
+
+
+def load_application(data: memoryview) -> tuple[memoryview, memoryview]:
     """
     U2F application strings
     """
@@ -598,7 +796,7 @@ def load_application(data) -> tuple[memoryview, memoryview]:
     if not application.tobytes().startswith(b"ssh:"):
         raise ValueError(
             "U2F application string does not start with b'ssh:' "
-            f"({application})"
+            f"({application.tobytes()!r})"
         )
     return application, data
 
@@ -661,6 +859,7 @@ _KEY_FORMATS = {
     _ECDSA_NISTP256: _SSHFormatECDSA(b"nistp256", ec.SECP256R1()),
     _ECDSA_NISTP384: _SSHFormatECDSA(b"nistp384", ec.SECP384R1()),
     _ECDSA_NISTP521: _SSHFormatECDSA(b"nistp521", ec.SECP521R1()),
+    _SSH_MLDSA44_ED25519: _SSHFormatMLDSA44Ed25519(),
     _SK_SSH_ED25519: _SSHFormatSKEd25519(),
     _SK_SSH_ECDSA_NISTP256: _SSHFormatSKECDSA(),
 }
@@ -680,6 +879,7 @@ SSHPrivateKeyTypes = typing.Union[
     rsa.RSAPrivateKey,
     dsa._DSAPrivateKey,
     ed25519.Ed25519PrivateKey,
+    MLDSA44Ed25519PrivateKey,
 ]
 
 
@@ -735,7 +935,9 @@ def load_ssh_private_key(
                 f"Unsupported cipher: {ciphername_bytes!r}"
             )
         if kdfname != _BCRYPT:
-            raise UnsupportedAlgorithm(f"Unsupported KDF: {kdfname!r}")
+            raise UnsupportedAlgorithm(
+                f"Unsupported KDF: {kdfname.tobytes()!r}"
+            )
         blklen = _SSH_CIPHERS[ciphername_bytes].block_len
         tag_len = _SSH_CIPHERS[ciphername_bytes].tag_len
         # load secret data
@@ -887,12 +1089,14 @@ SSHPublicKeyTypes = typing.Union[
     rsa.RSAPublicKey,
     dsa._DSAPublicKey,
     ed25519.Ed25519PublicKey,
+    MLDSA44Ed25519PublicKey,
 ]
 
 SSHCertPublicKeyTypes = typing.Union[
     ec.EllipticCurvePublicKey,
     rsa.RSAPublicKey,
     ed25519.Ed25519PublicKey,
+    MLDSA44Ed25519PublicKey,
 ]
 
 
@@ -1003,6 +1207,10 @@ class SSHCertificate:
             signature_key.verify(
                 bytes(self._signature), bytes(self._tbs_cert_body)
             )
+        elif isinstance(signature_key, MLDSA44Ed25519PublicKey):
+            signature_key._verify(
+                bytes(self._signature), bytes(self._tbs_cert_body)
+            )
         elif isinstance(signature_key, ec.EllipticCurvePublicKey):
             # The signature is encoded as a pair of big-endian integers
             r, data = _get_mpint(self._signature)
@@ -1052,7 +1260,10 @@ def _load_ssh_public_identity(
     key_type = orig_key_type = m.group(1)
     key_body = m.group(2)
     with_cert = False
-    if key_type.endswith(_CERT_SUFFIX):
+    if key_type == _SSH_MLDSA44_ED25519_CERT:
+        with_cert = True
+        key_type = _SSH_MLDSA44_ED25519
+    elif key_type.endswith(_CERT_SUFFIX):
         with_cert = True
         key_type = key_type[: -len(_CERT_SUFFIX)]
     if key_type == _SSH_DSA and not _legacy_dsa_allowed:
@@ -1077,11 +1288,17 @@ def _load_ssh_public_identity(
     if with_cert:
         serial, rest = _get_u64(rest)
         cctype, rest = _get_u32(rest)
+        # OpenSSH reads the key ID and principals as C strings: it drops a
+        # trailing NUL and rejects the certificate for any other NUL.
         key_id, rest = _get_sshstr(rest)
+        if 0 in key_id:
+            raise ValueError("Invalid NUL byte in key id")
         principals, rest = _get_sshstr(rest)
         valid_principals = []
         while principals:
             principal, principals = _get_sshstr(principals)
+            if 0 in principal:
+                raise ValueError("Invalid NUL byte in principal")
             valid_principals.append(bytes(principal))
         valid_after, rest = _get_u64(rest)
         valid_before, rest = _get_u64(rest)
@@ -1230,6 +1447,7 @@ SSHCertPrivateKeyTypes = typing.Union[
     ec.EllipticCurvePrivateKey,
     rsa.RSAPrivateKey,
     ed25519.Ed25519PrivateKey,
+    MLDSA44Ed25519PrivateKey,
 ]
 
 
@@ -1272,6 +1490,7 @@ class SSHCertificateBuilder:
                 ec.EllipticCurvePublicKey,
                 rsa.RSAPublicKey,
                 ed25519.Ed25519PublicKey,
+                MLDSA44Ed25519PublicKey,
             ),
         ):
             raise TypeError("Unsupported key type")
@@ -1334,6 +1553,9 @@ class SSHCertificateBuilder:
     def key_id(self, key_id: bytes) -> SSHCertificateBuilder:
         if not isinstance(key_id, bytes):
             raise TypeError("key_id must be bytes")
+        # OpenSSH reads the key ID as a C string.
+        if b"\x00" in key_id:
+            raise ValueError("key_id must not contain NUL bytes")
         if self._key_id is not None:
             raise ValueError("key_id already set")
 
@@ -1365,6 +1587,9 @@ class SSHCertificateBuilder:
             raise TypeError(
                 "principals must be a list of bytes and can't be empty"
             )
+        # OpenSSH reads principals as C strings, so b"root\x00" is "root".
+        if any(b"\x00" in x for x in valid_principals):
+            raise ValueError("principals must not contain NUL bytes")
         if self._valid_principals:
             raise ValueError("valid_principals already set")
 
@@ -1386,7 +1611,7 @@ class SSHCertificateBuilder:
             _extensions=self._extensions,
         )
 
-    def valid_for_all_principals(self):
+    def valid_for_all_principals(self) -> SSHCertificateBuilder:
         if self._valid_principals:
             raise ValueError(
                 "valid_principals already set, can't set "
@@ -1503,6 +1728,7 @@ class SSHCertificateBuilder:
                 ec.EllipticCurvePrivateKey,
                 rsa.RSAPrivateKey,
                 ed25519.Ed25519PrivateKey,
+                MLDSA44Ed25519PrivateKey,
             ),
         ):
             raise TypeError("Unsupported private key type")
@@ -1543,7 +1769,10 @@ class SSHCertificateBuilder:
         self._extensions.sort(key=lambda x: x[0])
 
         key_type = _get_ssh_key_type(self._public_key)
-        cert_prefix = key_type + _CERT_SUFFIX
+        if key_type == _SSH_MLDSA44_ED25519:
+            cert_prefix = _SSH_MLDSA44_ED25519_CERT
+        else:
+            cert_prefix = key_type + _CERT_SUFFIX
 
         # Marshal the bytes to be signed
         nonce = os.urandom(32)
@@ -1591,9 +1820,17 @@ class SSHCertificateBuilder:
         f.put_sshstr(caf.tobytes())
         # Sigs according to the rules defined for the CA's public key
         # (RFC4253 section 6.6 for ssh-rsa, RFC5656 for ECDSA,
-        # and RFC8032 for Ed25519).
+        # RFC8032 for Ed25519, and
+        # draft-miller-sshm-mldsa44-ed25519-composite-sigs for
+        # ML-DSA-44/Ed25519).
         if isinstance(private_key, ed25519.Ed25519PrivateKey):
             signature = private_key.sign(f.tobytes())
+            fsig = _FragList()
+            fsig.put_sshstr(ca_type)
+            fsig.put_sshstr(signature)
+            f.put_sshstr(fsig.tobytes())
+        elif isinstance(private_key, MLDSA44Ed25519PrivateKey):
+            signature = private_key._sign(f.tobytes())
             fsig = _FragList()
             fsig.put_sshstr(ca_type)
             fsig.put_sshstr(signature)

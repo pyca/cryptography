@@ -12,16 +12,16 @@ members = [
 ]
 
 [workspace.package]
-version = "0.51.0-dev1"
+version = "0.52.0-dev1"
 authors = ["The cryptography developers <cryptography-dev@python.org>"]
 edition = "2021"
 publish = false
 # This specifies the MSRV
-rust-version = "1.83.0"
+rust-version = "1.85.0"
 license = "Apache-2.0 OR BSD-3-Clause"
 
 [workspace.dependencies]
-asn1 = { version = "0.24.1", default-features = false }
+asn1 = { version = "0.25.0", default-features = false }
 base64 = "0.23"
 cc = "1.2.63"
 cfg-if = "1"
@@ -30,8 +30,8 @@ foreign-types-shared = "0.1"
 openssl = "0.10.80"
 openssl-sys = "0.9.116"
 pem = { version = "4", default-features = false }
-pyo3 = { version = "0.29", features = ["abi3", "abi3t"] }
-pyo3-build-config = { version = "0.29" }
+pyo3 = { version = "0.30", features = ["abi3", "abi3t"] }
+pyo3-build-config = { version = "0.30" }
 self_cell = "1"
 
 [profile.release]
