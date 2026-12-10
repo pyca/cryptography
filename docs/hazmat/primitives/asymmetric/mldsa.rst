@@ -64,10 +64,7 @@ Checking for support
 ~~~~~~~~~~~~~~~~~~~~
 
 ML-DSA is only available when ``cryptography`` is using a backend that
-supports it (OpenSSL 3.5.0 or newer, BoringSSL, or AWS-LC). Use
-:func:`is_supported` to check before using it, instead of attempting an
-operation and catching
-:class:`~cryptography.exceptions.UnsupportedAlgorithm`.
+supports it (OpenSSL 3.5.0 or newer, BoringSSL, or AWS-LC).
 
 .. function:: is_supported()
 
