@@ -8,6 +8,8 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Fixed legacy cipher support detection when a loaded OpenSSL provider does not
+  implement every legacy algorithm.
 * Added support for OpenSSH ``ssh-mldsa44-ed25519`` keys in SSH certificates.
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificateBuilder`
   can now issue certificates for these keys and sign certificates with them,
