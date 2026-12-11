@@ -312,7 +312,7 @@ uv==0.13.14
     # via nox
 virtualenv==21.15.14 ; python_full_version < '3.10'
     # via nox
-virtualenv==21.17.2 ; python_full_version >= '3.10'
+virtualenv==21.17.3 ; python_full_version >= '3.10'
     # via nox
 zipp==3.23.1 ; python_full_version < '3.10'
     # via importlib-metadata
