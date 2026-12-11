@@ -4,6 +4,7 @@
 
 
 import base64
+import copy
 import datetime
 import json
 import os
@@ -135,6 +136,13 @@ class TestFernet:
     def test_roundtrips(self, message):
         f = Fernet(Fernet.generate_key())
         assert f.decrypt(f.encrypt(message)) == message
+
+    def test_copy(self):
+        f = Fernet(Fernet.generate_key())
+        token = f.encrypt(b"abc")
+        for f2 in [copy.copy(f), copy.deepcopy(f)]:
+            assert f2.decrypt(token) == b"abc"
+            assert f.decrypt(f2.encrypt(b"def")) == b"def"
 
     @pytest.mark.parametrize("key", [base64.urlsafe_b64encode(b"abc"), b"abc"])
     def test_bad_key(self, key):
@@ -357,3 +365,12 @@ class TestMultiFernet:
             mf1.extract_timestamp("abc")
         with pytest.raises(InvalidToken):
             mf1.extract_timestamp("")
+
+    def test_copy(self):
+        f1 = Fernet(Fernet.generate_key())
+        f2 = Fernet(Fernet.generate_key())
+        mf = MultiFernet([f1, f2])
+        token = f2.encrypt(b"abc")
+        for mf2 in [copy.copy(mf), copy.deepcopy(mf)]:
+            assert mf2.decrypt(token) == b"abc"
+            assert f1.decrypt(mf2.encrypt(b"def")) == b"def"
