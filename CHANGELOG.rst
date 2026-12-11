@@ -32,6 +32,11 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
+* Fixed quadratic runtime in
+  :attr:`~cryptography.x509.ocsp.OCSPResponse.certificates`, which parsed the
+  response again for every certificate it returned. Reading the property on a
+  1 MiB OCSP response holding 4000 certificates took over 10 seconds and now
+  takes under 3 milliseconds.
 
 .. _v51-0-1:
 
