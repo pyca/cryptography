@@ -538,6 +538,41 @@ class TestSequenceAPI:
                     ],
                 ]
 
+    def test_fail_variant_invalid_annotations(self) -> None:
+        with pytest.raises(
+            TypeError,
+            match="field 'foo' has a SIZE annotation, but SIZE "
+            "annotations are only supported for fields of types: ",
+        ):
+
+            @asn1.sequence
+            class ExampleBadSize:
+                foo: typing.Union[
+                    Annotated[
+                        asn1.Variant[int, typing.Literal["IntA"]],
+                        asn1.Size(min=1, max=3),
+                    ],
+                    asn1.Variant[bool, typing.Literal["BoolB"]],
+                ]
+
+        with pytest.raises(
+            TypeError,
+            match=re.escape(
+                "field 'foo' has an IMPLICIT annotation, but IMPLICIT "
+                "annotations are not supported for TLV types."
+            ),
+        ):
+
+            @asn1.sequence
+            class ExampleBadTlv:
+                foo: typing.Union[
+                    Annotated[
+                        asn1.Variant[asn1.TLV, typing.Literal["TlvA"]],
+                        asn1.Implicit(0),
+                    ],
+                    asn1.Variant[int, typing.Literal["IntB"]],
+                ]
+
     def test_fail_tlv_with_implicit_encoding(self) -> None:
         with pytest.raises(
             TypeError,
