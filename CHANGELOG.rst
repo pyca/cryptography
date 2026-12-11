@@ -37,6 +37,11 @@ Changelog
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
   ``iterations`` value. Previously the key load, and ``derive()`` or
   ``verify()`` on such a ``PBKDF2HMAC``, panicked.
+* Fixed quadratic runtime in
+  :attr:`~cryptography.x509.ocsp.OCSPResponse.certificates`, which parsed the
+  response again for every certificate it returned. Reading the property on a
+  1 MiB OCSP response holding 4000 certificates took over 10 seconds and now
+  takes under 3 milliseconds.
 
 .. _v51-0-1:
 
