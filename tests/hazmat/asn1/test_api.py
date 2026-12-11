@@ -304,6 +304,30 @@ class TestSequenceAPI:
             class Example:
                 invalid: Annotated[int, asn1.Size(min=0, max=3)]
 
+        with pytest.raises(
+            TypeError,
+            match="field 'invalid' has a SIZE annotation, but SIZE "
+            "annotations are only supported for fields of types: ",
+        ):
+
+            @asn1.sequence
+            class ExampleOptional:
+                invalid: Annotated[
+                    typing.Union[int, None], asn1.Size(min=0, max=3)
+                ]
+
+        with pytest.raises(
+            TypeError,
+            match="field 'invalid' has a SIZE annotation, but SIZE "
+            "annotations are only supported for fields of types: ",
+        ):
+
+            @asn1.sequence
+            class ExampleChoice:
+                invalid: Annotated[
+                    typing.Union[bytes, str], asn1.Size(min=0, max=3)
+                ]
+
     def test_fail_multiple_default_annotations(self) -> None:
         with pytest.raises(
             TypeError,

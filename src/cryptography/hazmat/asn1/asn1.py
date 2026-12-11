@@ -178,23 +178,32 @@ def _normalize_field_type(
     else:
         annotation = declarative_asn1.Annotation()
 
-    if annotation.size is not None and (
-        typing.get_origin(field_type) not in (builtins.list, SetOf)
-        and field_type
-        not in (
+    if annotation.size is not None:
+        size_target = field_type
+        if _is_union(field_type):
+            union_args = typing.get_args(field_type)
+            if len(union_args) == 2 and NoneType in union_args:
+                size_target = (
+                    union_args[0]
+                    if union_args[1] is NoneType
+                    else union_args[1]
+                )
+        if typing.get_origin(size_target) not in (
+            builtins.list,
+            SetOf,
+        ) and size_target not in (
             builtins.bytes,
             builtins.str,
             BitString,
             IA5String,
             PrintableString,
-        )
-    ):
-        raise TypeError(
-            f"field '{field_name}' has a SIZE annotation, but SIZE "
-            "annotations are only supported for fields of types: "
-            "[SEQUENCE OF, SET OF, BIT STRING, OCTET STRING, UTF8String, "
-            "PrintableString, IA5String]"
-        )
+        ):
+            raise TypeError(
+                f"field '{field_name}' has a SIZE annotation, but SIZE "
+                "annotations are only supported for fields of types: "
+                "[SEQUENCE OF, SET OF, BIT STRING, OCTET STRING, UTF8String, "
+                "PrintableString, IA5String]"
+            )
 
     if field_type is TLV:
         if isinstance(annotation.encoding, Implicit):

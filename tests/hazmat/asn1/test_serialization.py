@@ -2041,6 +2041,71 @@ class TestSize:
                 Example(a=asn1.BitString(data=b"\xf0", padding_bits=4))
             )
 
+    def test_ok_optional_size_restriction(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            a: Annotated[typing.Union[bytes, None], asn1.Size(min=1, max=3)]
+            b: Annotated[
+                typing.Union[list[int], None],
+                asn1.Implicit(0),
+                asn1.Size(min=1, max=2),
+            ]
+            c: Annotated[
+                typing.Union[asn1.SetOf[int], None],
+                asn1.Implicit(1),
+                asn1.Size(min=1, max=2),
+            ]
+            d: Annotated[
+                typing.Union[str, None],
+                asn1.Implicit(2),
+                asn1.Size(min=1, max=3),
+            ]
+
+        assert_roundtrips(
+            [
+                (
+                    Example(a=None, b=None, c=None, d=None),
+                    b"\x30\x00",
+                ),
+                (
+                    Example(
+                        a=b"ab",
+                        b=[1, 2],
+                        c=asn1.SetOf([3]),
+                        d="hi",
+                    ),
+                    b"\x30\x15"
+                    b"\x04\x02ab"
+                    b"\xa0\x06\x02\x01\x01\x02\x01\x02"
+                    b"\xa1\x03\x02\x01\x03"
+                    b"\x82\x02hi",
+                ),
+            ]
+        )
+
+    def test_fail_optional_size_restriction(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            a: Annotated[typing.Union[bytes, None], asn1.Size(min=1, max=2)]
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "OCTET STRING has size 3, expected size in [1, 2]"
+            ),
+        ):
+            asn1.decode_der(Example, b"\x30\x05\x04\x03abc")
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "OCTET STRING has size 3, expected size in [1, 2]"
+            ),
+        ):
+            asn1.encode_der(Example(a=b"abc"))
+
 
 def _der_length(n: int) -> bytes:
     if n < 0x80:
