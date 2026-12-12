@@ -72,10 +72,23 @@ class TestPolicyBuilder:
         )
         assert verifier.policy.subject == DNSName("cryptography.io")
 
-    def test_dnsname_subject_ip_address(self):
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "192.0.2.1",
+            # Non-canonical IPv4 forms that inet_aton/getaddrinfo still
+            # resolve to 192.0.2.1.
+            "192.0.2.01",
+            "0xc0.0.2.1",
+            "0300.0.2.1",
+            "192.513",
+            "3221225985",
+        ],
+    )
+    def test_dnsname_subject_ip_address(self, name):
         with pytest.raises(ValueError, match="IPAddress subject"):
             PolicyBuilder().store(dummy_store()).build_server_verifier(
-                DNSName("192.0.2.1")
+                DNSName(name)
             )
 
     def test_subject_bad_types(self):

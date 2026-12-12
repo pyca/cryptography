@@ -119,7 +119,9 @@ Changelog
   contain characters other than digits and spaces.
 * :meth:`~cryptography.x509.verification.PolicyBuilder.build_server_verifier`
   now raises ``ValueError`` when given a
-  :class:`~cryptography.x509.DNSName` that is an IP address. Previously, the
+  :class:`~cryptography.x509.DNSName` that is an IP address, including
+  non-canonical IPv4 forms such as ``0xc0.0.2.1`` that resolvers still read
+  as an address. Previously, the
   address was matched against the DNS names in the ``subjectAltName``
   extension, so a wildcard such as ``*.0.2.1`` matched ``192.0.2.1`` and IP
   name constraints did not apply. IP addresses must be passed as an
