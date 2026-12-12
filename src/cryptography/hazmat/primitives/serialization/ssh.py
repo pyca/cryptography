@@ -788,7 +788,7 @@ class _SSHFormatMLDSA44Ed25519:
         )
 
 
-def load_application(data) -> tuple[memoryview, memoryview]:
+def load_application(data: memoryview) -> tuple[memoryview, memoryview]:
     """
     U2F application strings
     """

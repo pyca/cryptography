@@ -8,6 +8,10 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
+  and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
+  to check whether ML-DSA and ML-KEM are supported by the backend
+  ``cryptography`` is using.
 * Added support for OpenSSH ``ssh-mldsa44-ed25519`` keys in SSH certificates.
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificateBuilder`
   can now issue certificates for these keys and sign certificates with them,
@@ -25,6 +29,9 @@ Changelog
   Previously ``parseaddr`` normalized the value for validation while the
   original was stored and encoded, so the mailbox that was checked was not
   the one written to the certificate. Parsing is unaffected.
+* :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
+  wrong with a malformed string, instead of raising a ``ValueError`` with an
+  empty message.
 * Added support for SLH-DSA-SHA2-128s signing, from FIPS 205, with
   :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPrivateKey`
   and

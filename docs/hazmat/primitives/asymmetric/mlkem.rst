@@ -22,6 +22,19 @@ Encapsulation & Decapsulation
     >>> shared_secret == recovered_secret
     True
 
+Checking for support
+~~~~~~~~~~~~~~~~~~~~
+
+.. function:: is_supported()
+
+    .. versionadded:: 52.0.0
+
+    Check whether ML-KEM (ML-KEM-768 and ML-KEM-1024) is supported by the
+    backend ``cryptography`` is using.
+
+    :returns: ``True`` if ML-KEM is supported, ``False`` otherwise.
+    :rtype: bool
+
 Key interfaces
 ~~~~~~~~~~~~~~
 
