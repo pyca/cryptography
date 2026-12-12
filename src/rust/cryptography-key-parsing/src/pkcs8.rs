@@ -262,6 +262,21 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             ))
         }
 
+        // RFC 9909: the privateKey OCTET STRING holds the raw FIPS 205
+        // private key, with no further encoding.
+        #[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+        AlgorithmParameters::SlhDsaSha2_128s => {
+            let pkey = cryptography_openssl::slhdsa::new_raw_private_key(
+                cryptography_openssl::slhdsa::SlhDsaVariant::Sha2_128s,
+                k.private_key,
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?;
+            if !cryptography_openssl::slhdsa::check_private_key(&pkey)? {
+                return Err(KeyParsingError::InvalidKey);
+            }
+            Ok(ParsedPrivateKey::Pkey(pkey))
+        }
+
         _ => Err(KeyParsingError::UnsupportedKeyType(
             k.algorithm.oid().clone(),
         )),
@@ -634,6 +649,15 @@ pub fn serialize_private_key(key: &ParsedPrivateKey) -> crate::KeySerializationR
                     }
                 };
                 (params, private_key_der)
+            }
+            #[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+            _ if cryptography_openssl::slhdsa::is_slhdsa_pkey(pkey) => {
+                let params = match cryptography_openssl::slhdsa::SlhDsaVariant::from_pkey(pkey) {
+                    cryptography_openssl::slhdsa::SlhDsaVariant::Sha2_128s => {
+                        AlgorithmParameters::SlhDsaSha2_128s
+                    }
+                };
+                (params, pkey.raw_private_key()?)
             }
             _ => {
                 unimplemented!("Unknown key type");

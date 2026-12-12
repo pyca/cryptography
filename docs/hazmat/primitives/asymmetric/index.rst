@@ -25,6 +25,7 @@ private key is able to decrypt it.
 
     mldsa
     mlkem
+    slhdsa
     ed25519
     x25519
     ed448
