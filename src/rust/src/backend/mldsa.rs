@@ -132,12 +132,15 @@ impl MlDsa44PrivateKey {
         Ok(pyo3::types::PyBytes::new(py, &seed))
     }
 
+    #[pyo3(signature = (encoding, format, encryption_algorithm, *, comment = None))]
+    #[allow(unused_variables)]
     fn private_bytes<'p>(
         slf: &pyo3::Bound<'p, Self>,
         py: pyo3::Python<'p>,
         encoding: crate::serialization::Encoding,
         format: crate::serialization::PrivateFormat,
         encryption_algorithm: &pyo3::Bound<'p, pyo3::PyAny>,
+        comment: Option<&pyo3::Bound<'p, pyo3::types::PyBytes>>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
         if encoding == crate::serialization::Encoding::Raw
             && format == crate::serialization::PrivateFormat::Raw
@@ -145,6 +148,7 @@ impl MlDsa44PrivateKey {
         {
             return slf.borrow().private_bytes_raw(py);
         }
+
         utils::pkey_private_bytes(
             py,
             slf,
@@ -152,8 +156,9 @@ impl MlDsa44PrivateKey {
             encoding,
             format,
             encryption_algorithm,
-            true,
             false,
+            false,
+            None,
         )
     }
 
@@ -381,12 +386,15 @@ impl MlDsa65PrivateKey {
         Ok(pyo3::types::PyBytes::new(py, &seed))
     }
 
+    #[pyo3(signature = (encoding, format, encryption_algorithm, *, comment = None))]
+    #[allow(unused_variables)]
     fn private_bytes<'p>(
         slf: &pyo3::Bound<'p, Self>,
         py: pyo3::Python<'p>,
         encoding: crate::serialization::Encoding,
         format: crate::serialization::PrivateFormat,
         encryption_algorithm: &pyo3::Bound<'p, pyo3::PyAny>,
+        comment: Option<&pyo3::Bound<'p, pyo3::types::PyBytes>>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
         // Intercept Raw/Raw/NoEncryption so we return the seed.
         // The generic pkey_private_bytes raw path calls raw_private_key()
@@ -397,6 +405,7 @@ impl MlDsa65PrivateKey {
         {
             return slf.borrow().private_bytes_raw(py);
         }
+
         utils::pkey_private_bytes(
             py,
             slf,
@@ -404,8 +413,9 @@ impl MlDsa65PrivateKey {
             encoding,
             format,
             encryption_algorithm,
-            true,
             false,
+            false,
+            None,
         )
     }
 
@@ -633,12 +643,15 @@ impl MlDsa87PrivateKey {
         Ok(pyo3::types::PyBytes::new(py, &seed))
     }
 
+    #[pyo3(signature = (encoding, format, encryption_algorithm, *, comment = None))]
+    #[allow(unused_variables)]
     fn private_bytes<'p>(
         slf: &pyo3::Bound<'p, Self>,
         py: pyo3::Python<'p>,
         encoding: crate::serialization::Encoding,
         format: crate::serialization::PrivateFormat,
         encryption_algorithm: &pyo3::Bound<'p, pyo3::PyAny>,
+        comment: Option<&pyo3::Bound<'p, pyo3::types::PyBytes>>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
         if encoding == crate::serialization::Encoding::Raw
             && format == crate::serialization::PrivateFormat::Raw
@@ -646,6 +659,7 @@ impl MlDsa87PrivateKey {
         {
             return slf.borrow().private_bytes_raw(py);
         }
+
         utils::pkey_private_bytes(
             py,
             slf,
@@ -653,8 +667,9 @@ impl MlDsa87PrivateKey {
             encoding,
             format,
             encryption_algorithm,
-            true,
             false,
+            false,
+            None,
         )
     }
 
