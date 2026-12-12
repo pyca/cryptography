@@ -29,6 +29,9 @@ Changelog
   Previously ``parseaddr`` normalized the value for validation while the
   original was stored and encoded, so the mailbox that was checked was not
   the one written to the certificate. Parsing is unaffected.
+* :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
+  wrong with a malformed string, instead of raising a ``ValueError`` with an
+  empty message.
 
 .. _v51-0-1:
 

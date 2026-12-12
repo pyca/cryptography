@@ -425,15 +425,22 @@ class _RFC4514NameParser:
             return self._data[self._idx]
         return None
 
+    def _error(self, expected: str) -> ValueError:
+        found = repr(self._peek()) if self._has_data() else "end of string"
+        return ValueError(
+            f"Invalid RFC 4514 string: expected {expected} at position "
+            f"{self._idx}, found {found} ({self._data!r})"
+        )
+
     def _read_char(self, ch: str) -> None:
         if self._peek() != ch:
-            raise ValueError
+            raise self._error(repr(ch))
         self._idx += 1
 
-    def _read_re(self, pat) -> str:
+    def _read_re(self, pat, expected: str) -> str:
         match = pat.match(self._data, pos=self._idx)
         if match is None:
-            raise ValueError
+            raise self._error(expected)
         val = match.group()
         self._idx += len(val)
         return val
@@ -468,24 +475,28 @@ class _RFC4514NameParser:
         return RelativeDistinguishedName(nas)
 
     def _parse_na(self) -> NameAttribute[str]:
-        try:
-            oid_value = self._read_re(self._OID_RE)
-        except ValueError:
-            name = self._read_re(self._DESCR_RE).upper()
-            oid = self._attr_name_overrides.get(
+        if self._OID_RE.match(self._data, pos=self._idx):
+            oid_value = self._read_re(self._OID_RE, "an attribute type")
+            oid = ObjectIdentifier(oid_value)
+        else:
+            descr = self._read_re(self._DESCR_RE, "an attribute type")
+            name = descr.upper()
+            found_oid = self._attr_name_overrides.get(
                 name, _NAME_TO_NAMEOID.get(name)
             )
-            if oid is None:
-                raise ValueError
-        else:
-            oid = ObjectIdentifier(oid_value)
+            if found_oid is None:
+                raise ValueError(
+                    f"Unknown attribute type in RFC 4514 string: {descr!r}; "
+                    "use attr_name_overrides to map it to an OID"
+                )
+            oid = found_oid
 
         self._read_char("=")
         if self._peek() == "#":
-            value = self._read_re(self._HEXSTRING_RE)
+            value = self._read_re(self._HEXSTRING_RE, "a hex string")
             value = binascii.unhexlify(value[1:]).decode()
         else:
-            raw_value = self._read_re(self._STRING_RE)
+            raw_value = self._read_re(self._STRING_RE, "a value")
             value = _unescape_dn_value(raw_value)
 
         return NameAttribute(oid, value)
