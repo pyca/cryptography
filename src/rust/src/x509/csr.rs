@@ -191,7 +191,7 @@ impl CertificateSigningRequest {
             py,
             public_key,
             &self.raw.borrow_dependent().signature_alg,
-            self.raw.borrow_dependent().signature.as_bytes(),
+            &self.raw.borrow_dependent().signature,
             &asn1::write_single(&self.raw.borrow_dependent().csr_info)?,
         )
         .is_ok())

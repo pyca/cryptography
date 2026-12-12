@@ -32,6 +32,13 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
+* Signature verification for X.509 certificates (including
+  :meth:`~cryptography.x509.Certificate.verify_directly_issued_by` and the
+  :mod:`~cryptography.x509.verification` path validator), certificate signing
+  requests and certificate revocation lists now rejects signatures whose
+  ``BIT STRING`` declares a non-zero number of unused bits. Previously such a
+  signature was accepted when its trailing bits were zero, which allowed a
+  signed object to be re-encoded without invalidating its signature.
 
 .. _v51-0-1:
 
