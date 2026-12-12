@@ -17,7 +17,7 @@ from cryptography.hazmat.backends.openssl.backend import (
     backend as openssl_backend,
 )
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ed25519
+from cryptography.hazmat.primitives.asymmetric import ed25519, slhdsa
 from cryptography.hazmat.primitives.asymmetric.slhdsa import (
     SLHDSASHA2128sPrivateKey,
     SLHDSASHA2128sPublicKey,
@@ -51,6 +51,8 @@ def _load_der(name):
     skip_message="Requires a backend without SLH-DSA support",
 )
 def test_slhdsa_unsupported():
+    assert not slhdsa.is_supported()
+
     with raises_unsupported_algorithm(
         _Reasons.UNSUPPORTED_PUBLIC_KEY_ALGORITHM
     ):
@@ -88,6 +90,9 @@ def signature(key):
     skip_message="Requires a backend with SLH-DSA support",
 )
 class TestSLHDSASHA2128s:
+    def test_is_supported(self):
+        assert slhdsa.is_supported()
+
     def test_sign_verify(self, key, signature):
         assert len(signature) == SIGNATURE_SIZE
         key.public_key().verify(signature, b"test data")

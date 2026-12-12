@@ -12,6 +12,16 @@ from cryptography.hazmat.primitives import _serialization
 from cryptography.utils import Buffer
 
 
+def is_supported() -> bool:
+    """
+    Returns ``True`` if SLH-DSA-SHA2-128s is supported by the backend
+    ``cryptography`` is using, and ``False`` otherwise.
+    """
+    from cryptography.hazmat.backends.openssl.backend import backend
+
+    return backend.slhdsa_supported()
+
+
 class SLHDSASHA2128sPublicKey(metaclass=abc.ABCMeta):
     @classmethod
     def from_public_bytes(cls, data: Buffer) -> SLHDSASHA2128sPublicKey:

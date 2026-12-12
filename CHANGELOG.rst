@@ -38,7 +38,9 @@ Changelog
   :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPublicKey`.
   Keys can be serialized to and loaded from PKCS#8 and SubjectPublicKeyInfo
   as specified in :rfc:`9909`. This is supported with OpenSSL 3.5 and later,
-  and with BoringSSL.
+  and with BoringSSL;
+  :func:`~cryptography.hazmat.primitives.asymmetric.slhdsa.is_supported`
+  reports whether the backend ``cryptography`` is using supports it.
 
 .. _v51-0-1:
 

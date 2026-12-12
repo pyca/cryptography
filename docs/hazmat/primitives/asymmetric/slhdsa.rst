@@ -47,6 +47,20 @@ signatures in different contexts or protocols.
     >>> # Verification requires the same context
     >>> public_key.verify(signature, b"my authenticated message", context)
 
+Checking for support
+~~~~~~~~~~~~~~~~~~~~
+
+.. function:: is_supported()
+
+    .. versionadded:: 52.0.0
+
+    Check whether SLH-DSA-SHA2-128s is supported by the backend
+    ``cryptography`` is using.
+
+    :returns: ``True`` if SLH-DSA-SHA2-128s is supported, ``False``
+        otherwise.
+    :rtype: bool
+
 Key interfaces
 ~~~~~~~~~~~~~~
 
