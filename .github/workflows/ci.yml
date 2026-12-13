@@ -47,18 +47,18 @@ jobs:
           - {VERSION: "3.15", NOXSESSION: "tests-ssh", OPENSSL: {TYPE: "openssl", VERSION: "3.6.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.3.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.4.1"}}
-          # Latest commit on the BoringSSL main branch, as of Dec 12, 2026.
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "32e34941919374448d6e1d25a30267f400abe75e"}}
+          # Latest commit on the BoringSSL main branch, as of Dec 13, 2026.
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "a6b31b98e6b8b0760021cfbfc6a4518965346ee8"}}
           # Latest tag of AWS-LC main branch, as of Dec 12, 2026.
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.17.0"}}
-          # Latest commit on the OpenSSL master branch, as of Dec 12, 2026.
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "d3b23ab69bf4a6d07f4485e90df03487ede36600"}}
+          # Latest commit on the OpenSSL master branch, as of Dec 13, 2026.
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "84f4b459b43fd870f304a3b5b678da50790f372d"}}
           # Builds with various Rust versions. Includes MSRV and next
           # potential future MSRV.
           # - 1.95: cfg_select
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.17.0"}}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "32e34941919374448d6e1d25a30267f400abe75e"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "a6b31b98e6b8b0760021cfbfc6a4518965346ee8"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "beta"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "nightly"}
           - {VERSION: "3.15", NOXSESSION: "tests-rust-debug"}
