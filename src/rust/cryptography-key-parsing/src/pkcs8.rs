@@ -443,7 +443,9 @@ pub fn parse_encrypted_private_key(
                         .iteration_count
                         .try_into()
                         .map_err(|_| KeyParsingError::InvalidKey)?;
-                    if iterations < 1 {
+                    // OpenSSL takes the iteration count as a C int, and
+                    // rust-openssl panics if it does not fit.
+                    if !(1..=i32::MAX as usize).contains(&iterations) {
                         return Err(KeyParsingError::InvalidKey);
                     }
                     openssl::pkcs5::pbkdf2_hmac(

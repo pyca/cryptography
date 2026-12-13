@@ -85,3 +85,12 @@ class TestPBKDF2HMAC:
     def test_zero_iterations(self):
         with pytest.raises(ValueError, match="iterations must be"):
             PBKDF2HMAC(hashes.SHA1(), 20, b"salt", 0)
+
+    def test_iterations_too_large_for_c_int(self):
+        with pytest.raises(ValueError, match="iterations must be"):
+            PBKDF2HMAC(hashes.SHA1(), 20, b"salt", 2**31)
+
+    def test_max_iterations_accepted(self):
+        # The largest count OpenSSL can take is accepted by the constructor.
+        # (Nothing is derived: that would take minutes.)
+        PBKDF2HMAC(hashes.SHA1(), 20, b"salt", 2**31 - 1)
