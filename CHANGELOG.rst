@@ -32,6 +32,11 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
+* Loading a PKCS#8 private key encrypted with PBKDF2 and an iteration count
+  above 2147483647 now raises ``ValueError``, and so does constructing
+  :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
+  ``iterations`` value. Previously the key load, and ``derive()`` or
+  ``verify()`` on such a ``PBKDF2HMAC``, panicked.
 
 .. _v51-0-1:
 

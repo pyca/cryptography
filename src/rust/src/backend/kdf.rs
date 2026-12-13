@@ -80,6 +80,15 @@ impl Pbkdf2Hmac {
                 ),
             ));
         }
+        // OpenSSL takes the iteration count as a C int, and rust-openssl
+        // panics if it does not fit.
+        if iterations > i32::MAX as usize {
+            return Err(CryptographyError::from(
+                pyo3::exceptions::PyValueError::new_err(
+                    "iterations must be less than or equal to 2147483647.",
+                ),
+            ));
+        }
         let md = hashes::message_digest_from_algorithm(py, &algorithm)?;
 
         Ok(Pbkdf2Hmac {
