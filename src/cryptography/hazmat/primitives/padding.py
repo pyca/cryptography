@@ -38,6 +38,8 @@ def _byte_padding_check(block_size: int) -> None:
 
 
 class PKCS7:
+    block_size: int
+
     def __init__(self, block_size: int):
         _byte_padding_check(block_size)
         self.block_size = block_size
@@ -54,6 +56,8 @@ PaddingContext.register(PKCS7UnpaddingContext)
 
 
 class ANSIX923:
+    block_size: int
+
     def __init__(self, block_size: int):
         _byte_padding_check(block_size)
         self.block_size = block_size

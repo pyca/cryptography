@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import abc
+import typing
 
 from cryptography import utils
 
@@ -46,9 +47,10 @@ class BlockCipherAlgorithm(CipherAlgorithm):
         """
 
 
-def _verify_key_size(
-    algorithm: CipherAlgorithm, key: utils.Buffer
-) -> utils.Buffer:
+_KeyT = typing.TypeVar("_KeyT", bound=utils.Buffer)
+
+
+def _verify_key_size(algorithm: CipherAlgorithm, key: _KeyT) -> _KeyT:
     # Verify that the key is instance of bytes
     utils._check_byteslike("key", key)
 
