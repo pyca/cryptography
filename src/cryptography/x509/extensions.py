@@ -92,12 +92,16 @@ def _make_sequence_methods(field_name: str):
 
 
 class DuplicateExtension(Exception):
+    oid: ObjectIdentifier
+
     def __init__(self, msg: str, oid: ObjectIdentifier) -> None:
         super().__init__(msg)
         self.oid = oid
 
 
 class ExtensionNotFound(Exception):
+    oid: ObjectIdentifier
+
     def __init__(self, msg: str, oid: ObjectIdentifier) -> None:
         super().__init__(msg)
         self.oid = oid
