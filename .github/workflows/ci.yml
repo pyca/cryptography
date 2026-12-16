@@ -395,28 +395,28 @@ jobs:
             PATH: twisted
           - DOWNSTREAM: aws-encryption-sdk-python
             REPO: awslabs/aws-encryption-sdk-python
-            # Latest commit on the aws-encryption-sdk-python master branch, as of Nov 18, 2026.
-            REF: ba0e2352949c3dd4b72c3fe977f148d859d1c2f3
+            # Latest commit on the aws-encryption-sdk-python master branch, as of Dec 16, 2026.
+            REF: 71493e9a3b129e21c23aae36a42368b72a99e44b
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 15, 2026.
-            REF: 816c4282100ee76c42b3dd9551a19242acf0ecf4
+            # Latest commit on the certbot main branch, as of Dec 16, 2026.
+            REF: d41a0e993baa0d1564e386943967eb15920cbf08
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
-            # Latest commit on the certbot-josepy main branch, as of Dec 11, 2026.
-            REF: d97edfe5acb368b37970b97b8b9bbf58affca7ce
+            # Latest commit on the certbot-josepy main branch, as of Dec 16, 2026.
+            REF: 02e6ea87495d71059bdb43ea2901ed31b00d7d23
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 15, 2026.
-            REF: 7195382a4d24a8bfe79464c4e15d6b9d4538eeec
+            # Latest commit on the mitmproxy main branch, as of Dec 16, 2026.
+            REF: b2d225a7327a50f5794cbfc63b6d982656b35913
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 08, 2026.
-            REF: 996b3d6e56294bfc4cea591ee0e5f2a54a89cb06
+            # Latest commit on the scapy master branch, as of Dec 16, 2026.
+            REF: 78a004b688d1132ae1f9312f828a45b333f651c3
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
