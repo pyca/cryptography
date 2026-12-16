@@ -60,6 +60,11 @@ Changelog
   either value was emitted verbatim and split the label into several URI path
   segments, so the issuer and account name a consumer reads back from the
   ``otpauth`` URI were not the ones that were passed in.
+* Fixed path validation rejecting a chain when a CA certificate carries both
+  a ``nameConstraints`` extension and a ``subjectAltName`` of its own that
+  those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
+  certificate's name constraints to subsequent certificates in the path, not
+  to its own names.
 
 .. _v51-0-1:
 
