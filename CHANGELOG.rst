@@ -46,6 +46,11 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* Fixed path validation rejecting a chain when a CA certificate carries both
+  a ``nameConstraints`` extension and a ``subjectAltName`` of its own that
+  those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
+  certificate's name constraints to subsequent certificates in the path, not
+  to its own names.
 
 .. _v51-0-1:
 
