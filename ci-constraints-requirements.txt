@@ -310,7 +310,7 @@ urllib3==2.6.3 ; python_full_version < '3.10'
     # via requests
 urllib3==2.8.1 ; python_full_version >= '3.10'
     # via requests
-uv==0.13.15
+uv==0.13.16
     # via nox
 virtualenv==21.15.14 ; python_full_version < '3.10'
     # via nox
