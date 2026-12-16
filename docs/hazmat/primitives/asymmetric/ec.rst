@@ -54,6 +54,13 @@ Elliptic Curve Signature Algorithms
         is the same for both deterministic and non-deterministic signed
         messages).
 
+        It is not possible to tell from a signature alone whether it was
+        generated deterministically. As a result, this is always ``False`` on
+        ``ECDSA`` objects obtained from an existing signature, such as
+        :attr:`Certificate.signature_algorithm_parameters
+        <cryptography.x509.Certificate.signature_algorithm_parameters>`, even
+        if deterministic signing was used.
+
         .. versionadded:: 43.0.0
 
     :raises cryptography.exceptions.UnsupportedAlgorithm: If
