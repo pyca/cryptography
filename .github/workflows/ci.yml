@@ -400,8 +400,8 @@ jobs:
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 16, 2026.
-            REF: d41a0e993baa0d1564e386943967eb15920cbf08
+            # Latest commit on the certbot main branch, as of Dec 17, 2026.
+            REF: 732c3c759b81dc14590c053f20e7a68b8a25feba
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
@@ -415,13 +415,13 @@ jobs:
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 16, 2026.
-            REF: 78a004b688d1132ae1f9312f828a45b333f651c3
+            # Latest commit on the scapy master branch, as of Dec 17, 2026.
+            REF: 82d8712a3e0dd29d9d4e35f8e1ade31c30ca6a13
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 11, 2026.
-            REF: 231ce4c513ead467a4f37b1dad7158181f0e96e8
+            # Latest commit on the sigstore-python main branch, as of Dec 17, 2026.
+            REF: ded0b08b8b1c159704adf1adcade8f025e0879e3
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15
