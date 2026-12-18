@@ -37,6 +37,8 @@ Changelog
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
   ``iterations`` value. Previously the key load, and ``derive()`` or
   ``verify()`` on such a ``PBKDF2HMAC``, panicked.
+* Slicing a :class:`~cryptography.x509.CertificateRevocationList` with a
+  negative step, such as ``crl[::-1]``, no longer raises a panic.
 
 .. _v51-0-1:
 

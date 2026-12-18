@@ -175,7 +175,8 @@ impl CertificateRevocationList {
                 .cast::<pyo3::types::PySlice>()?
                 .indices(self.len().try_into().unwrap())?;
             let result = pyo3::types::PyList::empty(py);
-            for i in (indices.start..indices.stop).step_by(indices.step.try_into().unwrap()) {
+            for k in 0..indices.slicelength {
+                let i = indices.start + k as isize * indices.step;
                 let revoked_cert = pyo3::Bound::new(py, self.revoked_cert(py, i as usize))?;
                 result.append(revoked_cert)?;
             }
