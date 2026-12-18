@@ -9,11 +9,12 @@ use cryptography_x509::ocsp_resp::{
     SingleResponse as RawSingleResponse,
 };
 use cryptography_x509::{common, oid};
-use pyo3::types::{PyAnyMethods, PyBytesMethods, PyListMethods};
+use pyo3::types::{PyAnyMethods, PyBytesMethods};
 
 use crate::asn1::{big_byte_slice_to_py_int, oid_to_py_oid, py_uint_to_big_endian_bytes};
 use crate::error::{CryptographyError, CryptographyResult};
-use crate::x509::{certificate, crl, extensions, ocsp, py_to_datetime, sct};
+use crate::pkcs7::try_list_of_certificates;
+use crate::x509::{crl, extensions, ocsp, py_to_datetime, sct};
 use crate::{exceptions, types, x509};
 
 #[pyo3::pyfunction]
@@ -263,39 +264,19 @@ impl OCSPResponse {
         &self,
         py: pyo3::Python<'p>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyList>> {
-        let resp = self.requires_successful_response()?;
-        let py_certs = pyo3::types::PyList::empty(py);
-        let certs = match &resp.certs {
-            Some(certs) => certs.unwrap_read(),
-            None => return Ok(py_certs),
-        };
-        for i in 0..certs.len() {
-            // TODO: O(n^2), don't have too many certificates!
-            let raw_cert = map_arc_data_ocsp_response(py, &self.raw, |_data, resp| {
-                match &resp.response_bytes.as_ref().unwrap().response {
-                    Response::Basic(b) => b,
+        self.requires_successful_response()?;
+        try_list_of_certificates(py, self.raw.borrow_owner().clone_ref(py), |data, cb| {
+            let resp = asn1::parse_single::<RawOCSPResponse<'_>>(data.as_bytes(py))?;
+            let basic = match &resp.response_bytes.as_ref().unwrap().response {
+                Response::Basic(b) => b.get(),
+            };
+            if let Some(certs) = &basic.certs {
+                for cert in certs.unwrap_read().clone() {
+                    cb(cert)?;
                 }
-                .get()
-                .certs
-                .as_ref()
-                .unwrap()
-                .unwrap_read()
-                .clone()
-                .nth(i)
-                .unwrap()
-            });
-            py_certs.append(pyo3::Bound::new(
-                py,
-                x509::certificate::Certificate {
-                    raw: raw_cert,
-                    cached_extensions: pyo3::sync::PyOnceLock::new(),
-                    cached_issuer: pyo3::sync::PyOnceLock::new(),
-                    cached_subject: pyo3::sync::PyOnceLock::new(),
-                    cached_public_key: pyo3::sync::PyOnceLock::new(),
-                },
-            )?)?;
-        }
-        Ok(py_certs)
+            }
+            Ok(())
+        })
     }
 
     #[getter]
@@ -509,30 +490,6 @@ impl OCSPResponse {
     }
 }
 
-// Open-coded implementation of the API discussed in
-// https://github.com/joshua-maros/ouroboros/issues/38
-fn map_arc_data_ocsp_response(
-    py: pyo3::Python<'_>,
-    it: &OwnedOCSPResponse,
-    f: impl for<'this> FnOnce(
-        &'this [u8],
-        &ocsp_resp::OCSPResponse<'this>,
-    ) -> cryptography_x509::certificate::Certificate<'this>,
-) -> certificate::OwnedCertificate {
-    certificate::OwnedCertificate::new(it.borrow_owner().clone_ref(py), |inner_it| {
-        it.with_dependent(|_, value| {
-            // SAFETY: This is safe because `Arc::clone` ensures the data is
-            // alive, but Rust doesn't understand the lifetime relationship it
-            // produces. Open-coded implementation of the API discussed in
-            // https://github.com/joshua-maros/ouroboros/issues/38
-            f(inner_it.as_bytes(py), unsafe {
-                std::mem::transmute::<&ocsp_resp::OCSPResponse<'_>, &ocsp_resp::OCSPResponse<'_>>(
-                    value,
-                )
-            })
-        })
-    })
-}
 fn try_map_arc_data_mut_ocsp_response_iterator<E>(
     it: &mut OwnedOCSPResponseIteratorData,
     f: impl for<'this> FnOnce(
