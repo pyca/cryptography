@@ -42,6 +42,15 @@ Changelog
   bytes, which is one byte more than the message length field defined in
   :rfc:`3610` can encode. With a 13 byte nonce the limit is 65535 bytes,
   not 65536.
+* Added support for SLH-DSA-SHA2-128s signing, from FIPS 205, with
+  :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPrivateKey`
+  and
+  :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPublicKey`.
+  Keys can be serialized to and loaded from PKCS#8 and SubjectPublicKeyInfo
+  as specified in :rfc:`9909`. This is supported with OpenSSL 3.5 and later,
+  and with BoringSSL;
+  :func:`~cryptography.hazmat.primitives.asymmetric.slhdsa.is_supported`
+  reports whether the backend ``cryptography`` is using supports it.
 
 .. _v51-0-1:
 

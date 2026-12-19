@@ -181,6 +181,14 @@ pub(crate) fn parse_public_key_info(
             )
             .map_err(|_| KeyParsingError::InvalidKey)?,
         )),
+        #[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+        AlgorithmParameters::SlhDsaSha2_128s => Ok(ParsedPublicKey::Pkey(
+            cryptography_openssl::slhdsa::new_raw_public_key(
+                cryptography_openssl::slhdsa::SlhDsaVariant::Sha2_128s,
+                k.subject_public_key.as_bytes(),
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?,
+        )),
 
         _ => Err(KeyParsingError::UnsupportedKeyType(
             k.algorithm.oid().clone(),
@@ -324,6 +332,16 @@ pub fn serialize_public_key(
                 cryptography_openssl::mldsa::MlDsaVariant::MlDsa44 => AlgorithmParameters::MlDsa44,
                 cryptography_openssl::mldsa::MlDsaVariant::MlDsa65 => AlgorithmParameters::MlDsa65,
                 cryptography_openssl::mldsa::MlDsaVariant::MlDsa87 => AlgorithmParameters::MlDsa87,
+            };
+            (params, raw_bytes)
+        }
+        #[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+        _ if cryptography_openssl::slhdsa::is_slhdsa_pkey(pkey) => {
+            let raw_bytes = pkey.raw_public_key()?;
+            let params = match cryptography_openssl::slhdsa::SlhDsaVariant::from_pkey(pkey) {
+                cryptography_openssl::slhdsa::SlhDsaVariant::Sha2_128s => {
+                    AlgorithmParameters::SlhDsaSha2_128s
+                }
             };
             (params, raw_bytes)
         }

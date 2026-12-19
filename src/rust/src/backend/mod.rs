@@ -58,6 +58,8 @@ pub(crate) mod mlkem;
 pub(crate) mod poly1305;
 pub(crate) mod rand;
 pub(crate) mod rsa;
+#[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+pub(crate) mod slhdsa;
 pub(crate) mod utils;
 pub(crate) mod x25519;
 #[cfg(not(any(

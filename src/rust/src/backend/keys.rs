@@ -223,6 +223,16 @@ fn private_key_from_pkey<'p>(
                 }
             }
         }
+        #[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+        _ if cryptography_openssl::slhdsa::is_slhdsa_pkey(pkey) => {
+            match cryptography_openssl::slhdsa::SlhDsaVariant::from_pkey(pkey) {
+                cryptography_openssl::slhdsa::SlhDsaVariant::Sha2_128s => Ok(
+                    crate::backend::slhdsa::slhdsa_sha2_128s_private_key_from_pkey(pkey)
+                        .into_pyobject(py)?
+                        .into_any(),
+                ),
+            }
+        }
         _ => Err(CryptographyError::from(
             exceptions::UnsupportedAlgorithm::new_err("Unsupported key type."),
         )),
@@ -420,6 +430,16 @@ fn public_key_from_pkey<'p>(
                         .into_pyobject(py)?
                         .into_any())
                 }
+            }
+        }
+        #[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+        _ if cryptography_openssl::slhdsa::is_slhdsa_pkey(pkey) => {
+            match cryptography_openssl::slhdsa::SlhDsaVariant::from_pkey(pkey) {
+                cryptography_openssl::slhdsa::SlhDsaVariant::Sha2_128s => Ok(
+                    crate::backend::slhdsa::slhdsa_sha2_128s_public_key_from_pkey(pkey)
+                        .into_pyobject(py)?
+                        .into_any(),
+                ),
             }
         }
         _ => Err(CryptographyError::from(

@@ -21,6 +21,7 @@ from cryptography.hazmat.primitives.asymmetric import (
     mlkem,
     padding,
     rsa,
+    slhdsa,
     x448,
     x25519,
 )
@@ -379,6 +380,7 @@ class CertificateBuilder:
                 mldsa.MLDSA87PublicKey,
                 mlkem.MLKEM768PublicKey,
                 mlkem.MLKEM1024PublicKey,
+                slhdsa.SLHDSASHA2128sPublicKey,
                 x25519.X25519PublicKey,
                 x448.X448PublicKey,
             ),
@@ -388,7 +390,7 @@ class CertificateBuilder:
                 " EllipticCurvePublicKey, Ed25519PublicKey,"
                 " Ed448PublicKey, MLDSA44PublicKey, MLDSA65PublicKey,"
                 " MLDSA87PublicKey, MLKEM768PublicKey, MLKEM1024PublicKey,"
-                " X25519PublicKey or X448PublicKey."
+                " SLHDSASHA2128sPublicKey, X25519PublicKey or X448PublicKey."
             )
         if rsa_padding is not None:
             if rsa_padding is not padding.PSS:

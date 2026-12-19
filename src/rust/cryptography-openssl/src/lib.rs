@@ -28,6 +28,8 @@ pub mod mlkem;
 ))]
 pub mod poly1305;
 pub mod rand;
+#[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_OPENSSL_350_OR_GREATER))]
+pub mod slhdsa;
 pub mod utils;
 
 pub type OpenSSLResult<T> = Result<T, openssl::error::ErrorStack>;
