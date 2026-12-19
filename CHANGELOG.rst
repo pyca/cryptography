@@ -8,6 +8,9 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* Loading a PKCS#8 encoded X25519, X448, Ed25519, or Ed448 private key whose
+  private key has an incorrect length now raises ``ValueError`` instead of
+  :class:`~cryptography.exceptions.InternalError`.
 * Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
   and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
   to check whether ML-DSA and ML-KEM are supported by the backend

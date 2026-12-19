@@ -254,6 +254,16 @@ class TestEd448Signing:
             -----END PUBLIC KEY-----""").encode()
             )
 
+    def test_invalid_length_private_key_pem(self):
+        with pytest.raises(ValueError):
+            serialization.load_pem_private_key(
+                textwrap.dedent("""
+            -----BEGIN PRIVATE KEY-----
+            MC4CAQAwBQYDK2VxBCIEIBERERERERERERERERERERERERERERERERERERERERER
+            -----END PRIVATE KEY-----""").encode(),
+                password=None,
+            )
+
     def test_buffer_protocol(self):
         private_bytes = os.urandom(57)
         key = Ed448PrivateKey.from_private_bytes(bytearray(private_bytes))

@@ -336,6 +336,16 @@ class TestX25519Exchange:
             -----END PUBLIC KEY-----""").encode()
             )
 
+    def test_invalid_length_private_key_pem(self):
+        with pytest.raises(ValueError):
+            serialization.load_pem_private_key(
+                textwrap.dedent("""
+            -----BEGIN PRIVATE KEY-----
+            MC0CAQAwBQYDK2VuBCEEHxERERERERERERERERERERERERERERERERERERERERE=
+            -----END PRIVATE KEY-----""").encode(),
+                password=None,
+            )
+
     def test_buffer_protocol(self):
         private_bytes = bytearray(os.urandom(32))
         key = X25519PrivateKey.from_private_bytes(private_bytes)
