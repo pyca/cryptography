@@ -157,6 +157,13 @@ pub(crate) struct EvpCipherAead {
     cipher: AeadCipher,
     key: pyo3::Py<pyo3::PyAny>,
     base_ctxs: BaseCtxs,
+    /// A context kept from an earlier successful operation. Re-initializing
+    /// it with a new nonce is much cheaper than allocating a context and
+    /// copying one from `base_ctxs` into it. Only one is kept, and it's only
+    /// taken when uncontended: other callers get a context the usual way.
+    spare: std::sync::Mutex<Option<openssl::cipher_ctx::CipherCtx>>,
+    /// Whether `spare` is used; see `reusing_contexts`.
+    reuse_contexts: bool,
     tag_len: usize,
     tag_first: bool,
     is_ccm: bool,
@@ -203,10 +210,60 @@ impl EvpCipherAead {
             cipher,
             key,
             base_ctxs,
+            spare: std::sync::Mutex::new(None),
+            reuse_contexts: false,
             tag_len,
             tag_first,
             is_ccm,
         })
+    }
+
+    /// Keeps a context after each successful operation and reuses it for the
+    /// next one, setting only its direction and nonce.
+    ///
+    /// Only for ciphers where that fully resets a used context, which
+    /// `test_reused_object_matches_fresh_objects` checks on each backend.
+    /// It doesn't hold for the SIV modes on OpenSSL, which keep state across
+    /// such a re-initialization. Only applies to direction-independent key
+    /// schedules, where any context can serve either direction.
+    fn reusing_contexts(mut self) -> Self {
+        self.reuse_contexts = matches!(self.base_ctxs, BaseCtxs::Shared(_));
+        self
+    }
+
+    /// Returns a context for one operation, and whether it already holds the
+    /// cipher and key: the spare context if there is one, or else a copy of
+    /// `base`. If neither is possible, returns a new, uninitialized context.
+    fn keyed_ctx(
+        &self,
+        base: Option<&openssl::cipher_ctx::CipherCtx>,
+    ) -> CryptographyResult<(openssl::cipher_ctx::CipherCtx, bool)> {
+        if self.reuse_contexts {
+            if let Some(ctx) = self.spare.try_lock().ok().and_then(|mut s| s.take()) {
+                return Ok((ctx, true));
+            }
+        }
+        if let Some(base) = base {
+            let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
+            if ctx.copy(base).is_ok() {
+                return Ok((ctx, true));
+            }
+            // A failed copy can leave the context half-initialized, so start
+            // again with a new one.
+        }
+        Ok((openssl::cipher_ctx::CipherCtx::new()?, false))
+    }
+
+    /// Keeps `ctx` for reuse, if enabled. Only called after an operation
+    /// succeeds: a context that failed, such as on tag verification, is
+    /// dropped instead. If another thread kept one first, this one is
+    /// dropped too.
+    fn keep_ctx(&self, ctx: openssl::cipher_ctx::CipherCtx) {
+        if self.reuse_contexts {
+            if let Ok(mut spare) = self.spare.try_lock() {
+                spare.get_or_insert(ctx);
+            }
+        }
     }
 
     fn process_aad(
@@ -291,17 +348,12 @@ impl EvpCipherAead {
         check_length(plaintext)?;
         crate::buf::check_no_overlap(plaintext, buf)?;
 
-        let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
-        let copied = match self.base_ctxs.for_encryption() {
-            Some(base) => ctx.copy(base).is_ok(),
-            None => false,
-        };
-        if !copied {
+        let (mut ctx, keyed) = self.keyed_ctx(self.base_ctxs.for_encryption())?;
+        if !keyed {
             // Copying a pre-keyed context isn't possible: either this is
             // CCM (which has none), or this OpenSSL doesn't support copying
-            // AEAD contexts (providers prior to OpenSSL 3.2). Initialize a
+            // AEAD contexts (providers prior to OpenSSL 3.2). Initialize the
             // new context from scratch.
-            ctx = openssl::cipher_ctx::CipherCtx::new()?;
             let key_buf = self.key.extract::<CffiBuf<'_>>(py)?;
             if self.is_ccm {
                 ctx.encrypt_init(Some(&self.cipher), None, None)?;
@@ -343,6 +395,7 @@ impl EvpCipherAead {
                 Ok(())
             },
         )?;
+        self.keep_ctx(ctx);
 
         Ok(())
     }
@@ -368,17 +421,12 @@ impl EvpCipherAead {
             (ciphertext_data, tag) = ciphertext.split_at(ciphertext.len() - self.tag_len);
         }
 
-        let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
-        let copied = match self.base_ctxs.for_decryption() {
-            Some(base) => ctx.copy(base).is_ok(),
-            None => false,
-        };
-        if !copied {
+        let (mut ctx, keyed) = self.keyed_ctx(self.base_ctxs.for_decryption())?;
+        if !keyed {
             // Copying a pre-keyed context isn't possible: either this is
             // CCM (which has none), or this OpenSSL doesn't support copying
-            // AEAD contexts (providers prior to OpenSSL 3.2). Initialize a
+            // AEAD contexts (providers prior to OpenSSL 3.2). Initialize the
             // new context from scratch.
-            ctx = openssl::cipher_ctx::CipherCtx::new()?;
             let key_buf = self.key.extract::<CffiBuf<'_>>(py)?;
             if self.is_ccm {
                 ctx.decrypt_init(Some(&self.cipher), None, None)?;
@@ -422,6 +470,7 @@ impl EvpCipherAead {
                 Ok(())
             },
         )?;
+        self.keep_ctx(ctx);
 
         Ok(())
     }
@@ -554,7 +603,8 @@ impl ChaCha20Poly1305 {
                         false,
                         false,
                         KeySchedule::DirectionIndependent,
-                    )?,
+                    )?
+                    .reusing_contexts(),
                 })
             }
         }
@@ -733,7 +783,8 @@ impl AesGcm {
                 false,
                 false,
                 KeySchedule::DirectionIndependent,
-            )?,
+            )?
+            .reusing_contexts(),
         })
     }
 
