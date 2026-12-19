@@ -595,6 +595,30 @@ class TestDERSerialization:
         with pytest.raises(ValueError):
             load_der_private_key(data, password=None)
 
+    @pytest.mark.parametrize(
+        ("name", "supported"),
+        [
+            ("ed25519", lambda backend: backend.ed25519_supported()),
+            ("ed448", lambda backend: backend.ed448_supported()),
+            ("x25519", lambda backend: backend.x25519_supported()),
+            ("x448", lambda backend: backend.x448_supported()),
+        ],
+    )
+    def test_load_pkcs8_private_key_invalid_key_length(
+        self, name, supported, backend
+    ):
+        if not supported(backend):
+            pytest.skip(f"{name} is not supported by this backend")
+        data = load_vectors_from_file(
+            os.path.join(
+                "asymmetric", "PKCS8", f"{name}-invalid-key-length.pem"
+            ),
+            lambda f: f.read(),
+            mode="rb",
+        )
+        with pytest.raises(ValueError):
+            load_pem_private_key(data, password=None)
+
     def test_load_pkcs8_private_key_unknown_oid(self):
         data = load_vectors_from_file(
             os.path.join("asymmetric", "PKCS8", "unknown-oid.der"),

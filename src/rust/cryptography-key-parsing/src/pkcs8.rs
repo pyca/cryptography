@@ -152,7 +152,8 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
                 key_bytes,
                 openssl::pkey::Id::X25519,
-            )?;
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
         #[cfg(not(any(
@@ -162,10 +163,9 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
         )))]
         AlgorithmParameters::X448 => {
             let key_bytes = asn1::parse_single(k.private_key)?;
-            let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
-                key_bytes,
-                openssl::pkey::Id::X448,
-            )?;
+            let pkey =
+                openssl::pkey::PKey::private_key_from_raw_bytes(key_bytes, openssl::pkey::Id::X448)
+                    .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
         AlgorithmParameters::Ed25519 => {
@@ -173,7 +173,8 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
                 key_bytes,
                 openssl::pkey::Id::ED25519,
-            )?;
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
         #[cfg(not(any(
@@ -186,7 +187,8 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
                 key_bytes,
                 openssl::pkey::Id::ED448,
-            )?;
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
 
