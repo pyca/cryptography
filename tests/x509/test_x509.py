@@ -16,10 +16,10 @@ from cryptography import utils, x509
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat import asn1
 from cryptography.hazmat.bindings._rust import test_support
+from cryptography.hazmat.decrepit.asymmetric import dsa
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import (
     dh,
-    dsa,
     ec,
     ed448,
     ed25519,
@@ -3675,9 +3675,8 @@ class TestCertificateBuilder:
 
         assert cert.version is x509.Version.v3
         assert cert.signature_algorithm_oid == hashalg_oid
-        with pytest.warns(utils.DeprecatedIn51):
-            public_key = cert.public_key()
-            assert isinstance(public_key, dsa.DSAPublicKey)
+        public_key = cert.public_key()
+        assert isinstance(public_key, dsa.DSAPublicKey)
         assert cert.public_key_algorithm_oid == PublicKeyAlgorithmOID.DSA
         _check_cert_times(
             cert,
@@ -5540,9 +5539,8 @@ class TestCertificateSigningRequestBuilder:
         )
 
         assert isinstance(request.signature_hash_algorithm, hashes.SHA256)
-        with pytest.warns(utils.DeprecatedIn51):
-            public_key = request.public_key()
-            assert isinstance(public_key, dsa.DSAPublicKey)
+        public_key = request.public_key()
+        assert isinstance(public_key, dsa.DSAPublicKey)
         subject = request.subject
         assert isinstance(subject, x509.Name)
         assert list(subject) == [
@@ -6021,9 +6019,8 @@ class TestDSACertificate:
             x509.load_pem_x509_certificate,
         )
         assert isinstance(cert.signature_hash_algorithm, hashes.SHA1)
-        with pytest.warns(utils.DeprecatedIn51):
-            public_key = cert.public_key()
-            assert isinstance(public_key, dsa.DSAPublicKey)
+        public_key = cert.public_key()
+        assert isinstance(public_key, dsa.DSAPublicKey)
         assert cert.signature_algorithm_parameters is None
         num = public_key.public_numbers()
         assert num.y == int(
@@ -6142,9 +6139,8 @@ class TestDSACertificate:
             b"0b2142f86300c0603551d13040530030101ff"
         )
         assert cert.signature_hash_algorithm is not None
-        with pytest.warns(utils.DeprecatedIn51):
-            public_key = cert.public_key()
-            assert isinstance(public_key, dsa.DSAPublicKey)
+        public_key = cert.public_key()
+        assert isinstance(public_key, dsa.DSAPublicKey)
         public_key.verify(
             cert.signature,
             cert.tbs_certificate_bytes,
@@ -6157,8 +6153,7 @@ class TestDSACertificate:
         ca, cert = _generate_ca_and_leaf(
             issuer_private_key, subject_private_key
         )
-        with pytest.warns(utils.DeprecatedIn51):
-            cert.verify_directly_issued_by(ca)
+        cert.verify_directly_issued_by(ca)
 
     def test_verify_directly_issued_by_dsa_bad_sig(self):
         issuer_private_key = DSA_KEY_3072.private_key()
@@ -6168,8 +6163,7 @@ class TestDSACertificate:
         )
         cert_bad_sig = _break_cert_sig(cert)
         with pytest.raises(InvalidSignature):
-            with pytest.warns(utils.DeprecatedIn51):
-                cert_bad_sig.verify_directly_issued_by(ca)
+            cert_bad_sig.verify_directly_issued_by(ca)
 
 
 @pytest.mark.supported(
@@ -6197,9 +6191,8 @@ class TestDSACertificateRequest:
     def test_load_dsa_request(self, path, loader_func):
         request = _load_cert(path, loader_func)
         assert isinstance(request.signature_hash_algorithm, hashes.SHA1)
-        with pytest.warns(utils.DeprecatedIn51):
-            public_key = request.public_key()
-            assert isinstance(public_key, dsa.DSAPublicKey)
+        public_key = request.public_key()
+        assert isinstance(public_key, dsa.DSAPublicKey)
         subject = request.subject
         assert isinstance(subject, x509.Name)
         assert list(subject) == [
@@ -6245,9 +6238,8 @@ class TestDSACertificateRequest:
             b"fa140342bc4a3bba16bd0681c8a6a2dbbb7efe6ce2b8463b170ba000"
         )
         assert request.signature_hash_algorithm is not None
-        with pytest.warns(utils.DeprecatedIn51):
-            public_key = request.public_key()
-            assert isinstance(public_key, dsa.DSAPublicKey)
+        public_key = request.public_key()
+        assert isinstance(public_key, dsa.DSAPublicKey)
         public_key.verify(
             request.signature,
             request.tbs_certrequest_bytes,

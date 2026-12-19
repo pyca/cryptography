@@ -42,6 +42,11 @@ Changelog
   bytes, which is one byte more than the message length field defined in
   :rfc:`3610` can encode. With a 13 byte nonce the limit is 65535 bytes,
   not 65536.
+* Added :mod:`cryptography.hazmat.decrepit.asymmetric.dsa`, which provides DSA
+  without a deprecation warning for users who need interoperability with
+  legacy systems. DSA remains deprecated in
+  ``cryptography.hazmat.primitives.asymmetric.dsa`` and will be removed from
+  there in a future release.
 
 .. _v51-0-1:
 
