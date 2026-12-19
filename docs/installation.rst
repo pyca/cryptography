@@ -147,6 +147,13 @@ available<installation:Rust>`.
         $ sudo dnf install redhat-rpm-config gcc libffi-devel python3-devel \
             openssl-devel cargo pkg-config
 
+.. tab:: SLES/openSUSE
+
+    .. code-block:: console
+
+        $ sudo zypper install gcc libffi-devel python3-devel \
+            libopenssl-devel cargo pkg-config
+
 
 Building
 ~~~~~~~~
