@@ -463,6 +463,30 @@ impl<'a, 'chain, B: CryptoOps> ChainBuilder<'a, 'chain, B> {
                 )));
             }
 
+            // RFC 5280 4.2.1.10 likewise requires an application that
+            // encounters a critical name constraints extension with a
+            // `minimum` other than 0 or any `maximum`, for a name form that
+            // appears in a subsequent certificate, to either process those
+            // fields or reject the certificate. We don't implement them, so
+            // a critical extension that sets them is rejected, whatever name
+            // forms follow. (Conforming CAs never set them.)
+            fn contains_base_distance(subtrees: &Option<SequenceOfSubtrees<'_, Asn1Read>>) -> bool {
+                subtrees.as_ref().is_some_and(|subtrees| {
+                    subtrees
+                        .clone()
+                        .any(|subtree| subtree.minimum != 0 || subtree.maximum.is_some())
+                })
+            }
+            if nc.critical
+                && (contains_base_distance(&constraints.permitted_subtrees)
+                    || contains_base_distance(&constraints.excluded_subtrees))
+            {
+                return Err(ValidationError::new(ValidationErrorKind::FatalError(
+                    "critical nameConstraints extension contains an unsupported \
+                     minimum or maximum",
+                )));
+            }
+
             name_chain.evaluate_constraints(&constraints, budget)?;
         }
 
