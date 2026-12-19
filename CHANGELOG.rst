@@ -42,6 +42,11 @@ Changelog
   bytes, which is one byte more than the message length field defined in
   :rfc:`3610` can encode. With a 13 byte nonce the limit is 65535 bytes,
   not 65536.
+* Fixed path validation rejecting a chain when a CA certificate carries both
+  a ``nameConstraints`` extension and a ``subjectAltName`` of its own that
+  falls outside the permitted subtrees. :rfc:`5280` 4.2.1.10 applies a
+  certificate's name constraints to subsequent certificates in the path, not
+  to its own names.
 
 .. _v51-0-1:
 

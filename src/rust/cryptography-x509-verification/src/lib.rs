@@ -463,7 +463,13 @@ impl<'a, 'chain, B: CryptoOps> ChainBuilder<'a, 'chain, B> {
                 )));
             }
 
-            name_chain.evaluate_constraints(&constraints, budget)?;
+            // RFC 5280 4.2.1.10 scopes a nameConstraints extension to
+            // "subsequent certificates in a certification path", so this
+            // certificate's own constraints apply to the certificates below
+            // it in the path and not to its own names.
+            if let Some(child) = name_chain.child {
+                child.evaluate_constraints(&constraints, budget)?;
+            }
         }
 
         // Look in the store's root set to see if the working cert is listed.

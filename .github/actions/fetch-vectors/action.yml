@@ -30,5 +30,5 @@ runs:
       env:
         # Latest commit on the wycheproof main branch, as of Dec 15, 2026.
         WYCHEPROOF_REF: "cb2308fa39a7451e03405ef4796d62dc9924d82d" # wycheproof-ref
-        # Latest commit on the x509-limbo main branch, as of Dec 09, 2026.
-        X509_LIMBO_REF: "068418658109075319b041766881190bc9e0c813" # x509-limbo-ref
+        # Latest commit on the x509-limbo main branch, as of Dec 18, 2026.
+        X509_LIMBO_REF: "5a527272010712a5f27ba70eaacb3cc3e72f30cd" # x509-limbo-ref
