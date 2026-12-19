@@ -42,8 +42,6 @@ Changelog
   bytes, which is one byte more than the message length field defined in
   :rfc:`3610` can encode. With a 13 byte nonce the limit is 65535 bytes,
   not 65536.
-* Loading a PKCS#8 X25519, X448, Ed25519, or Ed448 private key whose key data
-  is the wrong length now raises ``ValueError`` instead of ``InternalError``.
 
 .. _v51-0-1:
 
