@@ -42,6 +42,11 @@ Changelog
   bytes, which is one byte more than the message length field defined in
   :rfc:`3610` can encode. With a 13 byte nonce the limit is 65535 bytes,
   not 65536.
+* Added :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_sender` and
+  :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_recipient` to
+  :doc:`/hazmat/primitives/hpke`, which return contexts for sealing and
+  opening several messages, each with its own associated data, after a single
+  key encapsulation.
 
 .. _v51-0-1:
 

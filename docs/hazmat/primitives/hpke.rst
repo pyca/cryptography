@@ -44,6 +44,36 @@ specifying auxiliary authenticated information.
     # Decrypt
     plaintext = suite.decrypt(ciphertext, private_key, info=b"app info")
 
+To send several messages after a single key encapsulation, set up a
+:class:`SenderContext` and a :class:`RecipientContext`. Each message may carry
+its own associated data (``aad``), which is authenticated but not encrypted.
+Messages must be opened in the order they were sealed.
+
+.. code-block:: python
+
+    from cryptography.hazmat.primitives.hpke import (
+        AEAD, KDF, KEM, MLKEM768X25519PrivateKey, Suite
+    )
+    from cryptography.hazmat.primitives.asymmetric import mlkem, x25519
+
+    suite = Suite(KEM.MLKEM768_X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+
+    private_key = MLKEM768X25519PrivateKey(
+        mlkem.MLKEM768PrivateKey.generate(),
+        x25519.X25519PrivateKey.generate(),
+    )
+    public_key = private_key.public_key()
+
+    # Sender
+    enc, sender = suite.setup_sender(public_key, info=b"app info")
+    ct1 = sender.seal(b"first message", aad=b"header 1")
+    ct2 = sender.seal(b"second message", aad=b"header 2")
+
+    # Recipient, given enc
+    recipient = suite.setup_recipient(enc, private_key, info=b"app info")
+    assert recipient.open(ct1, aad=b"header 1") == b"first message"
+    assert recipient.open(ct2, aad=b"header 2") == b"second message"
+
 .. class:: Suite(kem, kdf, aead)
 
     An HPKE cipher suite combining a KEM, KDF, and AEAD.
@@ -101,6 +131,85 @@ specifying auxiliary authenticated information.
         :returns: The decrypted plaintext.
         :rtype: bytes
         :raises cryptography.exceptions.InvalidTag: If decryption fails.
+
+    .. method:: setup_sender(public_key, info=b"")
+
+        .. versionadded:: 52.0.0
+
+        Encapsulate a fresh shared secret to the recipient's public key and
+        set up a context for sealing messages to it.
+
+        :param public_key: The recipient's public key, of the same type as for
+            :meth:`encrypt`.
+        :param bytes info: Application-specific context string for binding the
+            context to a specific application or protocol.
+        :returns: A tuple of the encapsulated key (``enc``), which the
+            recipient needs to set up its context, and a
+            :class:`SenderContext`.
+        :rtype: tuple[bytes, :class:`SenderContext`]
+
+    .. method:: setup_recipient(enc, private_key, info=b"")
+
+        .. versionadded:: 52.0.0
+
+        Decapsulate the shared secret from ``enc`` and set up a context for
+        opening the sender's messages.
+
+        :param bytes enc: The encapsulated key returned by
+            :meth:`setup_sender`.
+        :param private_key: The recipient's private key, of the same type as
+            for :meth:`decrypt`.
+        :param bytes info: Application-specific context string (must match the
+            value used by the sender).
+        :returns: A :class:`RecipientContext`.
+        :raises cryptography.exceptions.InvalidTag: If ``enc`` has the wrong
+            length or is rejected by the KEM, such as an invalid point for the
+            elliptic curve KEMs. ML-KEM does not reject ``enc`` here: a
+            corrupted ``enc`` makes every :meth:`RecipientContext.open` fail
+            instead.
+        :raises TypeError: If ``private_key`` is not of the type the KEM
+            expects.
+
+.. class:: SenderContext
+
+    .. versionadded:: 52.0.0
+
+    An HPKE context for sealing messages, returned by
+    :meth:`Suite.setup_sender`.
+
+    .. method:: seal(plaintext, aad=b"")
+
+        Encrypt the next message. Each call uses a fresh nonce, derived from
+        the number of messages sealed so far.
+
+        :param bytes plaintext: The message to encrypt.
+        :param bytes aad: Associated data, which is authenticated but not
+            encrypted.
+        :returns: The ciphertext.
+        :rtype: bytes
+        :raises ValueError: If the context has reached its message limit.
+
+.. class:: RecipientContext
+
+    .. versionadded:: 52.0.0
+
+    An HPKE context for opening messages, returned by
+    :meth:`Suite.setup_recipient`.
+
+    .. method:: open(ciphertext, aad=b"")
+
+        Decrypt the next message. Messages must be opened in the order they
+        were sealed. A message which fails to open does not count, so the
+        next call expects the same message again.
+
+        :param bytes ciphertext: The ciphertext returned by
+            :meth:`SenderContext.seal`.
+        :param bytes aad: Associated data (must match the value used by the
+            sender).
+        :returns: The decrypted plaintext.
+        :rtype: bytes
+        :raises cryptography.exceptions.InvalidTag: If decryption fails.
+        :raises ValueError: If the context has reached its message limit.
 
 .. class:: KEM
 
