@@ -76,6 +76,9 @@ Mode = typing.TypeVar(
 
 
 class Cipher(typing.Generic[Mode]):
+    algorithm: CipherAlgorithm
+    mode: Mode
+
     def __init__(
         self,
         algorithm: CipherAlgorithm,

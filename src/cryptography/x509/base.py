@@ -54,6 +54,8 @@ _AllowedHashTypes = typing.Union[
 
 
 class AttributeNotFound(Exception):
+    oid: ObjectIdentifier
+
     def __init__(self, msg: str, oid: ObjectIdentifier) -> None:
         super().__init__(msg)
         self.oid = oid
@@ -155,6 +157,8 @@ class Version(utils.Enum):
 
 
 class InvalidVersion(Exception):
+    parsed_version: int
+
     def __init__(self, msg: str, parsed_version: int) -> None:
         super().__init__(msg)
         self.parsed_version = parsed_version

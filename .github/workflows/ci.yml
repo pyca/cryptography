@@ -47,18 +47,18 @@ jobs:
           - {VERSION: "3.15", NOXSESSION: "tests-ssh", OPENSSL: {TYPE: "openssl", VERSION: "3.6.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.3.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.4.1"}}
-          # Latest commit on the BoringSSL main branch, as of Dec 13, 2026.
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "a6b31b98e6b8b0760021cfbfc6a4518965346ee8"}}
-          # Latest tag of AWS-LC main branch, as of Dec 12, 2026.
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.17.0"}}
-          # Latest commit on the OpenSSL master branch, as of Dec 14, 2026.
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "ab30e2e3e842400cdbae77cc98e0c9f751665e68"}}
+          # Latest commit on the BoringSSL main branch, as of Dec 18, 2026.
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "206085077de9c59ee63cfa957e20ccd5d630299c"}}
+          # Latest tag of AWS-LC main branch, as of Dec 16, 2026.
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.18.0"}}
+          # Latest commit on the OpenSSL master branch, as of Dec 18, 2026.
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "8b5d600935feb894b05154199fc0f8a18487bfcc"}}
           # Builds with various Rust versions. Includes MSRV and next
           # potential future MSRV.
           # - 1.95: cfg_select
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0"}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.17.0"}}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "a6b31b98e6b8b0760021cfbfc6a4518965346ee8"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.18.0"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "206085077de9c59ee63cfa957e20ccd5d630299c"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "beta"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "nightly"}
           - {VERSION: "3.15", NOXSESSION: "tests-rust-debug"}
@@ -390,38 +390,38 @@ jobs:
             PATH: pyopenssl
           - DOWNSTREAM: twisted
             REPO: twisted/twisted
-            # Latest commit on the twisted trunk branch, as of Dec 09, 2026.
-            REF: 2fb7adb98a4bd2f704964eb76dacb284f3bf3c3c
+            # Latest commit on the twisted trunk branch, as of Dec 15, 2026.
+            REF: 29ac8f4e85052173df812f27ad76d5229966e58a
             PATH: twisted
           - DOWNSTREAM: aws-encryption-sdk-python
             REPO: awslabs/aws-encryption-sdk-python
-            # Latest commit on the aws-encryption-sdk-python master branch, as of Nov 18, 2026.
-            REF: ba0e2352949c3dd4b72c3fe977f148d859d1c2f3
+            # Latest commit on the aws-encryption-sdk-python master branch, as of Dec 16, 2026.
+            REF: 71493e9a3b129e21c23aae36a42368b72a99e44b
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 12, 2026.
-            REF: 0ba5aa5848b0eaaa279e3d6d59e81feaab154656
+            # Latest commit on the certbot main branch, as of Dec 18, 2026.
+            REF: 95e7f398fffdfdbe606501255fb605d418e8a19d
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
-            # Latest commit on the certbot-josepy main branch, as of Dec 11, 2026.
-            REF: d97edfe5acb368b37970b97b8b9bbf58affca7ce
+            # Latest commit on the certbot-josepy main branch, as of Dec 16, 2026.
+            REF: 02e6ea87495d71059bdb43ea2901ed31b00d7d23
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 08, 2026.
-            REF: ea511942c7c154cc50ea567546bc503ecac8684c
+            # Latest commit on the mitmproxy main branch, as of Dec 16, 2026.
+            REF: b2d225a7327a50f5794cbfc63b6d982656b35913
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 08, 2026.
-            REF: 996b3d6e56294bfc4cea591ee0e5f2a54a89cb06
+            # Latest commit on the scapy master branch, as of Dec 18, 2026.
+            REF: 185eaeab3d46298158f20353fbf3be624c5632c3
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 11, 2026.
-            REF: 231ce4c513ead467a4f37b1dad7158181f0e96e8
+            # Latest commit on the sigstore-python main branch, as of Dec 17, 2026.
+            REF: ded0b08b8b1c159704adf1adcade8f025e0879e3
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15

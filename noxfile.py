@@ -232,6 +232,7 @@ def flake(session: nox.Session) -> None:
         "release.py",
         "noxfile.py",
     )
+    session.run("pyrefly", "coverage", "check", "src/cryptography/")
     session.run("check-sdist", "--no-isolation")
 
 
@@ -331,6 +332,7 @@ def local(session: nox.Session):
         "release.py",
         "noxfile.py",
     )
+    session.run("pyrefly", "coverage", "check", "src/cryptography/")
 
     session.run(
         "maturin",

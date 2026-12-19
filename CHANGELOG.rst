@@ -37,6 +37,11 @@ Changelog
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
   ``iterations`` value. Previously the key load, and ``derive()`` or
   ``verify()`` on such a ``PBKDF2HMAC``, panicked.
+* :class:`~cryptography.hazmat.primitives.ciphers.aead.AESCCM` now raises
+  ``ValueError`` for data of exactly ``2 ** (8 * (15 - len(nonce)))``
+  bytes, which is one byte more than the message length field defined in
+  :rfc:`3610` can encode. With a 13 byte nonce the limit is 65535 bytes,
+  not 65536.
 * Added support for SLH-DSA-SHA2-128s signing, from FIPS 205, with
   :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPrivateKey`
   and

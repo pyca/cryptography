@@ -1007,9 +1007,11 @@ impl AesCcm {
         // check_length requires that the length be 2 ** 31 - 1 or smaller.
         check_length(data_bytes)?;
         // For information about computing this, see
-        // https://tools.ietf.org/html/rfc3610#section-2.1
+        // https://tools.ietf.org/html/rfc3610#section-2.1. The length is
+        // encoded in an `l_val` octet field, so the longest message that
+        // can be represented is `2**(8 * l_val) - 1` bytes.
         let l_val = 15 - nonce_bytes.len();
-        let max_length = 1usize.checked_shl(8 * l_val as u32);
+        let max_length = 1usize.checked_shl(8 * l_val as u32).map(|v| v - 1);
         // If `max_length` overflowed, then it's not possible for data to be
         // longer than it.
         if max_length.map(|v| v < data_bytes.len()).unwrap_or(false) {
@@ -1088,9 +1090,11 @@ impl AesCcm {
         }
 
         // For information about computing this, see
-        // https://tools.ietf.org/html/rfc3610#section-2.1
+        // https://tools.ietf.org/html/rfc3610#section-2.1. The length is
+        // encoded in an `l_val` octet field, so the longest message that
+        // can be represented is `2**(8 * l_val) - 1` bytes.
         let l_val = 15 - nonce_bytes.len();
-        let max_length = 1usize.checked_shl(8 * l_val as u32);
+        let max_length = 1usize.checked_shl(8 * l_val as u32).map(|v| v - 1);
         // If `max_length` overflowed, then it's not possible for data to be
         // longer than it.
         let expected_len = data_bytes.len() - self.tag_length;
