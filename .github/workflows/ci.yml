@@ -410,13 +410,13 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 16, 2026.
-            REF: b2d225a7327a50f5794cbfc63b6d982656b35913
+            # Latest commit on the mitmproxy main branch, as of Dec 19, 2026.
+            REF: 484d8a5b4f1354834435fcb6cb57e81d542a9e98
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 18, 2026.
-            REF: 185eaeab3d46298158f20353fbf3be624c5632c3
+            # Latest commit on the scapy master branch, as of Dec 19, 2026.
+            REF: a88581f345f69c5cd4b2ae57644227de4c549156
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
