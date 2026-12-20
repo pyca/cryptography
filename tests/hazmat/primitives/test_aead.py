@@ -403,13 +403,29 @@ class TestAESCCM:
         key = AESCCM.generate_key(128)
         aesccm = AESCCM(key)
         pt = b"encrypt me" * 6600
-        # pt can be no more than 65536 bytes when nonce is 13 bytes
+        # pt can be no more than 65535 bytes when nonce is 13 bytes
         nonce = os.urandom(13)
         with pytest.raises(ValueError):
             aesccm.encrypt(nonce, pt, None)
 
         with pytest.raises(ValueError):
             aesccm.decrypt(nonce, pt, None)
+
+    def test_data_longest_encodable_length(self):
+        key = AESCCM.generate_key(128)
+        aesccm = AESCCM(key)
+        # A 13 byte nonce leaves a 2 octet length field in B_0, so the
+        # longest message that can be encoded is 2 ** 16 - 1 bytes.
+        nonce = os.urandom(13)
+        pt = b"\x00" * (2**16 - 1)
+        ct = aesccm.encrypt(nonce, pt, None)
+        assert aesccm.decrypt(nonce, ct, None) == pt
+
+        with pytest.raises(ValueError, match="Data too long for nonce"):
+            aesccm.encrypt(nonce, pt + b"\x00", None)
+
+        with pytest.raises(ValueError, match="Data too long for nonce"):
+            aesccm.decrypt(nonce, ct + b"\x00", None)
 
     @pytest.mark.parametrize(
         ("nonce", "data", "associated_data"),

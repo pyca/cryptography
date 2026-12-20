@@ -201,7 +201,7 @@ impl fmt::Display for CryptographyError {
             CryptographyError::KeyParsing(asn1_error) => {
                 write!(
                     f,
-                    "Could not deserialize key data. The data may be in an incorrect format, it may be encrypted with an unsupported algorithm, or it may be an unsupported key type (e.g. EC curves with explicit parameters). Details: {asn1_error}",
+                    "Could not deserialize key data. The data may be in an incorrect format, it may be encrypted with an unsupported algorithm, or it may be an unsupported key type (e.g. EC curves with explicit parameters or ML-DSA keys not in seed-only format). Details: {asn1_error}",
                 )
             }
             CryptographyError::Py(py_error) => write!(f, "{py_error}"),
