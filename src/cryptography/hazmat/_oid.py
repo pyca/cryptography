@@ -196,6 +196,8 @@ class PublicKeyAlgorithmOID:
     ML_DSA_87 = ObjectIdentifier("2.16.840.1.101.3.4.3.19")
     ML_KEM_768 = ObjectIdentifier("2.16.840.1.101.3.4.4.2")
     ML_KEM_1024 = ObjectIdentifier("2.16.840.1.101.3.4.4.3")
+    GOSTR3410_2012_256 = ObjectIdentifier("1.2.643.7.1.1.1.1")
+    GOSTR3410_2012_512 = ObjectIdentifier("1.2.643.7.1.1.1.2")
 
 
 class ExtendedKeyUsageOID:

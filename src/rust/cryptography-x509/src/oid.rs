@@ -111,6 +111,9 @@ pub const EC_BRAINPOOLP512R1: asn1::ObjectIdentifier = asn1::oid!(1, 3, 36, 3, 3
 
 pub const RSA_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 1, 1);
 
+pub const GOSTR3410_2012_256_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 7, 1, 1, 1, 1);
+pub const GOSTR3410_2012_512_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 7, 1, 1, 1, 2);
+
 // Signing methods
 pub const ECDSA_WITH_SHA1_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 10045, 4, 1);
 pub const ECDSA_WITH_SHA224_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 10045, 4, 3, 1);
@@ -324,6 +327,8 @@ pub static OID_NAMES: LazyLock<HashMap<asn1::ObjectIdentifier, &str>> = LazyLock
         (DSA_OID, "dsaEncryption"),
         (EC_OID, "id-ecPublicKey"),
         (RSA_OID, "rsaEncryption"),
+        (GOSTR3410_2012_256_OID, "GOST R 34.10-2012 (256 bit)"),
+        (GOSTR3410_2012_512_OID, "GOST R 34.10-2012 (512 bit)"),
         (X25519_OID, "X25519"),
         (X448_OID, "X448"),
         (EKU_SERVER_AUTH_OID, "serverAuth"),

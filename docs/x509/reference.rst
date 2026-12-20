@@ -4420,6 +4420,22 @@ instances. The following common OIDs are available as constants.
         a :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey`
         public key.
 
+    .. attribute:: GOSTR3410_2012_256
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.7.1.1.1.1"``.
+        Identifies a 256-bit GOST R 34.10-2012 public key (:rfc:`9215`,
+        section 4.1). This constant does not imply support for the algorithm.
+
+    .. attribute:: GOSTR3410_2012_512
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.7.1.1.1.2"``.
+        Identifies a 512-bit GOST R 34.10-2012 public key (:rfc:`9215`,
+        section 4.1). This constant does not imply support for the algorithm.
+
 
 Helper Functions
 ~~~~~~~~~~~~~~~~
