@@ -42,6 +42,10 @@ Changelog
   bytes, which is one byte more than the message length field defined in
   :rfc:`3610` can encode. With a 13 byte nonce the limit is 65535 bytes,
   not 65536.
+* When no issuer certificate is found,
+  :class:`~cryptography.x509.verification.VerificationError` now says
+  "no issuer candidate found for a certificate on the last attempted path"
+  instead of "all candidates exhausted with no interior errors".
 * Added support for SLH-DSA-SHA2-128s signing, from FIPS 205, with
   :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPrivateKey`
   and
