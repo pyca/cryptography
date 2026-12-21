@@ -51,8 +51,8 @@ jobs:
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "f825229291043d674fffa6bad2086ebdc2a0b936"}}
           # Latest tag of AWS-LC main branch, as of Dec 16, 2026.
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.18.0"}}
-          # Latest commit on the OpenSSL master branch, as of Dec 19, 2026.
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "9f08dad1be856454f2f0efa69ea1defeea26d00f"}}
+          # Latest commit on the OpenSSL master branch, as of Dec 21, 2026.
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "f2ad2789cf748d368ea2fec8b7eb9592c6c09363"}}
           # Builds with various Rust versions. Includes MSRV and next
           # potential future MSRV.
           # - 1.95: cfg_select
