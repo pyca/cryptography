@@ -889,9 +889,18 @@ class TestNameConstraints:
     )
 
     @classmethod
-    def _build_chain(cls, name_constraints, leaf_sans, *, nc_critical):
+    def _build_chain(
+        cls,
+        name_constraints,
+        leaf_sans,
+        *,
+        nc_critical,
+        leaf_name_constraints=None,
+    ):
         # Builds a (ca, leaf) chain where the CA carries the given
-        # nameConstraints extension and the leaf the given SANs.
+        # nameConstraints extension and the leaf the given SANs. The leaf
+        # carries a nameConstraints extension of its own when
+        # leaf_name_constraints is given.
         ca_key = ec.generate_private_key(ec.SECP256R1())
         leaf_key = ec.generate_private_key(ec.SECP256R1())
 
@@ -931,7 +940,7 @@ class TestNameConstraints:
             .sign(ca_key, hashes.SHA256())
         )
 
-        leaf = (
+        leaf_builder = (
             x509.CertificateBuilder()
             .subject_name(
                 x509.Name(
@@ -952,8 +961,12 @@ class TestNameConstraints:
                 ),
                 critical=False,
             )
-            .sign(ca_key, hashes.SHA256())
         )
+        if leaf_name_constraints is not None:
+            leaf_builder = leaf_builder.add_extension(
+                leaf_name_constraints, critical=True
+            )
+        leaf = leaf_builder.sign(ca_key, hashes.SHA256())
 
         return ca, leaf
 
@@ -1029,6 +1042,35 @@ class TestNameConstraints:
             nc_critical=False,
         )
         self._verifier(ca).verify(leaf, [])
+
+    def test_leaf_constraints_not_applied_to_leaf(self):
+        # A certificate's own nameConstraints bind the certificates that
+        # follow it in the path, so a leaf's constraints bind nothing and
+        # don't have to permit the leaf's own SANs. The default EE extension
+        # policy forbids the extension on a leaf, so this needs a permissive
+        # one to reach path building at all.
+        ca, leaf = self._build_chain(
+            x509.NameConstraints(
+                permitted_subtrees=[x509.DNSName("example.com")],
+                excluded_subtrees=None,
+            ),
+            [x509.DNSName("example.com")],
+            nc_critical=True,
+            leaf_name_constraints=x509.NameConstraints(
+                permitted_subtrees=[x509.DNSName("other.test")],
+                excluded_subtrees=None,
+            ),
+        )
+        builder = (
+            PolicyBuilder()
+            .store(Store([ca]))
+            .time(self.validation_time)
+            .extension_policies(
+                ca_policy=ExtensionPolicy.webpki_defaults_ca(),
+                ee_policy=ExtensionPolicy.permit_all(),
+            )
+        )
+        builder.build_client_verifier().verify(leaf, [])
 
 
 class TestRSAKeySize:
