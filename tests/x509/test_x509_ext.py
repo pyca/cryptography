@@ -33,6 +33,7 @@ from cryptography.x509.oid import (
     ExtensionOID,
     NameOID,
     ObjectIdentifier,
+    OtherNameFormOID,
     SubjectInformationAccessOID,
 )
 
@@ -3151,6 +3152,21 @@ class TestRSASubjectAlternativeNameExtension:
 
         othernames = ext.value.get_values_for_type(x509.OtherName)
         assert othernames == [expected]
+
+    def test_user_principal_name(self, rsa_key_2048: rsa.RSAPrivateKey):
+        oid = OtherNameFormOID.USER_PRINCIPAL_NAME
+        assert oid == ObjectIdentifier("1.3.6.1.4.1.311.20.2.3")
+        assert oid.dotted_string == "1.3.6.1.4.1.311.20.2.3"
+        other_name = x509.OtherName(oid, b"\x0c\x10user@example.com")
+        cert = (
+            _make_certbuilder(rsa_key_2048)
+            .add_extension(SubjectAlternativeName([other_name]), False)
+            .sign(rsa_key_2048, hashes.SHA256())
+        )
+        san = cert.extensions.get_extension_for_class(
+            SubjectAlternativeName
+        ).value
+        assert san.get_values_for_type(x509.OtherName) == [other_name]
 
     def test_certbuilder(self, rsa_key_2048: rsa.RSAPrivateKey):
         sans = [
