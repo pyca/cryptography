@@ -87,6 +87,8 @@ class NameOID:
     INN = ObjectIdentifier("1.2.643.3.131.1.1")
     OGRN = ObjectIdentifier("1.2.643.100.1")
     SNILS = ObjectIdentifier("1.2.643.100.3")
+    INNLE = ObjectIdentifier("1.2.643.100.4")
+    OGRNIP = ObjectIdentifier("1.2.643.100.5")
     UNSTRUCTURED_NAME = ObjectIdentifier("1.2.840.113549.1.9.2")
     UNSIGNED = ObjectIdentifier("1.3.6.1.5.5.7.25.1")
 

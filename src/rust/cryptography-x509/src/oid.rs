@@ -90,6 +90,8 @@ pub const POSTAL_CODE_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 4, 17);
 pub const INN_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 3, 131, 1, 1);
 pub const OGRN_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 1);
 pub const SNILS_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 3);
+pub const INNLE_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 4);
+pub const OGRNIP_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 5);
 pub const UNSTRUCTURED_NAME_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 9, 2);
 
 // Public key identifiers
@@ -275,6 +277,8 @@ pub static OID_NAMES: LazyLock<HashMap<asn1::ObjectIdentifier, &str>> = LazyLock
         (INN_OID, "INN"),
         (OGRN_OID, "OGRN"),
         (SNILS_OID, "SNILS"),
+        (INNLE_OID, "INNLE"),
+        (OGRNIP_OID, "OGRNIP"),
         (UNSTRUCTURED_NAME_OID, "unstructuredName"),
         (RSA_WITH_MD5_OID, "md5WithRSAEncryption"),
         (RSA_WITH_SHA1_OID, "sha1WithRSAEncryption"),
