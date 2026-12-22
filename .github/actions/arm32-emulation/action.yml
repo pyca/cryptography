@@ -1,0 +1,52 @@
+name: 32-bit ARM emulation
+description: |
+  Lets an ARM64 runner run a 32-bit ARM container image whatever its CPU.
+  AArch32 is optional in Armv8 and gone from newer cores: some of GitHub's
+  ARM64 runners are Neoverse V3, which can't execute any 32-bit program. On
+  those this registers QEMU's user-mode emulator with the kernel (binfmt_misc);
+  on every other runner it does nothing and containers run natively.
+inputs:
+  image:
+    description: "The 32-bit ARM container image that needs to run"
+    required: true
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: Register QEMU if this CPU has no AArch32
+      shell: bash
+      run: |
+        docker pull --quiet --platform linux/arm/v7 "$IMAGE"
+        lscpu | grep -E 'Model name|op-mode' || true
+        if docker run --rm --platform linux/arm/v7 "$IMAGE" true; then
+          echo "::notice::armv7l is running natively"
+          exit 0
+        fi
+        echo "::notice::This CPU has no AArch32, armv7l is running under QEMU"
+
+        QEMU="$RUNNER_TEMP/qemu-arm"
+        curl --fail --silent --show-error --location \
+          --retry 4 --retry-all-errors --retry-delay 2 \
+          --output "$QEMU" "$QEMU_URL"
+        echo "$QEMU_SHA256  $QEMU" | sha256sum --check
+        chmod +x "$QEMU"
+
+        if [ ! -e /proc/sys/fs/binfmt_misc/register ]; then
+          sudo mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+        fi
+        # Matches the ELF header of 32-bit little-endian ARM executables. The
+        # F flag opens the (static) emulator now rather than on each exec, so
+        # it doesn't need to exist inside of the container.
+        MAGIC='\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x28\x00'
+        MASK='\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff'
+        printf '%s' ":qemu-arm:M::${MAGIC}:${MASK}:${QEMU}:F" \
+          | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
+
+        docker run --rm --platform linux/arm/v7 "$IMAGE" true
+      env:
+        IMAGE: ${{ inputs.image }}
+        # A static ARM64 build of a QEMU fork that's faster than upstream, the
+        # same one pyca/verified-garbage uses.
+        QEMU_URL: "https://github.com/reaperhulk/qemu/releases/download/vg-20261222.1/qemu-arm-aarch64"
+        QEMU_SHA256: "5bb4be41e8e923a6e373955098614699a96638ebbfbdb5c4612343776b40955d"
