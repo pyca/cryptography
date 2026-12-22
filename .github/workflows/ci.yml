@@ -232,9 +232,9 @@ jobs:
           mkdir -p "${HOME}/.cargo"
           docker run --detach --init --name armv7l --platform linux/arm/v7 \
             --volume "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" \
-            --volume "${HOME}/.cargo:/root/.cargo-cache" \
+            --volume "${HOME}/.cargo:${HOME}/.cargo" \
             --workdir "${GITHUB_WORKSPACE}" \
-            --env CARGO_HOME=/root/.cargo-cache \
+            --env CARGO_HOME="${HOME}/.cargo" \
             --env CARGO_INCREMENTAL --env RUST_LOG --env NOXSESSION \
             --env CI --env GITHUB_ACTIONS --env COLUMNS=80 \
             "$IMAGE" sleep infinity
