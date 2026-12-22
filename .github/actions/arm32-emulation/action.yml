@@ -46,7 +46,7 @@ runs:
         docker run --rm --platform linux/arm/v7 "$IMAGE" true
       env:
         IMAGE: ${{ inputs.image }}
-        # A static ARM64 build of a QEMU fork that's faster than upstream, from
-        # the same fork pyca/verified-garbage uses.
+        # A static ARM64 build of the QEMU fork that pyca/verified-garbage uses,
+        # which is faster than upstream.
         QEMU_URL: "https://github.com/reaperhulk/qemu/releases/download/vg-20261222.3/qemu-arm-aarch64"
         QEMU_SHA256: "caf5b17b2d50759b0ad1312624bfa15d09cbae718fee7f886bc965bf7551ef2c"
