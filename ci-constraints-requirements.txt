@@ -6,7 +6,7 @@ alabaster==1.0.0 ; python_full_version >= '3.10'
     # via sphinx
 argcomplete==3.7.0 ; python_full_version < '3.10'
     # via nox
-argcomplete==3.9.1 ; python_full_version >= '3.10'
+argcomplete==3.9.3 ; python_full_version >= '3.10'
     # via nox
 ast-serialize==0.13.1 ; python_full_version >= '3.10'
     # via mypy
@@ -58,7 +58,12 @@ docutils==0.21.2 ; python_full_version < '3.11'
     #   readme-renderer
     #   sphinx
     #   sphinx-rtd-theme
-docutils==0.22.4 ; python_full_version >= '3.11'
+docutils==0.22.4 ; python_full_version >= '3.11' and python_full_version < '3.13'
+    # via
+    #   readme-renderer
+    #   sphinx
+    #   sphinx-rtd-theme
+docutils==0.23.2 ; python_full_version >= '3.13'
     # via
     #   readme-renderer
     #   sphinx
@@ -75,7 +80,7 @@ filelock==4.1.0 ; python_full_version == '3.10.*'
     # via
     #   python-discovery
     #   virtualenv
-filelock==4.3.3 ; python_full_version >= '3.11'
+filelock==4.7.0 ; python_full_version >= '3.11'
     # via
     #   python-discovery
     #   virtualenv
@@ -154,7 +159,7 @@ platformdirs==4.12.4 ; python_full_version == '3.10.*'
     # via
     #   nox
     #   virtualenv
-platformdirs==4.14.9 ; python_full_version >= '3.11'
+platformdirs==4.16.0 ; python_full_version >= '3.11'
     # via
     #   nox
     #   virtualenv
@@ -166,6 +171,7 @@ pluggy==1.7.0 ; python_full_version >= '3.10'
     # via
     #   pytest
     #   pytest-cov
+    #   pytest-xdist
 pretend==1.0.9
     # via cryptography (pyproject.toml:dev)
 py-cpuinfo==9.0.0 ; python_full_version < '3.10'
@@ -211,9 +217,11 @@ pytest-randomly==5.0.0 ; python_full_version == '3.10.*'
     # via cryptography (pyproject.toml:dev)
 pytest-randomly==5.1.0 ; python_full_version >= '3.11'
     # via cryptography (pyproject.toml:dev)
-pytest-xdist==3.8.0
+pytest-xdist==3.8.0 ; python_full_version < '3.10'
     # via cryptography (pyproject.toml:dev)
-python-discovery==1.9.14
+pytest-xdist==3.9.0 ; python_full_version >= '3.10'
+    # via cryptography (pyproject.toml:dev)
+python-discovery==1.9.15
     # via
     #   nox
     #   virtualenv
@@ -288,7 +296,7 @@ sphinxcontrib-serializinghtml==2.0.0
     # via sphinx
 sphinxcontrib-spelling==8.0.0 ; python_full_version < '3.10'
     # via cryptography (pyproject.toml:dev)
-sphinxcontrib-spelling==8.0.2 ; python_full_version >= '3.10'
+sphinxcontrib-spelling==8.1.0 ; python_full_version >= '3.10'
     # via cryptography (pyproject.toml:dev)
 tomli==2.5.0 ; python_full_version < '3.11'
     # via
