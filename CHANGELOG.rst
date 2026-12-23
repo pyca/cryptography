@@ -8,6 +8,8 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* :meth:`~cryptography.x509.verification.PolicyBuilder.max_chain_depth`
+  now documents the default maximum depth of 8 intermediate CAs.
 * Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
   and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
   to check whether ML-DSA and ML-KEM are supported by the backend
