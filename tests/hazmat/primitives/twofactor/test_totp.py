@@ -109,6 +109,12 @@ class TestTOTP:
             "Y3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&period=30"
         )
 
+        assert totp.get_provisioning_uri("Alice Smith", "Example Inc") == (
+            "otpauth://totp/Example%20Inc:Alice%20Smith?digits=6&secret=GEZ"
+            "DGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1"
+            "&issuer=Example%20Inc&period=30"
+        )
+
         assert totp.get_provisioning_uri("Alice Smith", "World") == (
             "otpauth://totp/World:Alice%20Smith?digits=6&secret=GEZ"
             "DGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&issuer=World"
