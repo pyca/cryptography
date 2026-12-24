@@ -159,11 +159,14 @@ def serialize_key_and_certificates(
             ec.EllipticCurvePrivateKey,
             ed25519.Ed25519PrivateKey,
             ed448.Ed448PrivateKey,
+            mldsa.MLDSA44PrivateKey,
+            mldsa.MLDSA65PrivateKey,
+            mldsa.MLDSA87PrivateKey,
         ),
     ):
         raise TypeError(
-            "Key must be RSA, DSA, EllipticCurve, ED25519, or ED448"
-            " private key, or None."
+            "Key must be RSA, DSA, EllipticCurve, ED25519, ED448, or"
+            " ML-DSA private key, or None."
         )
 
     if not isinstance(

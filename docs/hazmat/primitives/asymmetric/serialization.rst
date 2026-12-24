@@ -1011,8 +1011,15 @@ file suffix.
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`
     ,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`
+    ,
+    :data:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAPrivateKeyTypes`
     or
     :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added
+        :data:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAPrivateKeyTypes`.
 
 .. function:: load_key_and_certificates(data, password)
 

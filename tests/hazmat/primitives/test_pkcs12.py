@@ -397,6 +397,22 @@ class TestPKCS12Creation:
                 ec.generate_private_key, ec.EllipticCurvePrivateKey, [curve]
             )
             for curve in ec._CURVE_TYPES.values()
+        ]
+        + [
+            pytest.param(
+                ktype.generate,
+                ktype,
+                [],
+                marks=pytest.mark.supported(
+                    only_if=lambda backend: backend.mldsa_supported(),
+                    skip_message="Requires a backend with ML-DSA support",
+                ),
+            )
+            for ktype in (
+                mldsa.MLDSA44PrivateKey,
+                mldsa.MLDSA65PrivateKey,
+                mldsa.MLDSA87PrivateKey,
+            )
         ],
     )
     @pytest.mark.parametrize("name", [None, b"name"])
@@ -535,7 +551,7 @@ class TestPKCS12Creation:
                 b"name", cert, cert, None, encryption
             )
         assert str(exc.value) == (
-            "Key must be RSA, DSA, EllipticCurve, ED25519, or ED448"
+            "Key must be RSA, DSA, EllipticCurve, ED25519, ED448, or ML-DSA"
             " private key, or None."
         )
         with pytest.raises(TypeError) as exc:

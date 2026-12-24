@@ -41,6 +41,9 @@ Changelog
   keys. These keys can be loaded, serialized in the OpenSSH formats, and used
   in SSH certificates, both as the certified key and as the CA key.
 * :func:`~cryptography.hazmat.primitives.serialization.pkcs12.load_key_and_certificates`
+* Added support for ML-DSA private keys to
+  :func:`~cryptography.hazmat.primitives.serialization.pkcs12.serialize_key_and_certificates`.
+  :func:`~cryptography.hazmat.primitives.serialization.pkcs12.load_key_and_certificates`
   and :func:`~cryptography.hazmat.primitives.serialization.pkcs12.load_pkcs12`
   can now load ML-DSA private keys with OpenSSL 3.5 and later. Only seed-only
   keys are accepted: ``ValueError`` is raised for ML-DSA private keys stored
