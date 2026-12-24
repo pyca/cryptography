@@ -18,6 +18,12 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* Added support for ML-DSA private keys to
+  :func:`~cryptography.hazmat.primitives.serialization.pkcs12.serialize_key_and_certificates`.
+  :func:`~cryptography.hazmat.primitives.serialization.pkcs12.load_key_and_certificates`
+  and :func:`~cryptography.hazmat.primitives.serialization.pkcs12.load_pkcs12`
+  can now load ML-DSA private keys with OpenSSL 3.5 and later, and raise
+  ``ValueError`` for ML-DSA private keys stored without the seed.
 * Fixed a regression in 50.0.0 where the builtin
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`

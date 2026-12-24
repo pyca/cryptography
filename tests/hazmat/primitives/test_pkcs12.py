@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.asymmetric import (
     ec,
     ed448,
     ed25519,
+    mldsa,
     rsa,
 )
 from cryptography.hazmat.primitives.ciphers.modes import CBC
@@ -55,6 +56,17 @@ with warnings.catch_warnings():
             ":cryptography.utils.CryptographyDeprecationWarning"
         ),
     )
+
+_LOAD_KEY_PARAMS = [
+    pytest.param(
+        lambda data, password: load_key_and_certificates(data, password)[0],
+        id="load_key_and_certificates",
+    ),
+    pytest.param(
+        lambda data, password: load_pkcs12(data, password).key,
+        id="load_pkcs12",
+    ),
+]
 
 
 def _skip_curve_unsupported(backend, curve):
@@ -155,6 +167,20 @@ class TestPKCS12Loading:
         assert p12.key.private_numbers() == key.private_numbers()
         assert p12.cert is None
         assert p12.additional_certs == []
+
+    @pytest.mark.supported(
+        only_if=lambda backend: backend.mldsa_supported(),
+        skip_message="Requires a backend with ML-DSA support",
+    )
+    @pytest.mark.parametrize("load_key", _LOAD_KEY_PARAMS)
+    def test_load_mldsa_key_no_seed(self, load_key):
+        data = load_vectors_from_file(
+            os.path.join("pkcs12", "mldsa65-key-no-seed.p12"),
+            lambda derfile: derfile.read(),
+            mode="rb",
+        )
+        with pytest.raises(ValueError):
+            load_key(data, b"cryptography")
 
     def test_non_bytes(self):
         with pytest.raises(TypeError):
@@ -336,6 +362,22 @@ class TestPKCS12Creation:
                 ec.generate_private_key, ec.EllipticCurvePrivateKey, [curve]
             )
             for curve in ec._CURVE_TYPES.values()
+        ]
+        + [
+            pytest.param(
+                ktype.generate,
+                ktype,
+                [],
+                marks=pytest.mark.supported(
+                    only_if=lambda backend: backend.mldsa_supported(),
+                    skip_message="Requires a backend with ML-DSA support",
+                ),
+            )
+            for ktype in (
+                mldsa.MLDSA44PrivateKey,
+                mldsa.MLDSA65PrivateKey,
+                mldsa.MLDSA87PrivateKey,
+            )
         ],
     )
     @pytest.mark.parametrize("name", [None, b"name"])
@@ -474,7 +516,7 @@ class TestPKCS12Creation:
                 b"name", cert, cert, None, encryption
             )
         assert str(exc.value) == (
-            "Key must be RSA, DSA, EllipticCurve, ED25519, or ED448"
+            "Key must be RSA, DSA, EllipticCurve, ED25519, ED448, or ML-DSA"
             " private key, or None."
         )
         with pytest.raises(TypeError) as exc:
