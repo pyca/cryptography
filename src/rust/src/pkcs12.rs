@@ -554,37 +554,157 @@ fn serialize_key_and_certificates<'p>(
     serialize_safebags(py, &safebags, &encryption_details)
 }
 
-fn decode_p12(
-    py: pyo3::Python<'_>,
-    data: CffiBuf<'_>,
-    password: Option<CffiBuf<'_>>,
-) -> CryptographyResult<openssl::pkcs12::ParsedPkcs12_2> {
-    let p12 = openssl::pkcs12::Pkcs12::from_der(data.as_bytes()).map_err(|_| {
-        pyo3::exceptions::PyValueError::new_err("Could not deserialize PKCS12 data")
-    })?;
-
-    let password = if let Some(p) = password.as_ref() {
-        std::str::from_utf8(p.as_bytes())
-            .map_err(|_| pyo3::exceptions::PyUnicodeDecodeError::new_err(()))?
+fn pkcs12_password<'a>(password: &'a Option<CffiBuf<'_>>) -> CryptographyResult<&'a str> {
+    if let Some(p) = password {
+        Ok(std::str::from_utf8(p.as_bytes())
+            .map_err(|_| pyo3::exceptions::PyUnicodeDecodeError::new_err(()))?)
     } else {
         // Treat `password=None` the same as empty string. They're actually
         // not the same in PKCS#12, but OpenSSL transparently handles them the
         // same.
-        ""
-    };
+        Ok("")
+    }
+}
+
+fn decode_p12(
+    py: pyo3::Python<'_>,
+    data: &[u8],
+    password: &str,
+) -> CryptographyResult<openssl::pkcs12::ParsedPkcs12_2> {
+    let p12 = openssl::pkcs12::Pkcs12::from_der(data).map_err(|_| {
+        pyo3::exceptions::PyValueError::new_err("Could not deserialize PKCS12 data")
+    })?;
+
     // PKCS12_parse runs the MAC and PBE KDFs for however many iterations
     // the bundle specifies, which can take a while, so don't hold the GIL.
     let parsed = py
         .detach(|| p12.parse2(password))
         .map_err(|_| pyo3::exceptions::PyValueError::new_err("Invalid password or PKCS12 data"))?;
 
-    if let Err(e) = asn1::parse_single::<cryptography_x509::pkcs12::Pfx<'_>>(data.as_bytes()) {
+    if let Err(e) = asn1::parse_single::<cryptography_x509::pkcs12::Pfx<'_>>(data) {
         let warning_cls = pyo3::exceptions::PyUserWarning::type_object(py);
         let message = std::ffi::CString::new(format!("PKCS#12 bundle could not be parsed as DER, falling back to parsing as BER. In the future, this may become an exception. Error details: {e}")).unwrap();
         pyo3::PyErr::warn(py, &warning_cls, &message, 1)?;
     }
 
     Ok(parsed)
+}
+
+// Returns the PKCS#8 encoding of the first private key in a SafeContents.
+#[cfg(any(
+    CRYPTOGRAPHY_IS_BORINGSSL,
+    CRYPTOGRAPHY_IS_AWSLC,
+    CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
+))]
+fn find_safe_contents_pkcs8(
+    safe_contents: &[u8],
+    password: &[u8],
+) -> CryptographyResult<Option<Vec<u8>>> {
+    for bag in asn1::parse_single::<asn1::SequenceOf<'_, cryptography_x509::pkcs12::RawSafeBag<'_>>>(
+        safe_contents,
+    )? {
+        let value = bag.bag_value.into_inner();
+        if bag.bag_id == cryptography_x509::pkcs12::KEY_BAG_OID {
+            return Ok(Some(value.full_data().to_vec()));
+        } else if bag.bag_id == cryptography_x509::pkcs12::SHROUDED_KEY_BAG_OID {
+            let epki = value.parse::<cryptography_x509::pkcs8::EncryptedPrivateKeyInfo<'_>>()?;
+            return Ok(Some(cryptography_key_parsing::pkcs8::pbe_decrypt(
+                epki.encryption_algorithm,
+                epki.encrypted_data,
+                password,
+            )?));
+        } else if bag.bag_id == cryptography_x509::pkcs12::SAFE_CONTENTS_BAG_OID {
+            // PKCS12_parse() may return a key from a nested SafeContents.
+            // Rather than replicate each backend's search order to find out
+            // which key it returned, refuse them.
+            return Err(CryptographyError::from(
+                pyo3::exceptions::PyValueError::new_err(
+                    "Nested PKCS#12 SafeContents are not supported with ML-DSA keys",
+                ),
+            ));
+        }
+    }
+    Ok(None)
+}
+
+// Returns the PKCS#8 encoding of the private key returned by PKCS12_parse(),
+// which is the first one found, searching the authenticated safe in order.
+#[cfg(any(
+    CRYPTOGRAPHY_IS_BORINGSSL,
+    CRYPTOGRAPHY_IS_AWSLC,
+    CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
+))]
+fn find_pkcs8(data: &[u8], password: &[u8]) -> CryptographyResult<Vec<u8>> {
+    let pfx = asn1::parse_single::<cryptography_x509::pkcs12::Pfx<'_>>(data)?;
+    let cryptography_x509::pkcs7::Content::Data(Some(auth_safe)) = pfx.auth_safe.content else {
+        // NO-COVERAGE-START
+        // PKCS12_parse() only accepts an authenticated safe of type data.
+        return Err(CryptographyError::from(
+            pyo3::exceptions::PyValueError::new_err("PKCS12 authenticated safe is not data"),
+        ));
+    };
+    // NO-COVERAGE-END
+    // Like PKCS12_parse(), skip content types other than data and
+    // encryptedData.
+    for content_info in asn1::parse_single::<
+        asn1::SequenceOf<'_, cryptography_x509::pkcs7::ContentInfo<'_>>,
+    >(auth_safe.into_inner())?
+    {
+        if let cryptography_x509::pkcs7::Content::Data(Some(safe_contents)) = content_info.content {
+            if let Some(pkcs8) = find_safe_contents_pkcs8(safe_contents.into_inner(), password)? {
+                return Ok(pkcs8);
+            }
+        } else if let cryptography_x509::pkcs7::Content::EncryptedData(encrypted) =
+            content_info.content
+        {
+            let info = encrypted.into_inner().encrypted_content_info;
+            let safe_contents = cryptography_key_parsing::pkcs8::pbe_decrypt(
+                info.content_encryption_algorithm,
+                info.encrypted_content.unwrap_or_default(),
+                password,
+            )?;
+            if let Some(pkcs8) = find_safe_contents_pkcs8(&safe_contents, password)? {
+                return Ok(pkcs8);
+            }
+        }
+    }
+    // NO-COVERAGE-START
+    // PKCS12_parse() returned a private key, and it only looks in the bags
+    // searched above.
+    Err(CryptographyError::from(
+        pyo3::exceptions::PyValueError::new_err(
+            "Could not find the private key in the PKCS12 data",
+        ),
+    ))
+    // NO-COVERAGE-END
+}
+
+fn private_key_from_pkcs12_pkey<'p>(
+    py: pyo3::Python<'p>,
+    pkey: &openssl::pkey::PKeyRef<openssl::pkey::Private>,
+    data: &[u8],
+    password: &str,
+) -> CryptographyResult<pyo3::Bound<'p, pyo3::PyAny>> {
+    cfg_if::cfg_if! {
+        if #[cfg(any(
+            CRYPTOGRAPHY_IS_BORINGSSL,
+            CRYPTOGRAPHY_IS_AWSLC,
+            CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
+        ))] {
+            // We only accept seed-only ML-DSA keys, but PKCS12_parse() returns
+            // the decoded key, so its encoding is lost: parse the key bag
+            // ourselves. This runs the PBE KDFs again, so don't hold the GIL.
+            if cryptography_openssl::mldsa::is_mldsa_pkey(pkey) {
+                let pkcs8 = py.detach(|| find_pkcs8(data, password.as_bytes()))?;
+                return keys::load_der_private_key_bytes(py, &pkcs8, None, false);
+            }
+        } else {
+            let _ = data;
+            let _ = password;
+        }
+    }
+    let pkey_bytes = pkey.private_key_to_pkcs8()?;
+    keys::load_der_private_key_bytes(py, &pkey_bytes, None, false)
 }
 
 #[pyo3::pyfunction]
@@ -601,11 +721,11 @@ fn load_key_and_certificates<'p>(
 )> {
     let _ = backend;
 
-    let p12 = decode_p12(py, data, password)?;
+    let password = pkcs12_password(&password)?;
+    let p12 = decode_p12(py, data.as_bytes(), password)?;
 
     let private_key = if let Some(pkey) = p12.pkey {
-        let pkey_bytes = pkey.private_key_to_pkcs8()?;
-        keys::load_der_private_key_bytes(py, &pkey_bytes, None, false)?
+        private_key_from_pkcs12_pkey(py, &pkey, data.as_bytes(), password)?
     } else {
         py.None().into_bound(py)
     };
@@ -647,11 +767,11 @@ fn load_pkcs12<'p>(
 ) -> CryptographyResult<pyo3::Bound<'p, pyo3::PyAny>> {
     let _ = backend;
 
-    let p12 = decode_p12(py, data, password)?;
+    let password = pkcs12_password(&password)?;
+    let p12 = decode_p12(py, data.as_bytes(), password)?;
 
     let private_key = if let Some(pkey) = p12.pkey {
-        let pkey_bytes = pkey.private_key_to_pkcs8()?;
-        keys::load_der_private_key_bytes(py, &pkey_bytes, None, false)?
+        private_key_from_pkcs12_pkey(py, &pkey, data.as_bytes(), password)?
     } else {
         py.None().into_bound(py)
     };

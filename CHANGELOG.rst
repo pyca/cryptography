@@ -40,6 +40,13 @@ Changelog
   composite ML-DSA-87 and ECDSA P-384 keys for OpenSSH ``ssh-mldsa87-p384``
   keys. These keys can be loaded, serialized in the OpenSSH formats, and used
   in SSH certificates, both as the certified key and as the CA key.
+* :func:`~cryptography.hazmat.primitives.serialization.pkcs12.load_key_and_certificates`
+  and :func:`~cryptography.hazmat.primitives.serialization.pkcs12.load_pkcs12`
+  can now load ML-DSA private keys with OpenSSL 3.5 and later. Only seed-only
+  keys are accepted: ``ValueError`` is raised for ML-DSA private keys stored
+  with the expanded key, with or without the seed. This includes keys exported
+  by ``openssl pkcs12 -export`` with its default settings; pass
+  ``-provparam ml-dsa.output_formats=seed-only`` to export seed-only keys.
 * Fixed a regression in 50.0.0 where the builtin
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`

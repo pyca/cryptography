@@ -11,6 +11,8 @@ pub const CERT_BAG_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1
 pub const KEY_BAG_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 12, 10, 1, 1);
 pub const SHROUDED_KEY_BAG_OID: asn1::ObjectIdentifier =
     asn1::oid!(1, 2, 840, 113549, 1, 12, 10, 1, 2);
+pub const SAFE_CONTENTS_BAG_OID: asn1::ObjectIdentifier =
+    asn1::oid!(1, 2, 840, 113549, 1, 12, 10, 1, 6);
 pub const X509_CERTIFICATE_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 9, 22, 1);
 pub const FRIENDLY_NAME_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 9, 20);
 pub const LOCAL_KEY_ID_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 9, 21);
@@ -38,6 +40,17 @@ pub struct SafeBag<'a> {
     #[defined_by(_bag_id)]
     pub bag_value: asn1::Explicit<BagValue<'a>, 0>,
     pub attributes: Option<asn1::SetOfWriter<'a, Attribute<'a>, Vec<Attribute<'a>>>>,
+}
+
+// RFC 7292 Section 4.2. SafeBag only supports writing; this reads the bag
+// type and leaves the value and attributes unparsed.
+// NO-COVERAGE-START
+#[derive(asn1::Asn1Read)]
+// NO-COVERAGE-END
+pub struct RawSafeBag<'a> {
+    pub bag_id: asn1::ObjectIdentifier,
+    pub bag_value: asn1::Explicit<asn1::Tlv<'a>, 0>,
+    pub attributes: Option<asn1::Tlv<'a>>,
 }
 
 #[derive(asn1::Asn1Write)]
