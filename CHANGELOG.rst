@@ -32,6 +32,11 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
+* The length limit for a common name in
+  :class:`~cryptography.x509.NameAttribute` is now 64 characters, as defined
+  in :rfc:`5280`, instead of 64 UTF-8 bytes. Previously shorter names in
+  scripts such as Cyrillic or Chinese raised ``ValueError``, and parsing a
+  certificate with such a name caused a warning.
 * Loading a PKCS#8 private key encrypted with PBKDF2 and an iteration count
   above 2147483647 now raises ``ValueError``, and so does constructing
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an

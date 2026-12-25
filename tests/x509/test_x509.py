@@ -9,6 +9,7 @@ import datetime
 import ipaddress
 import os
 import typing
+import warnings
 
 import pytest
 
@@ -6654,6 +6655,25 @@ class TestNameAttribute:
             x509.NameAttribute(NameOID.COMMON_NAME, "Too Long" * 10)
         with pytest.raises(ValueError):
             x509.NameAttribute(NameOID.COMMON_NAME, "")
+
+    @pytest.mark.parametrize("character", ["\u044f", "\u8b49", "\U0001f37a"])
+    def test_common_name_length_is_in_characters(self, character):
+        value = character * 64
+        assert len(value.encode("utf8")) > 64
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, value)])
+        assert x509.Name.from_rfc4514_string(f"CN={value}") == name
+
+        with pytest.raises(ValueError, match="but it was 65"):
+            x509.NameAttribute(NameOID.COMMON_NAME, character * 65)
+
+    def test_common_name_non_ascii_parse(self):
+        name = x509.Name(
+            [x509.NameAttribute(NameOID.COMMON_NAME, "\u044f" * 64)]
+        )
+        # A valid common name does not cause a warning when it is parsed.
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            assert x509.Name.from_bytes(name.public_bytes()) == name
 
     def test_invalid_type(self):
         with pytest.raises(TypeError):
