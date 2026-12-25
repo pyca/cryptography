@@ -152,7 +152,14 @@ class NameAttribute(typing.Generic[NameAttributeValueType]):
         if length_limits is not None:
             min_length, max_length = length_limits
             assert isinstance(value, str)
-            c_len = len(value.encode("utf8"))
+            if oid == NameOID.COMMON_NAME:
+                # RFC 5280 measures the upper bound in characters, and allows
+                # UTF8String to use up to four octets for each of them.
+                c_len = len(value)
+            else:
+                # Country codes are two ASCII letters, so anything that needs
+                # more than one octet per character is not valid.
+                c_len = len(value.encode("utf8"))
             if c_len < min_length or c_len > max_length:
                 msg = (
                     f"Attribute's length must be >= {min_length} and "
