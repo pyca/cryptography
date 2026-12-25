@@ -46,6 +46,10 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* :func:`~cryptography.hazmat.primitives.serialization.pkcs7.pkcs7_decrypt_der`
+  and its PEM and S/MIME variants can now decrypt messages that also have
+  recipients of an unsupported type, such as key agreement or password
+  recipients. Previously a single such recipient raised a ``ValueError``.
 
 .. _v51-0-1:
 

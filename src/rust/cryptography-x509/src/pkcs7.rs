@@ -128,21 +128,61 @@ pub struct EnvelopedData<'a> {
     pub encrypted_content_info: EncryptedContentInfo<'a>,
 }
 
-// RFC 2315 section 10.2
+// RFC 5652 section 6.2
 //
-// RecipientInfo ::= SEQUENCE {
-//   version Version,
-//   issuerAndSerialNumber IssuerAndSerialNumber,
+// RecipientInfo ::= CHOICE {
+//   ktri KeyTransRecipientInfo,
+//   kari [1] KeyAgreeRecipientInfo,
+//   kekri [2] KEKRecipientInfo,
+//   pwri [3] PasswordRecipientInfo,
+//   ori [4] OtherRecipientInfo }
+//
+// Only ktri is supported. The contents of the other alternatives are not
+// parsed, so that they don't prevent the other recipients from being used.
+// NO-COVERAGE-START
+#[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
+pub enum RecipientInfo<'a> {
+    KeyTrans(KeyTransRecipientInfo<'a>),
+    #[implicit(1)]
+    KeyAgree(asn1::Sequence<'a>),
+    #[implicit(2)]
+    Kek(asn1::Sequence<'a>),
+    #[implicit(3)]
+    Password(asn1::Sequence<'a>),
+    #[implicit(4)]
+    Other(asn1::Sequence<'a>),
+}
+
+// RFC 5652 section 6.2.1
+//
+// KeyTransRecipientInfo ::= SEQUENCE {
+//   version CMSVersion,
+//   rid RecipientIdentifier,
 //   keyEncryptionAlgorithm KeyEncryptionAlgorithmIdentifier,
 //   encryptedKey EncryptedKey }
 // NO-COVERAGE-START
 #[derive(asn1::Asn1Write, asn1::Asn1Read)]
 // NO-COVERAGE-END
-pub struct RecipientInfo<'a> {
+pub struct KeyTransRecipientInfo<'a> {
     pub version: u8,
-    pub issuer_and_serial_number: IssuerAndSerialNumber<'a>,
+    pub rid: RecipientIdentifier<'a>,
     pub key_encryption_algorithm: common::AlgorithmIdentifier<'a>,
     pub encrypted_key: &'a [u8],
+}
+
+// RFC 5652 section 6.2.1
+//
+// RecipientIdentifier ::= CHOICE {
+//   issuerAndSerialNumber IssuerAndSerialNumber,
+//   subjectKeyIdentifier [0] SubjectKeyIdentifier }
+// NO-COVERAGE-START
+#[derive(asn1::Asn1Write, asn1::Asn1Read)]
+// NO-COVERAGE-END
+pub enum RecipientIdentifier<'a> {
+    IssuerAndSerialNumber(IssuerAndSerialNumber<'a>),
+    #[implicit(0)]
+    SubjectKeyIdentifier(&'a [u8]),
 }
 
 // RFC 2315 section 6.7
