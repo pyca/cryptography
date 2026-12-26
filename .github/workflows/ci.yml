@@ -157,7 +157,6 @@ jobs:
           - {IMAGE: "centos-stream10", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
 
           - {IMAGE: "ubuntu-rolling:aarch64", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
-          - {IMAGE: "ubuntu-rolling:armv7l", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
           - {IMAGE: "ubuntu-rolling:ppc64le", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-ppc64le-p10"}
     timeout-minutes: 15
     env:
@@ -194,6 +193,58 @@ jobs:
           # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
           OPENSSL_ENABLE_SHA1_SIGNATURES: 1
           NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
+      - uses: ./.github/actions/upload-coverage
+
+  # This isn't part of the distros job because some ARM64 runners' CPUs can't
+  # execute 32-bit code. `container:` starts before any step can set up
+  # emulation, so on those runners the job container would fail to start.
+  linux-armv7l:
+    runs-on: ubuntu-24.04-arm
+    env:
+      IMAGE: ghcr.io/pyca/cryptography-runner-ubuntu-rolling:armv7l
+      NOXSESSION: tests
+    # About 3 minutes natively and 9 under emulation.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      - name: Setup 32-bit ARM emulation
+        uses: ./.github/actions/arm32-emulation
+        timeout-minutes: 3
+        with:
+          image: ${{ env.IMAGE }}
+      # rust-cache runs on the host, so it only knows about the host's rustc.
+      - name: Get the container's rustc version
+        id: rustc
+        run: echo "version=$(docker run --rm --platform linux/arm/v7 "$IMAGE" rustc --version | tr ' ()' '-')" >> $GITHUB_OUTPUT
+      - name: Cache rust and pip
+        uses: ./.github/actions/cache
+        timeout-minutes: 2
+        with:
+          key: ubuntu-rolling:armv7l-${{ steps.rustc.outputs.version }}
+      - name: Clone test vectors
+        timeout-minutes: 2
+        uses: ./.github/actions/fetch-vectors
+      - name: Start container
+        run: |
+          mkdir -p "${HOME}/.cargo"
+          docker run --detach --init --name armv7l --platform linux/arm/v7 \
+            --volume "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" \
+            --volume "${HOME}/.cargo:${HOME}/.cargo" \
+            --workdir "${GITHUB_WORKSPACE}" \
+            --env CARGO_HOME="${HOME}/.cargo" \
+            --env CARGO_INCREMENTAL --env RUST_LOG --env NOXSESSION \
+            --env CI --env GITHUB_ACTIONS --env COLUMNS=80 \
+            "$IMAGE" sleep infinity
+      - run: docker exec armv7l /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]'
+      - run: docker exec armv7l /venv/bin/nox -v --install-only
+      - run: docker exec armv7l /venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"
+      # The container runs as root, but the cache and coverage steps don't.
+      - name: Fix file ownership
+        if: ${{ always() }}
+        run: sudo chown -R "$(id -u):$(id -g)" "${GITHUB_WORKSPACE}" "${HOME}/.cargo"
       - uses: ./.github/actions/upload-coverage
 
   alpine:
@@ -476,7 +527,7 @@ jobs:
   all-green:
     # https://github.community/t/is-it-possible-to-require-all-github-actions-tasks-to-pass-without-enumerating-them/117957/4?u=graingert
     runs-on: ubuntu-latest
-    needs: [linux, alpine, distros, macos, windows, linux-downstream]
+    needs: [linux, alpine, distros, linux-armv7l, macos, windows, linux-downstream]
     if: ${{ always() }}
     timeout-minutes: 3
     steps:
