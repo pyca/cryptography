@@ -45,7 +45,7 @@ impl CryptoOps for PyCryptoOps {
                 py,
                 key.bind(py).clone(),
                 &cert.signature_alg,
-                cert.signature.as_bytes(),
+                &cert.signature,
                 &asn1::write_single(&cert.tbs_cert)?,
             )
         })
