@@ -125,7 +125,7 @@ fn load_pem_private_key<'p>(
     private_key_from_parsed(py, parsed, unsafe_skip_rsa_key_validation)
 }
 
-fn private_key_from_pkey<'p>(
+pub(crate) fn private_key_from_pkey<'p>(
     py: pyo3::Python<'p>,
     pkey: &openssl::pkey::PKeyRef<openssl::pkey::Private>,
     unsafe_skip_rsa_key_validation: bool,

@@ -933,8 +933,22 @@ file suffix.
     :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`
     ,
     :class:`~cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey`
+    ,
+    :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey`
+    ,
+    :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey`
+    ,
+    :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey`
     or
     :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added
+        :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey`,
+        :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey`
+        and
+        :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey`.
 
 .. function:: load_key_and_certificates(data, password)
 

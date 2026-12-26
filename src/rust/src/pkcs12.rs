@@ -587,6 +587,31 @@ fn decode_p12(
     Ok(parsed)
 }
 
+fn private_key_from_pkcs12_pkey<'p>(
+    py: pyo3::Python<'p>,
+    pkey: &openssl::pkey::PKeyRef<openssl::pkey::Private>,
+) -> CryptographyResult<pyo3::Bound<'p, pyo3::PyAny>> {
+    // OpenSSL 3.5+ re-encodes ML-DSA keys in its configured output format,
+    // by default with both the seed and the expanded key, which our PKCS#8
+    // parser rejects, so convert the key directly. Keys are seed-only here
+    // too: reject a seedless key now rather than on first serialization.
+    #[cfg(any(
+        CRYPTOGRAPHY_IS_BORINGSSL,
+        CRYPTOGRAPHY_IS_AWSLC,
+        CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
+    ))]
+    if cryptography_openssl::mldsa::is_mldsa_pkey(pkey) {
+        cryptography_openssl::mldsa::mldsa_seed_raw(pkey).map_err(|_| {
+            pyo3::exceptions::PyValueError::new_err(
+                "ML-DSA private keys without a seed are not supported",
+            )
+        })?;
+        return keys::private_key_from_pkey(py, pkey, false);
+    }
+    let pkey_bytes = pkey.private_key_to_pkcs8()?;
+    keys::load_der_private_key_bytes(py, &pkey_bytes, None, false)
+}
+
 #[pyo3::pyfunction]
 #[pyo3(signature = (data, password, backend=None))]
 fn load_key_and_certificates<'p>(
@@ -604,8 +629,7 @@ fn load_key_and_certificates<'p>(
     let p12 = decode_p12(py, data, password)?;
 
     let private_key = if let Some(pkey) = p12.pkey {
-        let pkey_bytes = pkey.private_key_to_pkcs8()?;
-        keys::load_der_private_key_bytes(py, &pkey_bytes, None, false)?
+        private_key_from_pkcs12_pkey(py, &pkey)?
     } else {
         py.None().into_bound(py)
     };
@@ -650,8 +674,7 @@ fn load_pkcs12<'p>(
     let p12 = decode_p12(py, data, password)?;
 
     let private_key = if let Some(pkey) = p12.pkey {
-        let pkey_bytes = pkey.private_key_to_pkcs8()?;
-        keys::load_der_private_key_bytes(py, &pkey_bytes, None, false)?
+        private_key_from_pkcs12_pkey(py, &pkey)?
     } else {
         py.None().into_bound(py)
     };

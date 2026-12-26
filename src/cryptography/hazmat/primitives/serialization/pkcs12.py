@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import (
     ec,
     ed448,
     ed25519,
+    mldsa,
     rsa,
 )
 from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
@@ -37,6 +38,9 @@ PKCS12PrivateKeyTypes = typing.Union[
     ec.EllipticCurvePrivateKey,
     ed25519.Ed25519PrivateKey,
     ed448.Ed448PrivateKey,
+    mldsa.MLDSA44PrivateKey,
+    mldsa.MLDSA65PrivateKey,
+    mldsa.MLDSA87PrivateKey,
 ]
 
 
@@ -58,11 +62,14 @@ class PKCS12KeyAndCertificates:
                 ec.EllipticCurvePrivateKey,
                 ed25519.Ed25519PrivateKey,
                 ed448.Ed448PrivateKey,
+                mldsa.MLDSA44PrivateKey,
+                mldsa.MLDSA65PrivateKey,
+                mldsa.MLDSA87PrivateKey,
             ),
         ):
             raise TypeError(
-                "Key must be RSA, DSA, EllipticCurve, ED25519, or ED448"
-                " private key, or None."
+                "Key must be RSA, DSA, EllipticCurve, ED25519, ED448, or"
+                " ML-DSA private key, or None."
             )
         if cert is not None and not isinstance(cert, PKCS12Certificate):
             raise TypeError("cert must be a PKCS12Certificate object or None")
@@ -154,11 +161,14 @@ def serialize_key_and_certificates(
             ec.EllipticCurvePrivateKey,
             ed25519.Ed25519PrivateKey,
             ed448.Ed448PrivateKey,
+            mldsa.MLDSA44PrivateKey,
+            mldsa.MLDSA65PrivateKey,
+            mldsa.MLDSA87PrivateKey,
         ),
     ):
         raise TypeError(
-            "Key must be RSA, DSA, EllipticCurve, ED25519, or ED448"
-            " private key, or None."
+            "Key must be RSA, DSA, EllipticCurve, ED25519, ED448, or"
+            " ML-DSA private key, or None."
         )
 
     if not isinstance(
