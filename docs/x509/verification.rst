@@ -247,9 +247,10 @@ the root of trust:
 
     .. method:: max_chain_depth(max_chain_depth)
 
-        Sets the verifier's maximum chain building depth.
+        Sets the verifier's maximum chain building depth. If this method is
+        not called, the default maximum depth is 8.
 
-        This depth behaves tracks the length of the intermediate CA
+        This depth tracks the length of the intermediate CA
         chain: a maximum depth of zero means that the leaf must be directly
         issued by a member of the store, a depth of one means no more than
         one intermediate CA, and so forth. Note that self-issued intermediates
