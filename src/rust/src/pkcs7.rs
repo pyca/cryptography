@@ -136,18 +136,22 @@ fn encrypt_and_serialize<'p>(
             .call_method1(pyo3::intern!(py, "encrypt"), (&key, &padding))?
             .extract::<pyo3::pybacked::PyBackedBytes>()?;
 
-        recipient_infos.push(pkcs7::RecipientInfo {
-            version: 0,
-            issuer_and_serial_number: pkcs7::IssuerAndSerialNumber {
-                issuer: cert.get().raw.borrow_dependent().tbs_cert.issuer.clone(),
-                serial_number: cert.get().raw.borrow_dependent().tbs_cert.serial,
+        recipient_infos.push(pkcs7::RecipientInfo::KeyTrans(
+            pkcs7::KeyTransRecipientInfo {
+                version: 0,
+                rid: pkcs7::RecipientIdentifier::IssuerAndSerialNumber(
+                    pkcs7::IssuerAndSerialNumber {
+                        issuer: cert.get().raw.borrow_dependent().tbs_cert.issuer.clone(),
+                        serial_number: cert.get().raw.borrow_dependent().tbs_cert.serial,
+                    },
+                ),
+                key_encryption_algorithm: AlgorithmIdentifier {
+                    oid: asn1::DefinedByMarker::marker(),
+                    params: AlgorithmParameters::Rsa(Some(())),
+                },
+                encrypted_key: ka_bytes.add(encrypted_key),
             },
-            key_encryption_algorithm: AlgorithmIdentifier {
-                oid: asn1::DefinedByMarker::marker(),
-                params: AlgorithmParameters::Rsa(Some(())),
-            },
-            encrypted_key: ka_bytes.add(encrypted_key),
-        });
+        ));
     }
 
     // Prepare the algorithm parameters
@@ -248,14 +252,23 @@ fn decrypt_der<'p>(
             // Extract enveloped data
             let enveloped_data = data.into_inner();
 
-            // Get recipients, and the one matching with the given certificate (if any)
+            // Get recipients, and the one matching with the given certificate (if any).
+            // Recipients of an unsupported type are skipped, as they may precede ours.
             let mut recipient_infos = enveloped_data.recipient_infos.unwrap_read().clone();
             let recipient_certificate = certificate.get().raw.borrow_dependent();
             let recipient_serial_number = recipient_certificate.tbs_cert.serial;
             let recipient_issuer = recipient_certificate.tbs_cert.issuer.clone();
-            let found_recipient_info = recipient_infos.find(|info| {
-                info.issuer_and_serial_number.serial_number == recipient_serial_number
-                    && info.issuer_and_serial_number.issuer == recipient_issuer
+            let found_recipient_info = recipient_infos.find_map(|info| match info {
+                pkcs7::RecipientInfo::KeyTrans(ktri) => match &ktri.rid {
+                    pkcs7::RecipientIdentifier::IssuerAndSerialNumber(id)
+                        if id.serial_number == recipient_serial_number
+                            && id.issuer == recipient_issuer =>
+                    {
+                        Some(ktri)
+                    }
+                    _ => None,
+                },
+                _ => None,
             });
 
             // Raise error when no recipient is found

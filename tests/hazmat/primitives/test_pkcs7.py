@@ -1385,6 +1385,34 @@ class TestPKCS7Decrypt:
                 enveloped, another_cert, another_private_key, []
             )
 
+    def test_decrypt_mixed_recipients(self, data, certificate, private_key):
+        # Recipients of a type we don't support must not prevent an RSA
+        # recipient from decrypting the message.
+        enveloped = load_vectors_from_file(
+            os.path.join("pkcs7", "enveloped-mixed-recipients.der"),
+            loader=lambda derfile: derfile.read(),
+            mode="rb",
+        )
+
+        decrypted = pkcs7.pkcs7_decrypt_der(
+            enveloped, certificate, private_key, []
+        )
+        assert decrypted == data
+
+    def test_decrypt_mixed_recipients_no_match(self, rsa_key_2048):
+        enveloped = load_vectors_from_file(
+            os.path.join("pkcs7", "enveloped-mixed-recipients.der"),
+            loader=lambda derfile: derfile.read(),
+            mode="rb",
+        )
+        private_key = RSA_KEY_2048_ALT.private_key(
+            unsafe_skip_rsa_key_validation=True
+        )
+        _, certificate = _generate_ca_and_leaf(rsa_key_2048, private_key)
+
+        with pytest.raises(ValueError, match="No recipient found"):
+            pkcs7.pkcs7_decrypt_der(enveloped, certificate, private_key, [])
+
     def test_smime_decrypt_unsupported_key_encryption_algorithm(
         self, data, certificate, private_key
     ):

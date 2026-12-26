@@ -1155,6 +1155,13 @@ Custom PKCS7 Test Vectors
 * ``pkcs7/enveloped-no-content.der``- A DER encoded PKCS7 file with
   enveloped data, without encrypted content, with key encrypted under the
   public key of ``x509/custom/ca/rsa_ca.pem``.
+* ``pkcs7/enveloped-mixed-recipients.der`` - A DER encoded PKCS7 file with
+  enveloped data for six recipients: RSA identified by issuer and serial number
+  (``x509/custom/ca/rsa_ca.pem``), RSA identified by subject key identifier
+  (``x509/custom/ca/rsa_2047_key.pem``), ECDH (``x509/custom/ca/ca.pem``), a
+  symmetric key-encryption key (``000102030405060708090a0b0c0d0e0f``), a
+  password (``password``) and ML-KEM-768 (``asymmetric/MLKEM/mlkem768.pem``).
+  OpenSSL 4.0.4 can decrypt the message as each of the recipients.
 * ``pkcs7/ascii-san.pem`` - An invalid certificate adapted for S/MIME signature
   & verification. It has an ASCII subject alternative name stored as
   `otherName`.
