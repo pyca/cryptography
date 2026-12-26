@@ -46,6 +46,13 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* ``get_provisioning_uri`` on
+  :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
+  :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now percent
+  encodes ``/`` in the account name and the issuer. Previously a ``/`` in
+  either value was emitted verbatim and split the label into several URI path
+  segments, so the issuer and account name a consumer reads back from the
+  ``otpauth`` URI were not the ones that were passed in.
 
 .. _v51-0-1:
 
