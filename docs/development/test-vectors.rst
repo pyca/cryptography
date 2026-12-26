@@ -399,6 +399,12 @@ Custom asymmetric vectors
 * ``asymmetric/PKCS8/enc-rsa-pkcs8-pbkdf2-2pow31iter.pem`` a PKCS8 encoded
   structure with a PBKDF2 iteration count (2147483648) that does not fit in a
   C ``int``.
+* ``asymmetric/PKCS8/enc-ed25519-scrypt-invalid-n.pem`` -
+  ``asymmetric/PKCS8/ed25519-scrypt.pem`` with the scrypt cost parameter
+  changed to 16385, which is not a power of 2.
+* ``asymmetric/PKCS8/enc-rsa-pbewithmd5anddescbc-0iter.pem`` -
+  ``asymmetric/PKCS8/rsa-pbewithmd5anddescbc.pem`` with the iteration count
+  changed to 0.
 * ``asymmetric/PKCS8/ed25519-invalid-key-length.pem``,
   ``asymmetric/PKCS8/ed448-invalid-key-length.pem``,
   ``asymmetric/PKCS8/x25519-invalid-key-length.pem``, and

@@ -109,10 +109,31 @@ class TestTOTP:
             "Y3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&period=30"
         )
 
+        assert totp.get_provisioning_uri("Alice Smith", "Example Inc") == (
+            "otpauth://totp/Example%20Inc:Alice%20Smith?digits=6&secret=GEZ"
+            "DGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1"
+            "&issuer=Example%20Inc&period=30"
+        )
+
         assert totp.get_provisioning_uri("Alice Smith", "World") == (
             "otpauth://totp/World:Alice%20Smith?digits=6&secret=GEZ"
             "DGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&issuer=World"
             "&period=30"
+        )
+
+    def test_get_provisioning_uri_encodes_slash(self):
+        secret = b"12345678901234567890"
+        totp = TOTP(secret, 6, hashes.SHA1(), 30)
+
+        assert totp.get_provisioning_uri("Alice/Smith", "Wor/ld") == (
+            "otpauth://totp/Wor%2Fld:Alice%2FSmith?digits=6&secret=GEZ"
+            "DGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&issuer=Wor%2Fld"
+            "&period=30"
+        )
+
+        assert totp.get_provisioning_uri("Alice/Smith", None) == (
+            "otpauth://totp/Alice%2FSmith?digits=6&secret=GEZDGNBVG"
+            "Y3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&period=30"
         )
 
     def test_buffer_protocol(self):

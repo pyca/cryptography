@@ -37,11 +37,18 @@ Changelog
   in :rfc:`5280`, instead of 64 UTF-8 bytes. Previously shorter names in
   scripts such as Cyrillic or Chinese raised ``ValueError``, and parsing a
   certificate with such a name caused a warning.
+* ``get_provisioning_uri`` on
+  :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
+  :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now encodes
+  spaces in the ``issuer`` parameter as ``%20`` instead of ``+``.
 * Loading a PKCS#8 private key encrypted with PBKDF2 and an iteration count
   above 2147483647 now raises ``ValueError``, and so does constructing
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
   ``iterations`` value. Previously the key load, and ``derive()`` or
   ``verify()`` on such a ``PBKDF2HMAC``, panicked.
+* Loading a PKCS#8 private key encrypted with invalid scrypt parameters, or
+  with ``pbeWithMD5AndDES-CBC`` and an iteration count of zero, now raises
+  ``ValueError`` instead of ``InternalError``.
 * :class:`~cryptography.hazmat.primitives.ciphers.aead.AESCCM` now raises
   ``ValueError`` for data of exactly ``2 ** (8 * (15 - len(nonce)))``
   bytes, which is one byte more than the message length field defined in
@@ -51,6 +58,13 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* ``get_provisioning_uri`` on
+  :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
+  :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now percent
+  encodes ``/`` in the account name and the issuer. Previously a ``/`` in
+  either value was emitted verbatim and split the label into several URI path
+  segments, so the issuer and account name a consumer reads back from the
+  ``otpauth`` URI were not the ones that were passed in.
 
 .. _v51-0-1:
 

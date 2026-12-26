@@ -99,6 +99,21 @@ class TestHOTP:
             "&counter=1"
         )
 
+    def test_get_provisioning_uri_encodes_slash(self):
+        secret = b"12345678901234567890"
+        hotp = HOTP(secret, 6, SHA1())
+
+        assert hotp.get_provisioning_uri("Alice/Smith", 1, "Fo/o") == (
+            "otpauth://hotp/Fo%2Fo:Alice%2FSmith?digits=6&secret=GEZD"
+            "GNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&issuer=Fo%2Fo"
+            "&counter=1"
+        )
+
+        assert hotp.get_provisioning_uri("Alice/Smith", 1, None) == (
+            "otpauth://hotp/Alice%2FSmith?digits=6&secret=GEZDGNBV"
+            "GY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&counter=1"
+        )
+
     def test_buffer_protocol(self):
         key = bytearray(b"a long key with lots of entropy goes here")
         hotp = HOTP(key, 6, SHA1())
