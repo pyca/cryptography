@@ -46,6 +46,8 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* Added the ``INNLE`` and ``OGRNIP`` identifiers to
+  :class:`~cryptography.x509.oid.NameOID`.
 
 .. _v51-0-1:
 

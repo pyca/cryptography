@@ -3906,6 +3906,45 @@ class TestCertificateBuilder:
         attr = cert.subject.get_attributes_for_oid(NameOID.SERIAL_NUMBER)[0]
         assert attr._type == _ASN1Type.NumericString
 
+    @pytest.mark.parametrize(
+        ("oid", "dotted_string", "oid_name", "value"),
+        [
+            (NameOID.INNLE, "1.2.643.100.4", "INNLE", "0123456789"),
+            (NameOID.OGRNIP, "1.2.643.100.5", "OGRNIP", "012345678901234"),
+        ],
+    )
+    def test_build_cert_with_russian_name_oid(
+        self,
+        rsa_key_2048: rsa.RSAPrivateKey,
+        oid,
+        dotted_string,
+        oid_name,
+        value,
+    ):
+        assert oid == x509.ObjectIdentifier(dotted_string)
+        assert oid.dotted_string == dotted_string
+        assert oid._name == oid_name
+
+        name = x509.Name(
+            [x509.NameAttribute(oid, value, _ASN1Type.NumericString)]
+        )
+        cert = (
+            x509.CertificateBuilder()
+            .subject_name(name)
+            .issuer_name(name)
+            .serial_number(777)
+            .public_key(rsa_key_2048.public_key())
+            .not_valid_before(datetime.datetime(2002, 1, 1, 12, 1))
+            .not_valid_after(datetime.datetime(2032, 1, 1, 12, 1))
+            .sign(rsa_key_2048, hashes.SHA256())
+        )
+        parsed = x509.load_der_x509_certificate(
+            cert.public_bytes(serialization.Encoding.DER)
+        )
+        attr = parsed.subject.get_attributes_for_oid(oid)[0]
+        assert attr.value == value
+        assert attr._type == _ASN1Type.NumericString
+
     def test_build_cert_with_ed25519(self):
         issuer_private_key = ed25519.Ed25519PrivateKey.generate()
         subject_private_key = ed25519.Ed25519PrivateKey.generate()
