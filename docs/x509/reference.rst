@@ -4081,6 +4081,15 @@ instances. The following common OIDs are available as constants.
         The Other Name value is encoded as IA5 text.
         For more information see :rfc:`9171` and :rfc:`9174`.
 
+    .. attribute:: USER_PRINCIPAL_NAME
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.3.6.1.4.1.311.20.2.3"``.
+        This identifies a Microsoft user principal name (UPN).
+        The Other Name value is encoded as an ASN.1 ``UTF8String``.
+        For more information see `MS-WCCE section 2.2.2.7.5`_.
+
 
 .. class:: AuthorityInformationAccessOID
     :canonical: cryptography.hazmat._oid.AuthorityInformationAccessOID
@@ -4501,3 +4510,4 @@ Exceptions
 
 .. _`CABForum Guidelines`: https://cabforum.org/baseline-requirements-documents/
 .. _`Common PKI v2`: https://www.elektronische-vertrauensdienste.de/EVD/SharedDocuments/Downloads/QES/Common_PKI_v2.0_02.pdf
+.. _`MS-WCCE section 2.2.2.7.5`: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wcce/ea9ef420-4cbf-44bc-b093-c4175139f90f

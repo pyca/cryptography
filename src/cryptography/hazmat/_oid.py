@@ -221,6 +221,7 @@ class OtherNameFormOID:
     SMTP_UTF8_MAILBOX = ObjectIdentifier("1.3.6.1.5.5.7.8.9")
     ACP_NODE_NAME = ObjectIdentifier("1.3.6.1.5.5.7.8.10")
     BUNDLE_EID = ObjectIdentifier("1.3.6.1.5.5.7.8.11")
+    USER_PRINCIPAL_NAME = ObjectIdentifier("1.3.6.1.4.1.311.20.2.3")
 
 
 class AuthorityInformationAccessOID:
