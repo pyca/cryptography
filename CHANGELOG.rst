@@ -46,6 +46,15 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* Added support for SLH-DSA-SHA2-128s signing, from FIPS 205, with
+  :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPrivateKey`
+  and
+  :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPublicKey`.
+  Keys can be serialized to and loaded from PKCS#8 and SubjectPublicKeyInfo
+  as specified in :rfc:`9909`. This is supported with OpenSSL 3.5 and later,
+  and with BoringSSL;
+  :func:`~cryptography.hazmat.primitives.asymmetric.slhdsa.is_supported`
+  reports whether the backend ``cryptography`` is using supports it.
 
 .. _v51-0-1:
 

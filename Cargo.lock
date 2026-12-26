@@ -186,9 +186,8 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "openssl"
-version = "0.10.83"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5afbb421262f92493420c49d81f59a59357241666f42859ed77403785685df51"
+version = "0.10.82"
+source = "git+https://github.com/reaperhulk/rust-openssl?rev=92a154be3da96be0206efd0b89d00f5a885e4b71#92a154be3da96be0206efd0b89d00f5a885e4b71"
 dependencies = [
  "bitflags",
  "cfg-if",
@@ -200,9 +199,8 @@ dependencies = [
 
 [[package]]
 name = "openssl-macros"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69b95b14a57dba1226deefbd9a1199f14bd1e8fbe47f87166ce2af627c8f7842"
+version = "0.1.1"
+source = "git+https://github.com/reaperhulk/rust-openssl?rev=92a154be3da96be0206efd0b89d00f5a885e4b71#92a154be3da96be0206efd0b89d00f5a885e4b71"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -211,9 +209,8 @@ dependencies = [
 
 [[package]]
 name = "openssl-sys"
-version = "0.9.119"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22848cd05d6e4ca75458b03a9723dfec6c9d8827032e53a0d1dc32f2a6e06608"
+version = "0.9.118"
+source = "git+https://github.com/reaperhulk/rust-openssl?rev=92a154be3da96be0206efd0b89d00f5a885e4b71#92a154be3da96be0206efd0b89d00f5a885e4b71"
 dependencies = [
  "cc",
  "libc",

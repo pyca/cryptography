@@ -4420,6 +4420,14 @@ instances. The following common OIDs are available as constants.
         a :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey`
         public key.
 
+    .. attribute:: SLH_DSA_SHA2_128S
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"2.16.840.1.101.3.4.3.20"``. This is
+        a :class:`~cryptography.hazmat.primitives.asymmetric.slhdsa.SLHDSASHA2128sPublicKey`
+        public key.
+
 
 Helper Functions
 ~~~~~~~~~~~~~~~~
