@@ -37,6 +37,9 @@ Changelog
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
   ``iterations`` value. Previously the key load, and ``derive()`` or
   ``verify()`` on such a ``PBKDF2HMAC``, panicked.
+* Loading a PKCS#8 private key encrypted with invalid scrypt parameters, or
+  with ``pbeWithMD5AndDES-CBC`` and an iteration count of zero, now raises
+  ``ValueError`` instead of ``InternalError``.
 * :class:`~cryptography.hazmat.primitives.ciphers.aead.AESCCM` now raises
   ``ValueError`` for data of exactly ``2 ** (8 * (15 - len(nonce)))``
   bytes, which is one byte more than the message length field defined in
