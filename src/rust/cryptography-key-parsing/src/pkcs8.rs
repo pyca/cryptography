@@ -336,7 +336,8 @@ fn pkcs5_pbe_decrypt(
         params.salt,
         params.iterations,
         key_iv_len,
-    )?;
+    )
+    .map_err(|_| KeyParsingError::InvalidKey)?;
 
     let key = &key_iv[..cipher.key_len()];
     let iv = &key_iv[cipher.key_len()..];
@@ -470,7 +471,8 @@ pub fn parse_encrypted_private_key(
                         scrypt_params.parallelization_parameter,
                         (usize::MAX / 2).try_into().unwrap(),
                         &mut key,
-                    )?;
+                    )
+                    .map_err(|_| KeyParsingError::InvalidKey)?;
                     key
                 }
                 _ => {
