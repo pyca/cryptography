@@ -6856,6 +6856,29 @@ class TestObjectIdentifier:
         oid = x509.ObjectIdentifier("2.999.1")
         assert oid._name == "Unknown OID"
 
+    @pytest.mark.parametrize(
+        ("oid", "dotted_string", "name"),
+        [
+            (
+                PublicKeyAlgorithmOID.GOSTR3410_2012_256,
+                "1.2.643.7.1.1.1.1",
+                "GOST R 34.10-2012 (256 bit)",
+            ),
+            (
+                PublicKeyAlgorithmOID.GOSTR3410_2012_512,
+                "1.2.643.7.1.1.1.2",
+                "GOST R 34.10-2012 (512 bit)",
+            ),
+        ],
+    )
+    def test_gost_public_key_algorithm_oid(self, oid, dotted_string, name):
+        assert oid == x509.ObjectIdentifier(dotted_string)
+        assert oid.dotted_string == dotted_string
+        assert oid._name == name
+        assert repr(oid) == (
+            f"<ObjectIdentifier(oid={dotted_string}, name={name})>"
+        )
+
     def test_too_short(self):
         with pytest.raises(ValueError):
             x509.ObjectIdentifier("1")

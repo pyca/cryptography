@@ -46,6 +46,9 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* Added GOST R 34.10-2012 public key algorithm identifiers to
+  :class:`~cryptography.x509.oid.PublicKeyAlgorithmOID` for X.509 metadata
+  inspection. This does not add support for the algorithms themselves.
 
 .. _v51-0-1:
 
