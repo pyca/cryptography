@@ -415,8 +415,8 @@ jobs:
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 24, 2026.
-            REF: 2c5f2d326c8be8ec1923be3143c378dc91057c67
+            # Latest commit on the scapy master branch, as of Dec 26, 2026.
+            REF: 49479638b2c6c8c52256f27c8cb745ce145b04ee
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
