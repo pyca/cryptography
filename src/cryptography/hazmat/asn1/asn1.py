@@ -166,7 +166,9 @@ def _extract_annotation(
 
 
 def _normalize_field_type(
-    field_type: typing.Any, field_name: str
+    field_type: typing.Any,
+    field_name: str,
+    annotation: declarative_asn1.Annotation | None = None,
 ) -> declarative_asn1.AnnotatedType:
     field_type = _resolve_type_aliases(field_type)
 
@@ -175,7 +177,7 @@ def _normalize_field_type(
     if typing.get_origin(field_type) is typing.Annotated:
         annotation = _extract_annotation(field_type.__metadata__, field_name)
         field_type, *_ = typing.get_args(field_type)
-    else:
+    elif annotation is None:
         annotation = declarative_asn1.Annotation()
 
     if annotation.size is not None and (
@@ -361,27 +363,22 @@ def _type_to_variant(
             )
         tag_name = typing.get_args(tag_literal)[0]
 
-        if hasattr(value_type, "__asn1_root__"):
-            rust_type = value_type.__asn1_root__
-        else:
-            rust_type = declarative_asn1.non_root_python_to_rust(value_type)
-
-        if is_annotated:
-            ann_type = declarative_asn1.AnnotatedType(
-                rust_type,
-                _extract_annotation(t.__metadata__, field_name),
-            )
-        else:
-            ann_type = declarative_asn1.AnnotatedType(
-                rust_type,
-                declarative_asn1.Annotation(),
-            )
+        annotation = (
+            _extract_annotation(t.__metadata__, field_name)
+            if is_annotated
+            else None
+        )
+        ann_type = _normalize_field_type(value_type, field_name, annotation)
 
         return declarative_asn1.Variant(Variant, ann_type, tag_name)
     else:
         # Plain type (not a tagged Variant)
+        origin = typing.get_origin(inner_type)
+        python_class = (
+            origin if origin in (builtins.list, SetOf) else inner_type
+        )
         return declarative_asn1.Variant(
-            inner_type,
+            python_class,
             _normalize_field_type(t, field_name),
             None,
         )
