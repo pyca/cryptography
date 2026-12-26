@@ -39,7 +39,8 @@ def _generate_uri(
         if issuer
         else quote(account_name)
     )
-    return f"otpauth://{type_name}/{label}?{urlencode(parameters)}"
+    query = urlencode(parameters, quote_via=quote)
+    return f"otpauth://{type_name}/{label}?{query}"
 
 
 class HOTP:
