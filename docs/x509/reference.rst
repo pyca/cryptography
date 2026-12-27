@@ -3728,6 +3728,22 @@ instances. The following common OIDs are available as constants.
 
         Corresponds to the dotted string ``"2.5.4.17"``.
 
+    .. attribute:: INNLE
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.4"``.
+        Identifies the Russian taxpayer number of a legal entity
+        (:rfc:`9215`, section 5.1).
+
+    .. attribute:: OGRNIP
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.5"``.
+        Identifies the Russian state registration number of a sole proprietor
+        (:rfc:`9215`, section 5.1).
+
     .. attribute:: UNSIGNED
 
         .. versionadded:: 50.0.0
