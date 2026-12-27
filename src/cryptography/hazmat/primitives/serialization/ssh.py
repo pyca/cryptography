@@ -1764,9 +1764,10 @@ class SSHCertificateBuilder:
         if self._valid_after > self._valid_before:
             raise ValueError("valid_after must be earlier than valid_before")
 
-        # lexically sort our byte strings
-        self._critical_options.sort(key=lambda x: x[0])
-        self._extensions.sort(key=lambda x: x[0])
+        # lexically sort our byte strings. These lists are shared with other
+        # builders, so don't sort them in place.
+        critical_options = sorted(self._critical_options, key=lambda x: x[0])
+        extensions = sorted(self._extensions, key=lambda x: x[0])
 
         key_type = _get_ssh_key_type(self._public_key)
         if key_type == _SSH_MLDSA44_ED25519:
@@ -1791,7 +1792,7 @@ class SSHCertificateBuilder:
         f.put_u64(self._valid_after)
         f.put_u64(self._valid_before)
         fcrit = _FragList()
-        for name, value in self._critical_options:
+        for name, value in critical_options:
             fcrit.put_sshstr(name)
             if len(value) > 0:
                 foptval = _FragList()
@@ -1801,7 +1802,7 @@ class SSHCertificateBuilder:
                 fcrit.put_sshstr(value)
         f.put_sshstr(fcrit.tobytes())
         fext = _FragList()
-        for name, value in self._extensions:
+        for name, value in extensions:
             fext.put_sshstr(name)
             if len(value) > 0:
                 fextval = _FragList()
