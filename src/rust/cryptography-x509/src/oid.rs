@@ -50,6 +50,8 @@ pub const INHIBIT_ANY_POLICY_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 29, 
 pub const ACCEPTABLE_RESPONSES_OID: asn1::ObjectIdentifier =
     asn1::oid!(1, 3, 6, 1, 5, 5, 7, 48, 1, 4);
 pub const ADMISSIONS_OID: asn1::ObjectIdentifier = asn1::oid!(1, 3, 36, 8, 3, 3);
+pub const SUBJECT_SIGN_TOOL_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 111);
+pub const ISSUER_SIGN_TOOL_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 112);
 pub const PRIVATE_KEY_USAGE_PERIOD_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 29, 16);
 pub const POLICY_MAPPINGS_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 29, 33);
 
@@ -368,6 +370,8 @@ pub static OID_NAMES: LazyLock<HashMap<asn1::ObjectIdentifier, &str>> = LazyLock
         (PRECERT_POISON_OID, "ctPoison"),
         (MS_CERTIFICATE_TEMPLATE, "msCertificateTemplate"),
         (ADMISSIONS_OID, "Admissions"),
+        (SUBJECT_SIGN_TOOL_OID, "subjectSignTool"),
+        (ISSUER_SIGN_TOOL_OID, "issuerSignTool"),
         (CRL_REASON_OID, "cRLReason"),
         (INVALIDITY_DATE_OID, "invalidityDate"),
         (CERTIFICATE_ISSUER_OID, "certificateIssuer"),

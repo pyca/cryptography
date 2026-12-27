@@ -42,6 +42,8 @@ class ExtensionOID:
     SIGNED_CERTIFICATE_TIMESTAMPS = ObjectIdentifier("1.3.6.1.4.1.11129.2.4.5")
     MS_CERTIFICATE_TEMPLATE = ObjectIdentifier("1.3.6.1.4.1.311.21.7")
     ADMISSIONS = ObjectIdentifier("1.3.36.8.3.3")
+    SUBJECT_SIGN_TOOL = ObjectIdentifier("1.2.643.100.111")
+    ISSUER_SIGN_TOOL = ObjectIdentifier("1.2.643.100.112")
 
 
 class OCSPExtensionOID:

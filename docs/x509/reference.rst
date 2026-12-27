@@ -4315,6 +4315,24 @@ instances. The following common OIDs are available as constants.
 
         Corresponds to the dotted string ``"1.3.36.8.3.3"``.
 
+    .. attribute:: SUBJECT_SIGN_TOOL
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.111"``.
+        Identifies the token or software used by the certificate subject
+        (:rfc:`9215`, section 5.3). The extension is represented as an
+        :class:`~cryptography.x509.UnrecognizedExtension`.
+
+    .. attribute:: ISSUER_SIGN_TOOL
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.112"``.
+        Identifies the tools used for key generation and certificate signing
+        (:rfc:`9215`, section 5.4). The extension is represented as an
+        :class:`~cryptography.x509.UnrecognizedExtension`.
+
 
 .. class:: CRLEntryExtensionOID
     :canonical: cryptography.hazmat._oid.CRLEntryExtensionOID
