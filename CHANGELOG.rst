@@ -36,6 +36,9 @@ Changelog
   :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
   :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now encodes
   spaces in the ``issuer`` parameter as ``%20`` instead of ``+``.
+* :class:`~cryptography.hazmat.primitives.serialization.BestAvailableEncryption`
+  now uses 600000 instead of 2048 PBKDF2 iterations for PKCS#8 private keys.
+  Existing keys are not affected.
 * Loading a PKCS#8 private key encrypted with PBKDF2 and an iteration count
   above 2147483647 now raises ``ValueError``, and so does constructing
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an

@@ -660,7 +660,7 @@ pub fn serialize_private_key(key: &ParsedPrivateKey) -> crate::KeySerializationR
     Ok(asn1::write_single(&pki)?)
 }
 
-const KDF_ITERATION_COUNT: u64 = 2048;
+const KDF_ITERATION_COUNT: u64 = 600_000;
 
 pub fn serialize_encrypted_private_key(
     key: &ParsedPrivateKey,

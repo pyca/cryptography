@@ -1655,6 +1655,16 @@ class TestKeySerializationEncryptionTypes:
         with pytest.raises(ValueError):
             BestAvailableEncryption(b"")
 
+    def test_pkcs8_iteration_count(self, rsa_key_2048):
+        data = rsa_key_2048.private_bytes(
+            Encoding.DER,
+            PrivateFormat.PKCS8,
+            BestAvailableEncryption(b"password"),
+        )
+        # The salt and the iteration count from the PBKDF2 parameters.
+        idx = data.index(b"\x04\x10")
+        assert data[idx + 18 : idx + 23] == b"\x02\x03\x09\x27\xc0"
+
 
 class TestEd25519Serialization:
     def test_load_der_private_key(self):
