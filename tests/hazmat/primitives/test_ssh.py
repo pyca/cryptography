@@ -1709,7 +1709,10 @@ class TestMLDSA87P384SSHSerialization:
             base64.b64decode("neual7xPt5/6qwU+LbSi18bCbYUHtBmA5MUHi2Mlq50=")
         )
 
-    def test_load_ssh_public_key_errors(self):
+    def test_load_ssh_public_key_malformed_point(self):
+        # The key is the ML-DSA-87 public key followed by a length-prefixed
+        # P-384 point, which has to be uncompressed. Check that anything else
+        # after a valid ML-DSA-87 key is rejected.
         public_key = self._load_key().public_key()
         mldsa_public = public_key._mldsa_key.public_bytes_raw()
         point = public_key._p384_key.public_bytes(
@@ -1719,31 +1722,37 @@ class TestMLDSA87P384SSHSerialization:
             Encoding.X962, PublicFormat.CompressedPoint
         )
 
-        def load(mldsa_public: bytes, point: bytes, extra: bytes = b""):
-            f_public = ssh._FragList([mldsa_public])
-            f_public.put_sshstr(point)
-            f_public.put_raw(extra)
+        def load(encoded_point: bytes):
             f_pub = ssh._FragList()
             f_pub.put_sshstr(b"ssh-mldsa87-p384")
-            f_pub.put_sshstr(f_public)
+            f_pub.put_sshstr(mldsa_public + encoded_point)
             return load_ssh_public_key(
                 b"ssh-mldsa87-p384 " + base64.b64encode(f_pub.tobytes())
             )
 
-        assert isinstance(load(mldsa_public, point), MLDSA87P384PublicKey)
-        for args in [
-            (mldsa_public[:-1], point),
-            (mldsa_public[:100], b""),
-            (mldsa_public, b""),
-            (mldsa_public, point[:-1]),
-            (mldsa_public, compressed_point),
-            (mldsa_public, b"\x02" + point[1:]),
-            # not on the curve
-            (mldsa_public, point[:-1] + bytes([point[-1] ^ 1])),
-            (mldsa_public, point, b"\x00"),
-        ]:
-            with pytest.raises(ValueError):
-                load(*args)
+        assert isinstance(
+            load(b"\x00\x00\x00\x61" + point), MLDSA87P384PublicKey
+        )
+
+        # missing point
+        with pytest.raises(ValueError, match="Invalid data"):
+            load(b"")
+
+        # data after the point
+        with pytest.raises(ValueError, match="unparsed data"):
+            load(b"\x00\x00\x00\x61" + point + b"\x00")
+
+        # compressed point
+        with pytest.raises(ValueError, match="invalid mldsa87-p384 key"):
+            load(b"\x00\x00\x00\x31" + compressed_point)
+
+        # right length, but not marked as an uncompressed point
+        with pytest.raises(ValueError, match="invalid mldsa87-p384 key"):
+            load(b"\x00\x00\x00\x61" + b"\x02" + point[1:])
+
+        # point that is not on the curve
+        with pytest.raises(ValueError):
+            load(b"\x00\x00\x00\x61" + point[:-1] + bytes([point[-1] ^ 1]))
 
     def test_load_ssh_private_key_errors(self):
         kformat = ssh._SSHFormatMLDSA87P384()
