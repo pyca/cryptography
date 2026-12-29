@@ -138,11 +138,9 @@ jobs:
 
       - uses: ./.github/actions/upload-coverage
 
-  # The steps run on the host and use `docker run`, rather than the job using
-  # `container:`, so that actions don't depend on being able to run node inside
-  # of the image.
   distros:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
+    container: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
     strategy:
       fail-fast: false
       matrix:
@@ -157,52 +155,60 @@ jobs:
           - {IMAGE: "fedora", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
           - {IMAGE: "centos-stream9", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
           - {IMAGE: "centos-stream10", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
-          - {IMAGE: "alpine", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
 
-          - {IMAGE: "alpine:aarch64", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
           - {IMAGE: "ubuntu-rolling:aarch64", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
           - {IMAGE: "ubuntu-rolling:armv7l", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
           - {IMAGE: "ubuntu-rolling:ppc64le", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-ppc64le-p10"}
     timeout-minutes: 15
+    env:
+      RUSTUP_HOME: /root/.rustup
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Start container
-        run: |
-          mkdir -p "${HOME}/.cargo"
-          docker run --detach --init --name distro \
-            --volume "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" \
-            --volume "${HOME}/.cargo:${HOME}/.cargo" \
-            --workdir "${GITHUB_WORKSPACE}" \
-            --env CARGO_HOME="${HOME}/.cargo" \
-            --env CARGO_INCREMENTAL --env RUST_LOG \
-            --env CI --env GITHUB_ACTIONS \
-            --env COLUMNS --env NOXSESSION --env OPENSSL_ENABLE_SHA1_SIGNATURES \
-            "ghcr.io/pyca/cryptography-runner-${IMAGE}" sleep infinity
-        env:
-          IMAGE: ${{ matrix.IMAGE.IMAGE }}
-          COLUMNS: 80
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
+      - uses: ./.github/actions/container-tests
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}-docker-run
-          cmd-format: docker exec distro {0}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      - run: docker exec distro /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: docker exec distro /venv/bin/nox -v --install-only
-      - run: docker exec distro /venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"
-      # The container runs as root, but the coverage and cache steps don't.
-      - name: Fix file ownership
-        run: docker exec distro chown -R "$(id -u):$(id -g)" "${GITHUB_WORKSPACE}" "${HOME}/.cargo"
-      - uses: ./.github/actions/upload-coverage
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+
+  alpine:
+    runs-on: ${{ matrix.IMAGE.RUNNER }}
+    container:
+      image: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
+      volumes:
+        - /staticnodehost:/staticnodecontainer:rw,rshared
+        - /staticnodehost/24:/__e/node24:ro,rshared
+    strategy:
+      fail-fast: false
+      matrix:
+        IMAGE:
+          - {IMAGE: "alpine", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
+          - {IMAGE: "alpine:aarch64", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
+    timeout-minutes: 15
+    env:
+      RUSTUP_HOME: /root/.rustup
+    steps:
+      - name: Ridiculous-er workaround for static node
+        run: |
+          cp -R /staticnode/* /staticnodecontainer/
+      - name: Ridiculous alpine workaround for actions support on arm64
+        run: |
+          # This modifies /etc/os-release so the JS actions
+          # from GH can't detect that it's on alpine:aarch64. It will
+          # then use a glibc nodejs, which works fine when gcompat
+          # is installed in the container (which it is)
+          sed -i "s:ID=alpine:ID=NotpineForGHA:" /etc/os-release
+        if: matrix.IMAGE.IMAGE == 'alpine:aarch64'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/container-tests
+        with:
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
 
   macos:
     runs-on: macos-26
@@ -422,7 +428,7 @@ jobs:
   all-green:
     # https://github.community/t/is-it-possible-to-require-all-github-actions-tasks-to-pass-without-enumerating-them/117957/4?u=graingert
     runs-on: ubuntu-latest
-    needs: [linux, distros, macos, windows, linux-downstream]
+    needs: [linux, alpine, distros, macos, windows, linux-downstream]
     if: ${{ always() }}
     timeout-minutes: 3
     steps:
