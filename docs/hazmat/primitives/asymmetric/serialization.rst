@@ -216,10 +216,10 @@ all begin with ``-----BEGIN {format}-----`` and end with ``-----END
 .. function:: load_pem_parameters(data)
     .. versionadded:: 2.0
 
-    .. deprecated:: 51.0.0
+    .. deprecated:: 52.0.0
         This function has been moved to
         :func:`cryptography.hazmat.decrepit.asymmetric.dh.load_pem_parameters`
-        and will be removed from this module in 53.0.0.
+        and will be removed from this module in 54.0.0.
 
     Deserialize parameters from PEM encoded data to one of the supported
     asymmetric parameters types.
@@ -341,10 +341,10 @@ the rest.
 
     .. versionadded:: 2.0
 
-    .. deprecated:: 51.0.0
+    .. deprecated:: 52.0.0
         This function has been moved to
         :func:`cryptography.hazmat.decrepit.asymmetric.dh.load_der_parameters`
-        and will be removed from this module in 53.0.0.
+        and will be removed from this module in 54.0.0.
 
     Deserialize parameters from DER encoded data to one of the supported
     asymmetric parameters types.

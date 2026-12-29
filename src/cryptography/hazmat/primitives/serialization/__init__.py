@@ -81,8 +81,8 @@ utils.deprecated(
     "load_pem_parameters has been moved to "
     "cryptography.hazmat.decrepit.asymmetric.dh.load_pem_parameters and "
     "will be removed from "
-    "cryptography.hazmat.primitives.serialization in 53.0.0.",
-    utils.DeprecatedIn51,
+    "cryptography.hazmat.primitives.serialization in 54.0.0.",
+    utils.DeprecatedIn52,
     name="load_pem_parameters",
 )
 
@@ -92,7 +92,7 @@ utils.deprecated(
     "load_der_parameters has been moved to "
     "cryptography.hazmat.decrepit.asymmetric.dh.load_der_parameters and "
     "will be removed from "
-    "cryptography.hazmat.primitives.serialization in 53.0.0.",
-    utils.DeprecatedIn51,
+    "cryptography.hazmat.primitives.serialization in 54.0.0.",
+    utils.DeprecatedIn52,
     name="load_der_parameters",
 )

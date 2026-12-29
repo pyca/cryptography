@@ -1095,7 +1095,7 @@ class TestFFDHDeprecation:
     )
     def test_primitives_module_deprecated(self, name):
         with pytest.warns(
-            utils.DeprecatedIn51,
+            utils.DeprecatedIn52,
             match="cryptography.hazmat.decrepit.asymmetric.dh",
         ):
             value = getattr(deprecated_dh, name)
@@ -1120,7 +1120,7 @@ class TestFFDHDeprecation:
             encoding, serialization.ParameterFormat.PKCS3
         )
         with pytest.warns(
-            utils.DeprecatedIn51,
+            utils.DeprecatedIn52,
             match=f"cryptography.hazmat.decrepit.asymmetric.dh.{name}",
         ):
             loader = getattr(serialization, name)
@@ -1166,7 +1166,7 @@ class TestFFDHDeprecation:
             serialization.PublicFormat.SubjectPublicKeyInfo,
         )
         with pytest.warns(
-            utils.DeprecatedIn51,
+            utils.DeprecatedIn52,
             match="cryptography.hazmat.decrepit.asymmetric.dh",
         ):
             loaded_private = serialization.load_pem_private_key(
@@ -1174,7 +1174,7 @@ class TestFFDHDeprecation:
             )
         assert isinstance(loaded_private, dh.DHPrivateKey)
         with pytest.warns(
-            utils.DeprecatedIn51,
+            utils.DeprecatedIn52,
             match="cryptography.hazmat.decrepit.asymmetric.dh",
         ):
             loaded_public = serialization.load_pem_public_key(public_bytes)

@@ -29,6 +29,7 @@ DeprecatedIn43 = CryptographyDeprecationWarning
 DeprecatedIn47 = CryptographyDeprecationWarning
 DeprecatedIn50 = CryptographyDeprecationWarning
 DeprecatedIn51 = CryptographyDeprecationWarning
+DeprecatedIn52 = CryptographyDeprecationWarning
 
 
 # If you're wondering why we don't use `Buffer`, it's because `Buffer` would

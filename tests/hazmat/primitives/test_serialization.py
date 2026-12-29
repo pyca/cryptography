@@ -444,7 +444,7 @@ class TestDERSerialization:
     def test_wrong_parameters_format(self):
         param_data = b"---- NOT A KEY ----\n"
 
-        with pytest.raises(ValueError), pytest.warns(utils.DeprecatedIn51):
+        with pytest.raises(ValueError), pytest.warns(utils.DeprecatedIn52):
             serialization.load_der_parameters(param_data)
 
     def test_load_pkcs8_private_key_invalid_version(self):
@@ -517,13 +517,13 @@ class TestDERSerialization:
                 "dh-pkcs3",
                 dh.DHPrivateKey,
                 lambda backend: backend.dh_supported(),
-                utils.DeprecatedIn51,
+                utils.DeprecatedIn52,
             ),
             (
                 "dh-x942",
                 dh.DHPrivateKey,
                 lambda backend: backend.dh_supported(),
-                utils.DeprecatedIn51,
+                utils.DeprecatedIn52,
             ),
             (
                 "x25519",
@@ -1226,7 +1226,7 @@ class TestPEMSerialization:
     def test_wrong_parameters_format(self):
         param_data = b"---- NOT A KEY ----\n"
 
-        with pytest.raises(ValueError), pytest.warns(utils.DeprecatedIn51):
+        with pytest.raises(ValueError), pytest.warns(utils.DeprecatedIn52):
             serialization.load_pem_parameters(param_data)
 
     def test_corrupt_traditional_format(self):
@@ -2030,7 +2030,7 @@ class TestDHSerialization:
             lambda pemfile: pemfile.read(),
             mode="rb",
         )
-        with pytest.warns(utils.DeprecatedIn51):
+        with pytest.warns(utils.DeprecatedIn52):
             private_key = load_pem_private_key(data, None)
         public_key = private_key.public_key()
         for enc in (
@@ -2064,7 +2064,7 @@ class TestDHSerialization:
             lambda pemfile: pemfile.read(),
             mode="rb",
         )
-        with pytest.warns(utils.DeprecatedIn51):
+        with pytest.warns(utils.DeprecatedIn52):
             private_key = load_pem_private_key(data, None)
         for enc in (
             Encoding.PEM,

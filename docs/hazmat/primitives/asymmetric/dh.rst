@@ -11,7 +11,7 @@ Diffie-Hellman key exchange
     the :doc:`/hazmat/decrepit/index` module as
     :mod:`cryptography.hazmat.decrepit.asymmetric.dh`. If you need to
     continue using it then update your code to use the new module path.
-    Starting in 53.0.0 it will only be available from that module. Users
+    Starting in 54.0.0 it will only be available from that module. Users
     should migrate to a more modern key exchange algorithm such as
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.ECDH`,
     :class:`~cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey`,

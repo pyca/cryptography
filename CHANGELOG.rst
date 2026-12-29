@@ -82,6 +82,14 @@ Changelog
   those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
   certificate's name constraints to subsequent certificates in the path, not
   to its own names.
+* Moved Diffie-Hellman key exchange over finite fields (FFDH), which was
+  deprecated in 50.0.0, into :doc:`/hazmat/decrepit/index` as
+  :mod:`cryptography.hazmat.decrepit.asymmetric.dh`. The types in
+  ``cryptography.hazmat.primitives.asymmetric.dh`` remain deprecated, as do
+  ``load_pem_parameters`` and ``load_der_parameters`` in
+  ``cryptography.hazmat.primitives.serialization`` and loading FFDH keys with
+  the key loading APIs. Starting in 54.0.0, FFDH will only be available from
+  the decrepit module.
 
 .. _v51-0-1:
 
@@ -134,14 +142,6 @@ Changelog
   the key loading APIs (including from X.509 certificates and certificate
   signing requests). Users should migrate to a more modern signature
   algorithm.
-* Moved Diffie-Hellman key exchange over finite fields (FFDH), which was
-  deprecated in 50.0.0, into :doc:`/hazmat/decrepit/index` as
-  :mod:`cryptography.hazmat.decrepit.asymmetric.dh`. The types in
-  ``cryptography.hazmat.primitives.asymmetric.dh`` remain deprecated, as do
-  ``load_pem_parameters`` and ``load_der_parameters`` in
-  ``cryptography.hazmat.primitives.serialization`` and loading FFDH keys with
-  the key loading APIs. Starting in 53.0.0, FFDH will only be available from
-  the decrepit module.
 * The ``*_into`` methods (e.g. ``encrypt_into``, ``update_into``, and
   ``derive_into``) now raise ``ValueError`` if the input and output buffers
   overlap. Previously, overlapping buffers could silently produce incorrect

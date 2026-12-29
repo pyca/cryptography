@@ -140,7 +140,7 @@ Group parameters
 
 .. function:: generate_parameters(generator, key_size)
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     Generate a new DH parameter group.
 
@@ -157,7 +157,7 @@ Group parameters
 
 .. class:: DHParameters
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     .. method:: generate_private_key()
 
@@ -196,7 +196,7 @@ Parameter serialization
 
 .. function:: load_pem_parameters(data)
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     Deserialize parameters from PEM encoded data.
 
@@ -220,7 +220,7 @@ Parameter serialization
 
 .. function:: load_der_parameters(data)
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     Deserialize parameters from DER encoded data.
 
@@ -248,7 +248,7 @@ Key interfaces
 
 .. class:: DHPrivateKey
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     .. attribute:: key_size
 
@@ -307,7 +307,7 @@ Key interfaces
 
 .. class:: DHPublicKey
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     .. attribute:: key_size
 
@@ -347,7 +347,7 @@ Numbers
 
 .. class:: DHParameterNumbers(p, g, q=None)
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     The collection of integers that define a Diffie-Hellman group.
 
@@ -377,7 +377,7 @@ Numbers
 
 .. class:: DHPrivateNumbers(x, public_numbers)
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     The collection of integers that make up a Diffie-Hellman private key.
 
@@ -401,7 +401,7 @@ Numbers
 
 .. class:: DHPublicNumbers(y, parameter_numbers)
 
-    .. versionadded:: 51.0.0
+    .. versionadded:: 52.0.0
 
     The collection of integers that make up a Diffie-Hellman public key.
 
