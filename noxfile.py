@@ -77,6 +77,10 @@ def tests(session: nox.Session) -> None:
             {
                 "RUSTFLAGS": f"-Cinstrument-coverage {rustflags}",
                 "LLVM_PROFILE_FILE": str(prof_location / "cov-%p.profraw"),
+                # Optimizing the instrumented code takes longer than it
+                # saves when running the tests. tests-nocoverage still
+                # tests an optimized build.
+                "CARGO_PROFILE_RELEASE_OPT_LEVEL": "0",
             }
         )
 
