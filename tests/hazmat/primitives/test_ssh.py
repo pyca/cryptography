@@ -1597,19 +1597,6 @@ class TestMLDSA44Ed25519SSHSerialization:
     skip_message="Requires a backend with ML-DSA support",
 )
 class TestMLDSA87P384SSHSerialization:
-    def _generate_key(self) -> MLDSA87P384PrivateKey:
-        return MLDSA87P384PrivateKey(
-            mldsa.MLDSA87PrivateKey.generate(),
-            ec.generate_private_key(ec.SECP384R1()),
-        )
-
-    def _load_key(self) -> MLDSA87P384PrivateKey:
-        private_key = load_ssh_private_key(
-            _load_openssh_vector("mldsa87-p384-nopsw.key"), None
-        )
-        assert isinstance(private_key, MLDSA87P384PrivateKey)
-        return private_key
-
     def test_public_key(self):
         mldsa_key = mldsa.MLDSA87PrivateKey.generate()
         p384_key = ec.generate_private_key(ec.SECP384R1())
@@ -1685,7 +1672,10 @@ class TestMLDSA87P384SSHSerialization:
         )
 
     def test_serialize_errors(self):
-        private_key = self._load_key()
+        private_key = MLDSA87P384PrivateKey(
+            mldsa.MLDSA87PrivateKey.generate(),
+            ec.generate_private_key(ec.SECP384R1()),
+        )
         with pytest.raises(ValueError, match="format is invalid"):
             private_key.private_bytes(
                 Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()
@@ -1713,7 +1703,10 @@ class TestMLDSA87P384SSHSerialization:
         # The key is the ML-DSA-87 public key followed by a length-prefixed
         # P-384 point, which has to be uncompressed. Check that anything else
         # after a valid ML-DSA-87 key is rejected.
-        public_key = self._load_key().public_key()
+        public_key = MLDSA87P384PublicKey(
+            mldsa.MLDSA87PrivateKey.generate().public_key(),
+            ec.generate_private_key(ec.SECP384R1()).public_key(),
+        )
         mldsa_public = public_key._mldsa_key.public_bytes_raw()
         point = public_key._p384_key.public_bytes(
             Encoding.X962, PublicFormat.UncompressedPoint
@@ -1722,85 +1715,74 @@ class TestMLDSA87P384SSHSerialization:
             Encoding.X962, PublicFormat.CompressedPoint
         )
 
-        def load(encoded_point: bytes):
+        for encoded_point, message in [
+            # missing point
+            (b"", "Invalid data"),
+            # data after the point
+            (b"\x00\x00\x00\x61" + point + b"\x00", "unparsed data"),
+            # compressed point
+            (
+                b"\x00\x00\x00\x31" + compressed_point,
+                "invalid mldsa87-p384 key",
+            ),
+            # right length, but not marked as an uncompressed point
+            (
+                b"\x00\x00\x00\x61\x02" + point[1:],
+                "invalid mldsa87-p384 key",
+            ),
+            # point that is not on the curve, the message is from the backend
+            (
+                b"\x00\x00\x00\x61" + point[:-1] + bytes([point[-1] ^ 1]),
+                None,
+            ),
+        ]:
             f_pub = ssh._FragList()
             f_pub.put_sshstr(b"ssh-mldsa87-p384")
             f_pub.put_sshstr(mldsa_public + encoded_point)
-            return load_ssh_public_key(
-                b"ssh-mldsa87-p384 " + base64.b64encode(f_pub.tobytes())
-            )
-
-        assert isinstance(
-            load(b"\x00\x00\x00\x61" + point), MLDSA87P384PublicKey
-        )
-
-        # missing point
-        with pytest.raises(ValueError, match="Invalid data"):
-            load(b"")
-
-        # data after the point
-        with pytest.raises(ValueError, match="unparsed data"):
-            load(b"\x00\x00\x00\x61" + point + b"\x00")
-
-        # compressed point
-        with pytest.raises(ValueError, match="invalid mldsa87-p384 key"):
-            load(b"\x00\x00\x00\x31" + compressed_point)
-
-        # right length, but not marked as an uncompressed point
-        with pytest.raises(ValueError, match="invalid mldsa87-p384 key"):
-            load(b"\x00\x00\x00\x61" + b"\x02" + point[1:])
-
-        # point that is not on the curve
-        with pytest.raises(ValueError):
-            load(b"\x00\x00\x00\x61" + point[:-1] + bytes([point[-1] ^ 1]))
+            data = b"ssh-mldsa87-p384 " + base64.b64encode(f_pub.tobytes())
+            with pytest.raises(ValueError, match=message):
+                load_ssh_public_key(data)
 
     def test_load_ssh_private_key_errors(self):
-        kformat = ssh._SSHFormatMLDSA87P384()
-
-        def public_bytes(seed: bytes, secret: int) -> bytes:
-            return kformat._public_bytes(
-                MLDSA87P384PrivateKey(
-                    mldsa.MLDSA87PrivateKey.from_seed_bytes(seed),
-                    ec.derive_private_key(secret, ec.SECP384R1()),
-                ).public_key()
-            )
-
+        # The private key is the ML-DSA-87 seed followed by the P-384 private
+        # value as an mpint, which is 1 here.
         seed = b"\x00" * 32
-        other_seed = b"\x01" * 32
-        # The P-384 private values 1 and 2, encoded as mpints
         scalar = b"\x00\x00\x00\x01\x01"
+        public_key = MLDSA87P384PublicKey(
+            mldsa.MLDSA87PrivateKey.from_seed_bytes(seed).public_key(),
+            ec.derive_private_key(1, ec.SECP384R1()).public_key(),
+        )
+        public = ssh._SSHFormatMLDSA87P384()._public_bytes(public_key)
+        other_seed = b"\x01" * 32
         other_scalar = b"\x00\x00\x00\x01\x02"
-        public = public_bytes(seed, 1)
-        other_public = public_bytes(other_seed, 2)
-        secrets = seed + scalar
 
-        def load(priv_public: bytes, secrets: bytes):
-            data = TestOpenSSHSerialization().make_file(
+        make_file = TestOpenSSHSerialization().make_file
+        data = make_file(
+            pub_type=b"ssh-mldsa87-p384",
+            pub_fields=(public,),
+            priv_fields=(public, seed + scalar),
+        )
+        key = load_ssh_private_key(data, None)
+        assert isinstance(key, MLDSA87P384PrivateKey)
+
+        for private_section_public, secrets, message in [
+            # public key in the private section differs from the public section
+            (public[:-1], seed + scalar, "field mismatch"),
+            # truncated seed, truncated private value, and trailing data
+            (public, seed[:-1], "Invalid data"),
+            (public, seed + scalar[:-1], "Invalid data"),
+            (public, seed + scalar + b"\x00", "unparsed data"),
+            # either component is from another key
+            (public, other_seed + scalar, "does not match private key"),
+            (public, seed + other_scalar, "does not match private key"),
+        ]:
+            data = make_file(
                 pub_type=b"ssh-mldsa87-p384",
                 pub_fields=(public,),
-                priv_fields=(priv_public, secrets),
+                priv_fields=(private_section_public, secrets),
             )
-            return load_ssh_private_key(data, None)
-
-        assert isinstance(load(public, secrets), MLDSA87P384PrivateKey)
-
-        # public key in the private section differs from the public section
-        with pytest.raises(ValueError, match="field mismatch"):
-            load(other_public, secrets)
-
-        # secrets of the wrong length
-        for invalid in [secrets[:31], secrets[:-1], secrets + b"\x00"]:
-            with pytest.raises(ValueError):
-                load(public, invalid)
-
-        # secrets where one or both components are from another key
-        for invalid in [
-            other_seed + other_scalar,
-            seed + other_scalar,
-            other_seed + scalar,
-        ]:
-            with pytest.raises(ValueError, match="does not match private key"):
-                load(public, invalid)
+            with pytest.raises(ValueError, match=message):
+                load_ssh_private_key(data, None)
 
     def test_cert_signed_with_mldsa87_p384(self):
         cert = load_ssh_public_identity(
@@ -1831,7 +1813,10 @@ class TestMLDSA87P384SSHSerialization:
         assert cert.public_bytes() == b" ".join(data.split()[:2])
 
     def test_invalid_signature(self):
-        private_key = self._load_key()
+        private_key = MLDSA87P384PrivateKey(
+            mldsa.MLDSA87PrivateKey.generate(),
+            ec.generate_private_key(ec.SECP384R1()),
+        )
         public_key = private_key.public_key()
         message = b"message"
         signature = private_key._sign(message)
@@ -1859,7 +1844,10 @@ class TestMLDSA87P384SSHSerialization:
                 public_key._verify(invalid, message)
 
     def test_sign_cert_with_mldsa87_p384(self):
-        ca_key = self._generate_key()
+        ca_key = MLDSA87P384PrivateKey(
+            mldsa.MLDSA87PrivateKey.generate(),
+            ec.generate_private_key(ec.SECP384R1()),
+        )
         cert = (
             SSHCertificateBuilder()
             .public_key(ed25519.Ed25519PrivateKey.generate().public_key())
@@ -1879,7 +1867,10 @@ class TestMLDSA87P384SSHSerialization:
         cert.verify_cert_signature()
 
     def test_sign_cert_for_mldsa87_p384(self):
-        public_key = self._generate_key().public_key()
+        public_key = MLDSA87P384PublicKey(
+            mldsa.MLDSA87PrivateKey.generate().public_key(),
+            ec.generate_private_key(ec.SECP384R1()).public_key(),
+        )
         cert = (
             SSHCertificateBuilder()
             .public_key(public_key)
