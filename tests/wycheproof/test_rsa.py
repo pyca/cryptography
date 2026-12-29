@@ -295,7 +295,7 @@ def test_rsa_pkcs1_encryption(backend, wycheproof):
             assert key.decrypt(
                 binascii.unhexlify(wycheproof.testcase["ct"]),
                 padding.PKCS1v15(),
-            ) != binascii.unhexlify(wycheproof.testcase["ct"])
+            ) != binascii.unhexlify(wycheproof.testcase["msg"])
         except ValueError:
             # Some raise ValueError due to length mismatch.
             pass
