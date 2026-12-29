@@ -1610,13 +1610,6 @@ class TestMLDSA87P384SSHSerialization:
         assert isinstance(private_key, MLDSA87P384PrivateKey)
         return private_key
 
-    def _secrets(self, private_key: MLDSA87P384PrivateKey) -> bytes:
-        f_secrets = ssh._FragList([private_key._mldsa_key.private_bytes_raw()])
-        f_secrets.put_mpint(
-            private_key._p384_key.private_numbers().private_value
-        )
-        return f_secrets.tobytes()
-
     def test_public_key(self):
         mldsa_key = mldsa.MLDSA87PrivateKey.generate()
         p384_key = ec.generate_private_key(ec.SECP384R1())
@@ -1684,7 +1677,12 @@ class TestMLDSA87P384SSHSerialization:
         )
         private_key2 = load_ssh_private_key(priv_data2, password)
         assert isinstance(private_key2, MLDSA87P384PrivateKey)
-        assert self._secrets(private_key2) == self._secrets(private_key)
+        assert private_key2._mldsa_key.private_bytes_raw() == (
+            private_key._mldsa_key.private_bytes_raw()
+        )
+        assert private_key2._p384_key.private_numbers() == (
+            private_key._p384_key.private_numbers()
+        )
 
     def test_serialize_errors(self):
         private_key = self._load_key()
@@ -1748,12 +1746,24 @@ class TestMLDSA87P384SSHSerialization:
                 load(*args)
 
     def test_load_ssh_private_key_errors(self):
-        private_key = self._load_key()
-        other = self._generate_key()
         kformat = ssh._SSHFormatMLDSA87P384()
-        public = kformat._public_bytes(private_key.public_key())
-        other_public = kformat._public_bytes(other.public_key())
-        secrets = self._secrets(private_key)
+
+        def public_bytes(seed: bytes, secret: int) -> bytes:
+            return kformat._public_bytes(
+                MLDSA87P384PrivateKey(
+                    mldsa.MLDSA87PrivateKey.from_seed_bytes(seed),
+                    ec.derive_private_key(secret, ec.SECP384R1()),
+                ).public_key()
+            )
+
+        seed = b"\x00" * 32
+        other_seed = b"\x01" * 32
+        # The P-384 private values 1 and 2, encoded as mpints
+        scalar = b"\x00\x00\x00\x01\x01"
+        other_scalar = b"\x00\x00\x00\x01\x02"
+        public = public_bytes(seed, 1)
+        other_public = public_bytes(other_seed, 2)
+        secrets = seed + scalar
 
         def load(priv_public: bytes, secrets: bytes):
             data = TestOpenSSHSerialization().make_file(
@@ -1775,11 +1785,10 @@ class TestMLDSA87P384SSHSerialization:
                 load(public, invalid)
 
         # secrets where one or both components are from another key
-        other_secrets = self._secrets(other)
         for invalid in [
-            other_secrets,
-            secrets[:32] + other_secrets[32:],
-            other_secrets[:32] + secrets[32:],
+            other_seed + other_scalar,
+            seed + other_scalar,
+            other_seed + scalar,
         ]:
             with pytest.raises(ValueError, match="does not match private key"):
                 load(public, invalid)
