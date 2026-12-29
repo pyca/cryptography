@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives import padding
 
 
 class TestPKCS7:
-    @pytest.mark.parametrize("size", [127, 4096, -2])
+    @pytest.mark.parametrize("size", [0, 127, 4096, -2])
     def test_invalid_block_size(self, size):
         with pytest.raises(ValueError):
             padding.PKCS7(size)
@@ -141,7 +141,7 @@ class TestPKCS7:
 
 
 class TestANSIX923:
-    @pytest.mark.parametrize("size", [127, 4096, -2])
+    @pytest.mark.parametrize("size", [0, 127, 4096, -2])
     def test_invalid_block_size(self, size):
         with pytest.raises(ValueError):
             padding.ANSIX923(size)
