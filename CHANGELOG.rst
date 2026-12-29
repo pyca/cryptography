@@ -18,6 +18,13 @@ Changelog
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* Added
+  :class:`~cryptography.hazmat.primitives.serialization.MLDSA87P384PrivateKey`
+  and
+  :class:`~cryptography.hazmat.primitives.serialization.MLDSA87P384PublicKey`,
+  composite ML-DSA-87 and ECDSA P-384 keys for OpenSSH ``ssh-mldsa87-p384``
+  keys. These keys can be loaded, serialized in the OpenSSH formats, and used
+  in SSH certificates, both as the certified key and as the CA key.
 * Fixed a regression in 50.0.0 where the builtin
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`
