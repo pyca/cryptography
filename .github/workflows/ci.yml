@@ -167,34 +167,11 @@ jobs:
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
+      - uses: ./.github/actions/container-tests
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - uses: ./.github/actions/upload-coverage
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   alpine:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
@@ -229,34 +206,11 @@ jobs:
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
+      - uses: ./.github/actions/container-tests
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - uses: ./.github/actions/upload-coverage
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   macos:
     runs-on: macos-26
