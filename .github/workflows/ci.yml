@@ -171,6 +171,7 @@ jobs:
         with:
           image: ${{ matrix.IMAGE.IMAGE }}
           nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   alpine:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
@@ -209,6 +210,7 @@ jobs:
         with:
           image: ${{ matrix.IMAGE.IMAGE }}
           nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   macos:
     runs-on: macos-26
