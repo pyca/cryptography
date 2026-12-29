@@ -8,6 +8,11 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* :class:`~cryptography.hazmat.primitives.padding.PKCS7` and
+  :class:`~cryptography.hazmat.primitives.padding.ANSIX923` now raise
+  ``ValueError`` for a ``block_size`` of zero. Previously a zero block size
+  was accepted and padding or unpadding panicked.
+
 * Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
   and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
   to check whether ML-DSA and ML-KEM are supported by the backend

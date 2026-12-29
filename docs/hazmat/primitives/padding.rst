@@ -36,7 +36,7 @@ multiple of the block size.
     :param block_size: The size of the block in :term:`bits` that the data is
         being padded to.
     :raises ValueError: Raised if block size is not a multiple of 8 or is not
-        between 0 and 2040 inclusive.
+        between 8 and 2040 inclusive.
 
     .. method:: padder()
 
@@ -76,7 +76,7 @@ multiple of the block size.
     :param block_size: The size of the block in :term:`bits` that the data is
         being padded to.
     :raises ValueError: Raised if block size is not a multiple of 8 or is not
-        between 0 and 2040 inclusive.
+        between 8 and 2040 inclusive.
 
     .. method:: padder()
 
