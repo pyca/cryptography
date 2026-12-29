@@ -19,7 +19,7 @@ runs:
     - name: Cache rust and pip
       uses: ./.github/actions/cache
       with:
-        key: ${{ inputs.image }}
+        key: ${{ inputs.image }}-${{ inputs.nox-session }}
     - name: Clone test vectors
       uses: ./.github/actions/fetch-vectors
     # When run in a docker container the home directory doesn't have the same owner as the
