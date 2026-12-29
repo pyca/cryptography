@@ -47,18 +47,18 @@ jobs:
           - {VERSION: "3.15", NOXSESSION: "tests-ssh", OPENSSL: {TYPE: "openssl", VERSION: "3.6.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.3.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.4.1"}}
-          # Latest commit on the BoringSSL main branch, as of Dec 22, 2026.
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "44fd7610cb31e1be32736ed9028073f446cc6976"}}
+          # Latest commit on the BoringSSL main branch, as of Dec 26, 2026.
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3"}}
           # Latest tag of AWS-LC main branch, as of Dec 22, 2026.
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.19.0"}}
-          # Latest commit on the OpenSSL master branch, as of Dec 22, 2026.
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "6bff038d4c7b5cf7224e3dbed292c11b14586dcc"}}
+          # Latest commit on the OpenSSL master branch, as of Dec 29, 2026.
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "cc59d184b7afbaf6c19afa975d33222b668a69e7"}}
           # Builds with various Rust versions. Includes MSRV and next
           # potential future MSRV.
           # - 1.95: cfg_select
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.19.0"}}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "44fd7610cb31e1be32736ed9028073f446cc6976"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "beta"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "nightly"}
           - {VERSION: "3.15", NOXSESSION: "tests-rust-debug"}
@@ -138,9 +138,11 @@ jobs:
 
       - uses: ./.github/actions/upload-coverage
 
+  # The steps run on the host and use `docker run`, rather than the job using
+  # `container:`, so that actions don't depend on being able to run node inside
+  # of the image.
   distros:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
-    container: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
     strategy:
       fail-fast: false
       matrix:
@@ -155,55 +157,13 @@ jobs:
           - {IMAGE: "fedora", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
           - {IMAGE: "centos-stream9", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
           - {IMAGE: "centos-stream10", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
+          - {IMAGE: "alpine", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
 
+          - {IMAGE: "alpine:aarch64", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
           - {IMAGE: "ubuntu-rolling:aarch64", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
+          - {IMAGE: "ubuntu-rolling:armv7l", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
           - {IMAGE: "ubuntu-rolling:ppc64le", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-ppc64le-p10"}
-    timeout-minutes: 15
-    env:
-      RUSTUP_HOME: /root/.rustup
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 3
-        with:
-          persist-credentials: false
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
-        with:
-          key: ${{ matrix.IMAGE.IMAGE }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - uses: ./.github/actions/upload-coverage
-
-  # This isn't part of the distros job because some ARM64 runners' CPUs can't
-  # execute 32-bit code. `container:` starts before any step can set up
-  # emulation, so on those runners the job container would fail to start.
-  linux-armv7l:
-    runs-on: ubuntu-24.04-arm
-    env:
-      IMAGE: ghcr.io/pyca/cryptography-runner-ubuntu-rolling:armv7l
-      NOXSESSION: tests
-    # About 3 minutes natively and 9 under emulation.
+    # armv7l takes about 3 minutes natively and 9 under emulation.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -211,102 +171,44 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup 32-bit ARM emulation
+        if: endsWith(matrix.IMAGE.IMAGE, ':armv7l')
         uses: ./.github/actions/arm32-emulation
         timeout-minutes: 3
         with:
-          image: ${{ env.IMAGE }}
-      # rust-cache runs on the host, so it only knows about the host's rustc.
-      - name: Get the container's rustc version
-        id: rustc
-        run: echo "version=$(docker run --rm --platform linux/arm/v7 "$IMAGE" rustc --version | tr ' ()' '-')" >> $GITHUB_OUTPUT
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
-        with:
-          key: ubuntu-rolling:armv7l-${{ steps.rustc.outputs.version }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
+          image: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
       - name: Start container
         run: |
           mkdir -p "${HOME}/.cargo"
-          docker run --detach --init --name armv7l --platform linux/arm/v7 \
+          docker run --detach --init --name distro \
             --volume "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" \
             --volume "${HOME}/.cargo:${HOME}/.cargo" \
             --workdir "${GITHUB_WORKSPACE}" \
             --env CARGO_HOME="${HOME}/.cargo" \
-            --env CARGO_INCREMENTAL --env RUST_LOG --env NOXSESSION \
-            --env CI --env GITHUB_ACTIONS --env COLUMNS=80 \
-            "$IMAGE" sleep infinity
-      - run: docker exec armv7l /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]'
-      - run: docker exec armv7l /venv/bin/nox -v --install-only
-      - run: docker exec armv7l /venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"
-      # The container runs as root, but the cache and coverage steps don't.
-      - name: Fix file ownership
-        if: ${{ always() }}
-        run: sudo chown -R "$(id -u):$(id -g)" "${GITHUB_WORKSPACE}" "${HOME}/.cargo"
-      - uses: ./.github/actions/upload-coverage
-
-  alpine:
-    runs-on: ${{ matrix.IMAGE.RUNNER }}
-    container:
-      image: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
-      volumes:
-        - /staticnodehost:/staticnodecontainer:rw,rshared
-        - /staticnodehost/24:/__e/node24:ro,rshared
-    strategy:
-      fail-fast: false
-      matrix:
-        IMAGE:
-          - {IMAGE: "alpine", NOXSESSION: "tests", RUNNER: "ubuntu-latest"}
-          - {IMAGE: "alpine:aarch64", NOXSESSION: "tests", RUNNER: "ubuntu-24.04-arm"}
-    timeout-minutes: 15
-    env:
-      RUSTUP_HOME: /root/.rustup
-    steps:
-      - name: Ridiculous-er workaround for static node
-        run: |
-          cp -R /staticnode/* /staticnodecontainer/
-      - name: Ridiculous alpine workaround for actions support on arm64
-        run: |
-          # This modifies /etc/os-release so the JS actions
-          # from GH can't detect that it's on alpine:aarch64. It will
-          # then use a glibc nodejs, which works fine when gcompat
-          # is installed in the container (which it is)
-          sed -i "s:ID=alpine:ID=NotpineForGHA:" /etc/os-release
-        if: matrix.IMAGE.IMAGE == 'alpine:aarch64'
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 3
-        with:
-          persist-credentials: false
+            --env CARGO_INCREMENTAL --env RUST_LOG \
+            --env CI --env GITHUB_ACTIONS \
+            --env COLUMNS --env NOXSESSION --env OPENSSL_ENABLE_SHA1_SIGNATURES \
+            "ghcr.io/pyca/cryptography-runner-${IMAGE}" sleep infinity
+        env:
+          IMAGE: ${{ matrix.IMAGE.IMAGE }}
+          COLUMNS: 80
+          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
+          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
+          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
       - name: Cache rust and pip
         uses: ./.github/actions/cache
         timeout-minutes: 2
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}
+          key: ${{ matrix.IMAGE.IMAGE }}-docker-run
+          cmd-format: docker exec distro {0}
       - name: Clone test vectors
         timeout-minutes: 2
         uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
+      - run: docker exec distro /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
+      - run: docker exec distro /venv/bin/nox -v --install-only
+      - run: docker exec distro /venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"
+      # The container runs as root, but the coverage and cache steps don't.
+      - name: Fix file ownership
+        run: docker exec distro chown -R "$(id -u):$(id -g)" "${GITHUB_WORKSPACE}" "${HOME}/.cargo"
       - uses: ./.github/actions/upload-coverage
 
   macos:
@@ -451,8 +353,8 @@ jobs:
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 18, 2026.
-            REF: 95e7f398fffdfdbe606501255fb605d418e8a19d
+            # Latest commit on the certbot main branch, as of Dec 23, 2026.
+            REF: 8ed2492b2d0957019e805ba392f491ab2a690d10
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
@@ -461,18 +363,18 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 19, 2026.
-            REF: 484d8a5b4f1354834435fcb6cb57e81d542a9e98
+            # Latest commit on the mitmproxy main branch, as of Dec 29, 2026.
+            REF: d9d086669234c2baa7f534d85f067fd4dbeded44
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 21, 2026.
-            REF: 2e0a85188acf22fceafd8b690816d43e7420bae0
+            # Latest commit on the scapy master branch, as of Dec 26, 2026.
+            REF: 49479638b2c6c8c52256f27c8cb745ce145b04ee
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 17, 2026.
-            REF: ded0b08b8b1c159704adf1adcade8f025e0879e3
+            # Latest commit on the sigstore-python main branch, as of Dec 28, 2026.
+            REF: af116a22b502e7d03cf1c33c95e90265fa10ba19
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15
@@ -527,7 +429,7 @@ jobs:
   all-green:
     # https://github.community/t/is-it-possible-to-require-all-github-actions-tasks-to-pass-without-enumerating-them/117957/4?u=graingert
     runs-on: ubuntu-latest
-    needs: [linux, alpine, distros, linux-armv7l, macos, windows, linux-downstream]
+    needs: [linux, distros, macos, windows, linux-downstream]
     if: ${{ always() }}
     timeout-minutes: 3
     steps:

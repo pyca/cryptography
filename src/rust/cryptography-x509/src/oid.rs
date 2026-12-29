@@ -50,6 +50,8 @@ pub const INHIBIT_ANY_POLICY_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 29, 
 pub const ACCEPTABLE_RESPONSES_OID: asn1::ObjectIdentifier =
     asn1::oid!(1, 3, 6, 1, 5, 5, 7, 48, 1, 4);
 pub const ADMISSIONS_OID: asn1::ObjectIdentifier = asn1::oid!(1, 3, 36, 8, 3, 3);
+pub const SUBJECT_SIGN_TOOL_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 111);
+pub const ISSUER_SIGN_TOOL_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 112);
 pub const PRIVATE_KEY_USAGE_PERIOD_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 29, 16);
 pub const POLICY_MAPPINGS_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 29, 33);
 
@@ -90,6 +92,8 @@ pub const POSTAL_CODE_OID: asn1::ObjectIdentifier = asn1::oid!(2, 5, 4, 17);
 pub const INN_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 3, 131, 1, 1);
 pub const OGRN_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 1);
 pub const SNILS_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 3);
+pub const INNLE_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 4);
+pub const OGRNIP_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 100, 5);
 pub const UNSTRUCTURED_NAME_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 9, 2);
 
 // Public key identifiers
@@ -110,6 +114,9 @@ pub const EC_BRAINPOOLP384R1: asn1::ObjectIdentifier = asn1::oid!(1, 3, 36, 3, 3
 pub const EC_BRAINPOOLP512R1: asn1::ObjectIdentifier = asn1::oid!(1, 3, 36, 3, 3, 2, 8, 1, 1, 13);
 
 pub const RSA_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 113549, 1, 1, 1);
+
+pub const GOSTR3410_2012_256_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 7, 1, 1, 1, 1);
+pub const GOSTR3410_2012_512_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 643, 7, 1, 1, 1, 2);
 
 // Signing methods
 pub const ECDSA_WITH_SHA1_OID: asn1::ObjectIdentifier = asn1::oid!(1, 2, 840, 10045, 4, 1);
@@ -275,6 +282,8 @@ pub static OID_NAMES: LazyLock<HashMap<asn1::ObjectIdentifier, &str>> = LazyLock
         (INN_OID, "INN"),
         (OGRN_OID, "OGRN"),
         (SNILS_OID, "SNILS"),
+        (INNLE_OID, "INNLE"),
+        (OGRNIP_OID, "OGRNIP"),
         (UNSTRUCTURED_NAME_OID, "unstructuredName"),
         (RSA_WITH_MD5_OID, "md5WithRSAEncryption"),
         (RSA_WITH_SHA1_OID, "sha1WithRSAEncryption"),
@@ -324,6 +333,8 @@ pub static OID_NAMES: LazyLock<HashMap<asn1::ObjectIdentifier, &str>> = LazyLock
         (DSA_OID, "dsaEncryption"),
         (EC_OID, "id-ecPublicKey"),
         (RSA_OID, "rsaEncryption"),
+        (GOSTR3410_2012_256_OID, "GOST R 34.10-2012 (256 bit)"),
+        (GOSTR3410_2012_512_OID, "GOST R 34.10-2012 (512 bit)"),
         (X25519_OID, "X25519"),
         (X448_OID, "X448"),
         (EKU_SERVER_AUTH_OID, "serverAuth"),
@@ -359,6 +370,8 @@ pub static OID_NAMES: LazyLock<HashMap<asn1::ObjectIdentifier, &str>> = LazyLock
         (PRECERT_POISON_OID, "ctPoison"),
         (MS_CERTIFICATE_TEMPLATE, "msCertificateTemplate"),
         (ADMISSIONS_OID, "Admissions"),
+        (SUBJECT_SIGN_TOOL_OID, "subjectSignTool"),
+        (ISSUER_SIGN_TOOL_OID, "issuerSignTool"),
         (CRL_REASON_OID, "cRLReason"),
         (INVALIDITY_DATE_OID, "invalidityDate"),
         (CERTIFICATE_ISSUER_OID, "certificateIssuer"),

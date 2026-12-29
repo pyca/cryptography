@@ -243,6 +243,12 @@ impl<'a, 'chain> NameChain<'a, 'chain> {
         }
     }
 
+    /// Evaluates `constraints` against the names of the certificates below
+    /// this one in the path.
+    ///
+    /// RFC 5280 4.2.1.10 scopes a nameConstraints extension to "subsequent
+    /// certificates in a certification path", so the certificate that carries
+    /// the constraints is not evaluated against its own names.
     fn evaluate_constraints<B: CryptoOps>(
         &self,
         constraints: &NameConstraints<'chain, Asn1Read>,
@@ -250,8 +256,17 @@ impl<'a, 'chain> NameChain<'a, 'chain> {
     ) -> ValidationResult<'chain, (), B> {
         if let Some(child) = self.child {
             child.evaluate_constraints(constraints, budget)?;
+            child.evaluate_sans(constraints, budget)?;
         }
 
+        Ok(())
+    }
+
+    fn evaluate_sans<B: CryptoOps>(
+        &self,
+        constraints: &NameConstraints<'chain, Asn1Read>,
+        budget: &mut Budget,
+    ) -> ValidationResult<'chain, (), B> {
         for san in self.sans.iter().flat_map(|sans| sans.clone()) {
             // If there are no applicable constraints, the SAN is considered valid so the default is true.
             let mut permit = true;

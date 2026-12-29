@@ -687,6 +687,24 @@ class TestDERSerialization:
         with pytest.raises(ValueError):
             load_pem_private_key(data, password=b"baz")
 
+    @pytest.mark.parametrize(
+        ("filename", "password"),
+        [
+            ("enc-ed25519-scrypt-invalid-n.pem", b"hunter42"),
+            ("enc-rsa-pbewithmd5anddescbc-0iter.pem", b"hunter2"),
+        ],
+    )
+    def test_load_pkcs8_private_key_invalid_kdf_parameters(
+        self, filename, password
+    ):
+        data = load_vectors_from_file(
+            os.path.join("asymmetric", "PKCS8", filename),
+            lambda f: f.read(),
+            mode="rb",
+        )
+        with pytest.raises(ValueError):
+            load_pem_private_key(data, password=password)
+
     @pytest.mark.skip_fips(reason="3DES unsupported in FIPS")
     def test_load_pkcs8_pbes_long_salt(self):
         data = load_vectors_from_file(

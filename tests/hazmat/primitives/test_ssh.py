@@ -4,6 +4,7 @@
 
 
 import base64
+import concurrent.futures
 import datetime
 import json
 import os
@@ -2137,6 +2138,37 @@ class TestSSHCertificateBuilder:
             (b"banana@cryptography.io", b""),
             (b"zebra@cryptography.io", b""),
         ]
+
+    def test_concurrent_sign(self):
+        # Signing must not modify the builder, or another thread can issue a
+        # certificate that is missing options.
+        private_key = ed25519.Ed25519PrivateKey.generate()
+        builder = (
+            SSHCertificateBuilder()
+            .public_key(private_key.public_key())
+            .valid_for_all_principals()
+            .valid_after(0)
+            .valid_before(2**64 - 1)
+            .type(SSHCertificateType.USER)
+            .add_critical_option(b"source-address", b"10.0.0.0/8")
+            .add_critical_option(b"force-command", b"/bin/true")
+            .add_extension(b"permit-pty", b"")
+            .add_extension(b"permit-agent-forwarding", b"")
+        )
+
+        def sign(_: int) -> SSHCertificate:
+            return builder.sign(private_key)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            for cert in pool.map(sign, range(2000)):
+                assert cert.critical_options == {
+                    b"force-command": b"/bin/true",
+                    b"source-address": b"10.0.0.0/8",
+                }
+                assert cert.extensions == {
+                    b"permit-agent-forwarding": b"",
+                    b"permit-pty": b"",
+                }
 
     def test_sign_ed25519(self):
         private_key = ed25519.Ed25519PrivateKey.generate()

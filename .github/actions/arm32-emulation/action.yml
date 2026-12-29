@@ -17,9 +17,9 @@ runs:
     - name: Register QEMU if this CPU has no AArch32
       shell: bash
       run: |
-        docker pull --quiet --platform linux/arm/v7 "$IMAGE"
+        docker pull --quiet "$IMAGE"
         lscpu | grep -E 'Model name|op-mode' || true
-        if docker run --rm --platform linux/arm/v7 "$IMAGE" true; then
+        if docker run --rm "$IMAGE" true; then
           echo "::notice::armv7l is running natively"
           exit 0
         fi
@@ -43,7 +43,7 @@ runs:
         printf '%s' ":qemu-arm:M::${MAGIC}:${MASK}:${QEMU}:F" \
           | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
 
-        docker run --rm --platform linux/arm/v7 "$IMAGE" true
+        docker run --rm "$IMAGE" true
       env:
         IMAGE: ${{ inputs.image }}
         # A static ARM64 build of the QEMU fork that pyca/verified-garbage uses,

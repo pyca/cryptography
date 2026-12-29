@@ -32,11 +32,23 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
+* :meth:`~cryptography.x509.Name.from_rfc4514_string` now decodes values
+  written as ``#`` followed by hex digits as the BER encoding of the value, as
+  :rfc:`4514` requires. Previously the tag and length were included in the
+  value. Hex digits that are not a valid encoding of a string, such as
+  ``CN=#616263``, now raise ``ValueError``.
+* ``get_provisioning_uri`` on
+  :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
+  :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now encodes
+  spaces in the ``issuer`` parameter as ``%20`` instead of ``+``.
 * Loading a PKCS#8 private key encrypted with PBKDF2 and an iteration count
   above 2147483647 now raises ``ValueError``, and so does constructing
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
   ``iterations`` value. Previously the key load, and ``derive()`` or
   ``verify()`` on such a ``PBKDF2HMAC``, panicked.
+* Loading a PKCS#8 private key encrypted with invalid scrypt parameters, or
+  with ``pbeWithMD5AndDES-CBC`` and an iteration count of zero, now raises
+  ``ValueError`` instead of ``InternalError``.
 * :class:`~cryptography.hazmat.primitives.ciphers.aead.AESCCM` now raises
   ``ValueError`` for data of exactly ``2 ** (8 * (15 - len(nonce)))``
   bytes, which is one byte more than the message length field defined in
@@ -46,6 +58,18 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
+* ``get_provisioning_uri`` on
+  :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
+  :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now percent
+  encodes ``/`` in the account name and the issuer. Previously a ``/`` in
+  either value was emitted verbatim and split the label into several URI path
+  segments, so the issuer and account name a consumer reads back from the
+  ``otpauth`` URI were not the ones that were passed in.
+* Fixed path validation rejecting a chain when a CA certificate carries both
+  a ``nameConstraints`` extension and a ``subjectAltName`` of its own that
+  those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
+  certificate's name constraints to subsequent certificates in the path, not
+  to its own names.
 
 .. _v51-0-1:
 
@@ -76,6 +100,12 @@ Changelog
 * :class:`~cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder`
   now retains additional certificates when ``set_data`` or ``add_signer`` is
   called after ``add_certificate``.
+* Added
+  :meth:`~cryptography.x509.CertificateSigningRequestBuilder.public_key`
+  to allow setting the ``subjectPublicKeyInfo`` of a CSR explicitly. This
+  enables CSRs for encryption-only public keys (such as ML-KEM and X25519)
+  that are signed with a different, signature-capable private key, as
+  described in :rfc:`9883`.
 * Require CFFI 2.1.1 or newer on Python 3.15 to avoid an ABI issue in
   earlier CFFI releases.
 * X.509 names now reject IA5String attributes containing non-ASCII
