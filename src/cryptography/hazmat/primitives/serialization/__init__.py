@@ -27,6 +27,8 @@ from cryptography.hazmat.primitives.serialization.base import (
 from cryptography.hazmat.primitives.serialization.ssh import (
     MLDSA44Ed25519PrivateKey,
     MLDSA44Ed25519PublicKey,
+    MLDSA87P384PrivateKey,
+    MLDSA87P384PublicKey,
     SSHCertificate,
     SSHCertificateBuilder,
     SSHCertificateType,
@@ -46,6 +48,8 @@ __all__ = [
     "KeySerializationEncryption",
     "MLDSA44Ed25519PrivateKey",
     "MLDSA44Ed25519PublicKey",
+    "MLDSA87P384PrivateKey",
+    "MLDSA87P384PublicKey",
     "NoEncryption",
     "ParameterFormat",
     "PrivateFormat",
