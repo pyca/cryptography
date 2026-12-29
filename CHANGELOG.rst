@@ -32,6 +32,11 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
+* :meth:`~cryptography.x509.Name.from_rfc4514_string` now decodes values
+  written as ``#`` followed by hex digits as the BER encoding of the value, as
+  :rfc:`4514` requires. Previously the tag and length were included in the
+  value. Hex digits that are not a valid encoding of a string, such as
+  ``CN=#616263``, now raise ``ValueError``.
 * ``get_provisioning_uri`` on
   :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
   :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now encodes

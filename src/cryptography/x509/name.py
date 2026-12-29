@@ -474,7 +474,7 @@ class _RFC4514NameParser:
 
         return RelativeDistinguishedName(nas)
 
-    def _parse_na(self) -> NameAttribute[str]:
+    def _parse_na(self) -> NameAttribute[str] | NameAttribute[bytes]:
         if self._OID_RE.match(self._data, pos=self._idx):
             oid_value = self._read_re(self._OID_RE, "an attribute type")
             oid = ObjectIdentifier(oid_value)
@@ -494,9 +494,15 @@ class _RFC4514NameParser:
         self._read_char("=")
         if self._peek() == "#":
             value = self._read_re(self._HEXSTRING_RE, "a hex string")
-            value = binascii.unhexlify(value[1:]).decode()
-        else:
-            raw_value = self._read_re(self._STRING_RE, "a value")
-            value = _unescape_dn_value(raw_value)
+            # RFC 4514 Section 2.4 defines the hex digits as the BER encoding
+            # of the value, including its tag and length.
+            try:
+                return rust_x509.parse_name_attribute_value(
+                    oid, binascii.unhexlify(value[1:])
+                )
+            except TypeError as e:
+                # A BIT STRING is only allowed for some attribute types.
+                raise ValueError(str(e)) from e
 
-        return NameAttribute(oid, value)
+        raw_value = self._read_re(self._STRING_RE, "a value")
+        return NameAttribute(oid, _unescape_dn_value(raw_value))
