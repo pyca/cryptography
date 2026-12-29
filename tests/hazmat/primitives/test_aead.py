@@ -4,10 +4,13 @@
 
 
 import binascii
+import itertools
 import mmap
 import os
 import sys
+import threading
 import typing
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -43,6 +46,48 @@ def large_mmap(length: int = 2**32):
     # Silencing mypy prot argument warning on Windows, even though this
     # function is only used in non-Windows-based tests.
     return mmap.mmap(-1, length, prot=mmap.PROT_READ)  # type: ignore[call-arg,attr-defined,unused-ignore]
+
+
+def _check_context_reuse(cls, key, nonce_lengths):
+    # Contexts are reused across operations on an object. Whatever sequence of
+    # operations came before, the result must match that of a new object.
+    aead = cls(key)
+    # 4096 is large enough that the GIL is released.
+    for nonce_len, length, aad in itertools.product(
+        nonce_lengths, [0, 1, 16, 77, 4096], [None, b"", b"a" * 21]
+    ):
+        nonce = os.urandom(nonce_len)
+        data = os.urandom(length)
+        ct = cls(key).encrypt(nonce, data, aad)
+        # encrypt after decrypt (or a new object), then encrypt after encrypt
+        assert aead.encrypt(nonce, data, aad) == ct
+        assert aead.encrypt(nonce, data, aad) == ct
+        # decrypt after encrypt, then decrypt after decrypt
+        assert aead.decrypt(nonce, ct, aad) == data
+        assert aead.decrypt(nonce, ct, aad) == data
+        # A failure must not affect later operations, nor may a tag from an
+        # earlier operation be accepted.
+        with pytest.raises(InvalidTag):
+            aead.decrypt(nonce, ct[:-1] + bytes([ct[-1] ^ 1]), aad)
+        assert aead.decrypt(nonce, ct, aad) == data
+
+
+def _check_concurrent_use(cls, key):
+    aead = cls(key)
+    num_threads = 4
+    barrier = threading.Barrier(num_threads)
+
+    def worker(i):
+        # Large enough that the GIL is released during each operation.
+        data = bytes([i]) * 8192
+        barrier.wait()
+        for n in range(200):
+            nonce = bytes([i]) + n.to_bytes(11, "big")
+            ct = aead.encrypt(nonce, data, None)
+            assert aead.decrypt(nonce, ct, None) == data
+
+    with ThreadPoolExecutor(num_threads) as executor:
+        list(executor.map(worker, range(num_threads)))
 
 
 @pytest.mark.skipif(
@@ -189,6 +234,15 @@ class TestChaCha20Poly1305:
                 assert computed_pt == pt
                 computed_ct = chacha.encrypt(nonce, pt, aad)
                 assert computed_ct == ct + tag
+
+    def test_context_reuse(self):
+        key = ChaCha20Poly1305.generate_key()
+        _check_context_reuse(ChaCha20Poly1305, key, [12])
+
+    def test_concurrent_use(self):
+        _check_concurrent_use(
+            ChaCha20Poly1305, ChaCha20Poly1305.generate_key()
+        )
 
     def test_buffer_protocol(self):
         key = ChaCha20Poly1305.generate_key()
@@ -695,6 +749,17 @@ class TestAESGCM:
 
         with pytest.raises(ValueError):
             AESGCM.generate_key(129)
+
+    @pytest.mark.parametrize("key_size", [128, 192, 256])
+    def test_context_reuse(self, key_size, backend):
+        # FIPS mode only allows 12-byte nonces.
+        nonce_lengths = [12] if backend._fips_enabled else [12, 8, 128, 12]
+        _check_context_reuse(
+            AESGCM, AESGCM.generate_key(key_size), nonce_lengths
+        )
+
+    def test_concurrent_use(self):
+        _check_concurrent_use(AESGCM, AESGCM.generate_key(256))
 
     def test_associated_data_none_equal_to_empty_bytestring(self):
         key = AESGCM.generate_key(128)
