@@ -41,6 +41,8 @@ class InvalidSignature(Exception):
 
 
 class InternalError(Exception):
+    err_code: list[rust_openssl.OpenSSLError]
+
     def __init__(
         self, msg: str, err_code: list[rust_openssl.OpenSSLError]
     ) -> None:

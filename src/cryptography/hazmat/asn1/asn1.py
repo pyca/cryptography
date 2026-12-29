@@ -22,7 +22,7 @@ from cryptography.hazmat.bindings._rust import declarative_asn1
 from cryptography.hazmat.bindings._rust import x509 as rust_x509
 
 if sys.version_info < (3, 10):
-    NoneType = type(None)
+    NoneType: type[None] = type(None)
 else:
     NoneType = types.NoneType  # type: ignore[nonetype-type]
 

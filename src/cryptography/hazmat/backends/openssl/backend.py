@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.padding import (
     PKCS1v15,
 )
 from cryptography.hazmat.primitives.ciphers import (
+    BlockCipherAlgorithm,
     CipherAlgorithm,
 )
 from cryptography.hazmat.primitives.ciphers.algorithms import (
@@ -218,7 +219,9 @@ class Backend:
             return False
         return self.signature_hash_supported(algorithm)
 
-    def cmac_algorithm_supported(self, algorithm) -> bool:
+    def cmac_algorithm_supported(
+        self, algorithm: BlockCipherAlgorithm
+    ) -> bool:
         return self.cipher_supported(
             algorithm, CBC(b"\x00" * algorithm.block_size)
         )

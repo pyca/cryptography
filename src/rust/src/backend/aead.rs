@@ -84,14 +84,25 @@ impl std::ops::Deref for AeadCipher {
     }
 }
 
+enum Direction {
+    Encrypt,
+    Decrypt,
+}
+
 /// Describes how a cipher's key schedule relates to the direction of
 /// operation. This determines how many contexts we pre-key at construction
-/// time.
+/// time, and whether they can be reused across operations.
 pub(crate) enum KeySchedule {
     /// Key setup doesn't depend on direction (the cipher only uses the
     /// forward block cipher, or sets up both at once). A single keyed
     /// context serves both directions.
-    DirectionIndependent,
+    DirectionIndependent {
+        /// Whether setting a new direction and nonce on a used context resets
+        /// all of its per-operation state, so that it can be used again. This
+        /// does not hold for every cipher: OpenSSL's AES-SIV keeps state
+        /// across such a re-initialization.
+        reusable: bool,
+    },
     /// Key setup depends on direction. OpenSSL's OCB chooses its hardware
     /// stream routine at key-setup time based on it, so a context keyed for
     /// one direction cannot be used for the other. (OCB is the only user,
@@ -105,15 +116,23 @@ pub(crate) enum KeySchedule {
 }
 
 /// Pre-keyed contexts with the cipher and key set, but no per-operation
-/// state. Each operation copies the appropriate one and then sets the
-/// direction and nonce on the copy, so the key schedule is computed only once
-/// at construction time.
+/// state. Each operation copies the appropriate one (or reuses an earlier
+/// copy) and then sets the direction and nonce on it, so the key schedule is
+/// computed only once at construction time.
 enum BaseCtxs {
     /// CCM requires the IV and tag lengths to be set before the key, so its
     /// contexts can't be pre-keyed. Every operation initializes a context
     /// from scratch.
     None,
-    Shared(openssl::cipher_ctx::CipherCtx),
+    Shared {
+        base: openssl::cipher_ctx::CipherCtx,
+        /// For reusable contexts, the one from an earlier successful
+        /// operation, if any. Using it saves allocating a context and copying
+        /// `base` into it. The lock is only held to move the context in or
+        /// out, and never waited on: concurrent operations that miss out copy
+        /// `base` instead.
+        spare: Option<std::sync::Mutex<Option<openssl::cipher_ctx::CipherCtx>>>,
+    },
     #[cfg(not(any(
         CRYPTOGRAPHY_IS_LIBRESSL,
         CRYPTOGRAPHY_IS_BORINGSSL,
@@ -126,29 +145,48 @@ enum BaseCtxs {
 }
 
 impl BaseCtxs {
-    fn for_encryption(&self) -> Option<&openssl::cipher_ctx::CipherCtx> {
-        match self {
-            BaseCtxs::None => None,
-            BaseCtxs::Shared(ctx) => Some(ctx),
+    /// Returns a context with the cipher and key set, or `None` if the caller
+    /// has to initialize one from scratch.
+    fn acquire(&self, direction: Direction) -> Option<openssl::cipher_ctx::CipherCtx> {
+        let base = match (self, direction) {
+            (BaseCtxs::None, _) => return None,
+            (BaseCtxs::Shared { base, spare }, _) => {
+                let spare = spare.as_ref().and_then(|s| s.try_lock().ok()?.take());
+                if spare.is_some() {
+                    return spare;
+                }
+                base
+            }
             #[cfg(not(any(
                 CRYPTOGRAPHY_IS_LIBRESSL,
                 CRYPTOGRAPHY_IS_BORINGSSL,
                 CRYPTOGRAPHY_IS_AWSLC
             )))]
-            BaseCtxs::PerDirection { encrypt, .. } => Some(encrypt),
-        }
+            (BaseCtxs::PerDirection { encrypt, .. }, Direction::Encrypt) => encrypt,
+            #[cfg(not(any(
+                CRYPTOGRAPHY_IS_LIBRESSL,
+                CRYPTOGRAPHY_IS_BORINGSSL,
+                CRYPTOGRAPHY_IS_AWSLC
+            )))]
+            (BaseCtxs::PerDirection { decrypt, .. }, Direction::Decrypt) => decrypt,
+        };
+        let mut ctx = openssl::cipher_ctx::CipherCtx::new().ok()?;
+        // Providers prior to OpenSSL 3.2 don't support copying AEAD contexts.
+        ctx.copy(base).ok()?;
+        Some(ctx)
     }
 
-    fn for_decryption(&self) -> Option<&openssl::cipher_ctx::CipherCtx> {
-        match self {
-            BaseCtxs::None => None,
-            BaseCtxs::Shared(ctx) => Some(ctx),
-            #[cfg(not(any(
-                CRYPTOGRAPHY_IS_LIBRESSL,
-                CRYPTOGRAPHY_IS_BORINGSSL,
-                CRYPTOGRAPHY_IS_AWSLC
-            )))]
-            BaseCtxs::PerDirection { decrypt, .. } => Some(decrypt),
+    /// Offers a context back for reuse. This must only be called after a
+    /// successful operation, so that a context in an unknown state is never
+    /// reused.
+    fn release(&self, ctx: openssl::cipher_ctx::CipherCtx) {
+        if let BaseCtxs::Shared {
+            spare: Some(spare), ..
+        } = self
+        {
+            if let Ok(mut spare) = spare.try_lock() {
+                *spare = Some(ctx);
+            }
         }
     }
 }
@@ -177,12 +215,15 @@ impl EvpCipherAead {
         } else {
             let key_buf = key.extract::<CffiBuf<'_>>(py)?;
             match key_schedule {
-                KeySchedule::DirectionIndependent => {
+                KeySchedule::DirectionIndependent { reusable } => {
                     // The direction chosen here is arbitrary; each
-                    // operation sets its own on the copy.
-                    let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
-                    ctx.encrypt_init(Some(&cipher), Some(key_buf.as_bytes()), None)?;
-                    BaseCtxs::Shared(ctx)
+                    // operation sets its own.
+                    let mut base = openssl::cipher_ctx::CipherCtx::new()?;
+                    base.encrypt_init(Some(&cipher), Some(key_buf.as_bytes()), None)?;
+                    BaseCtxs::Shared {
+                        base,
+                        spare: reusable.then(Default::default),
+                    }
                 }
                 #[cfg(not(any(
                     CRYPTOGRAPHY_IS_LIBRESSL,
@@ -291,27 +332,22 @@ impl EvpCipherAead {
         check_length(plaintext)?;
         crate::buf::check_no_overlap(plaintext, buf)?;
 
-        let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
-        let copied = match self.base_ctxs.for_encryption() {
-            Some(base) => ctx.copy(base).is_ok(),
-            None => false,
-        };
-        if !copied {
-            // Copying a pre-keyed context isn't possible: either this is
-            // CCM (which has none), or this OpenSSL doesn't support copying
-            // AEAD contexts (providers prior to OpenSSL 3.2). Initialize a
-            // new context from scratch.
-            ctx = openssl::cipher_ctx::CipherCtx::new()?;
-            let key_buf = self.key.extract::<CffiBuf<'_>>(py)?;
-            if self.is_ccm {
-                ctx.encrypt_init(Some(&self.cipher), None, None)?;
-                ctx.set_iv_length(nonce.as_ref().unwrap().len())?;
-                ctx.set_tag_length(self.tag_len)?;
-                ctx.encrypt_init(None, Some(key_buf.as_bytes()), nonce)?;
-            } else {
-                ctx.encrypt_init(Some(&self.cipher), Some(key_buf.as_bytes()), None)?;
+        let mut ctx = match self.base_ctxs.acquire(Direction::Encrypt) {
+            Some(ctx) => ctx,
+            None => {
+                let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
+                let key_buf = self.key.extract::<CffiBuf<'_>>(py)?;
+                if self.is_ccm {
+                    ctx.encrypt_init(Some(&self.cipher), None, None)?;
+                    ctx.set_iv_length(nonce.as_ref().unwrap().len())?;
+                    ctx.set_tag_length(self.tag_len)?;
+                    ctx.encrypt_init(None, Some(key_buf.as_bytes()), nonce)?;
+                } else {
+                    ctx.encrypt_init(Some(&self.cipher), Some(key_buf.as_bytes()), None)?;
+                }
+                ctx
             }
-        }
+        };
 
         if self.is_ccm {
             ctx.set_data_len(plaintext.len())?;
@@ -343,6 +379,7 @@ impl EvpCipherAead {
                 Ok(())
             },
         )?;
+        self.base_ctxs.release(ctx);
 
         Ok(())
     }
@@ -368,27 +405,22 @@ impl EvpCipherAead {
             (ciphertext_data, tag) = ciphertext.split_at(ciphertext.len() - self.tag_len);
         }
 
-        let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
-        let copied = match self.base_ctxs.for_decryption() {
-            Some(base) => ctx.copy(base).is_ok(),
-            None => false,
-        };
-        if !copied {
-            // Copying a pre-keyed context isn't possible: either this is
-            // CCM (which has none), or this OpenSSL doesn't support copying
-            // AEAD contexts (providers prior to OpenSSL 3.2). Initialize a
-            // new context from scratch.
-            ctx = openssl::cipher_ctx::CipherCtx::new()?;
-            let key_buf = self.key.extract::<CffiBuf<'_>>(py)?;
-            if self.is_ccm {
-                ctx.decrypt_init(Some(&self.cipher), None, None)?;
-                ctx.set_iv_length(nonce.as_ref().unwrap().len())?;
-                ctx.set_tag(tag)?;
-                ctx.decrypt_init(None, Some(key_buf.as_bytes()), nonce)?;
-            } else {
-                ctx.decrypt_init(Some(&self.cipher), Some(key_buf.as_bytes()), None)?;
+        let mut ctx = match self.base_ctxs.acquire(Direction::Decrypt) {
+            Some(ctx) => ctx,
+            None => {
+                let mut ctx = openssl::cipher_ctx::CipherCtx::new()?;
+                let key_buf = self.key.extract::<CffiBuf<'_>>(py)?;
+                if self.is_ccm {
+                    ctx.decrypt_init(Some(&self.cipher), None, None)?;
+                    ctx.set_iv_length(nonce.as_ref().unwrap().len())?;
+                    ctx.set_tag(tag)?;
+                    ctx.decrypt_init(None, Some(key_buf.as_bytes()), nonce)?;
+                } else {
+                    ctx.decrypt_init(Some(&self.cipher), Some(key_buf.as_bytes()), None)?;
+                }
+                ctx
             }
-        }
+        };
 
         if self.is_ccm {
             ctx.set_data_len(ciphertext_data.len())?;
@@ -398,8 +430,8 @@ impl EvpCipherAead {
             }
 
             // Re-initializing with no cipher or key sets the direction
-            // (the copied context may have been keyed for encryption) and
-            // nonce while retaining the key schedule.
+            // (the context may have been keyed for, or last used in, the
+            // other direction) and nonce while retaining the key schedule.
             ctx.decrypt_init(None, None, nonce)?;
             ctx.set_tag(tag)?;
         }
@@ -412,11 +444,17 @@ impl EvpCipherAead {
             ciphertext_data.len() + aad_len,
             || -> CryptographyResult<()> {
                 Self::process_aad(&mut ctx, &aad)?;
-                Self::process_data(&mut ctx, ciphertext_data, buf, is_ccm)
-                    .map_err(|_| exceptions::InvalidTag::new_err(()))?;
+                if Self::process_data(&mut ctx, ciphertext_data, buf, is_ccm).is_err() {
+                    // OpenSSL writes the plaintext before it checks the tag,
+                    // so don't leave unauthenticated data in the caller's
+                    // buffer.
+                    buf.fill(0);
+                    return Err(exceptions::InvalidTag::new_err(()).into());
+                }
                 Ok(())
             },
         )?;
+        self.base_ctxs.release(ctx);
 
         Ok(())
     }
@@ -483,15 +521,24 @@ impl EvpAead {
             b""
         };
 
-        self.ctx
+        if self
+            .ctx
             .decrypt(ciphertext, nonce.unwrap_or(b""), ad, buf)
-            .map_err(|_| exceptions::InvalidTag::new_err(()))?;
+            .is_err()
+        {
+            // EVP_AEAD_CTX_open already clears the output on failure, but
+            // don't rely on that.
+            buf.fill(0);
+            return Err(exceptions::InvalidTag::new_err(()).into());
+        }
 
         Ok(())
     }
 }
 
+// NO-COVERAGE-START
 #[pyo3::pyclass(frozen, module = "cryptography.hazmat.bindings._rust.openssl.aead")]
+// NO-COVERAGE-END
 pub(crate) struct ChaCha20Poly1305 {
     #[cfg(any(CRYPTOGRAPHY_IS_BORINGSSL, CRYPTOGRAPHY_IS_AWSLC))]
     ctx: EvpAead,
@@ -539,7 +586,7 @@ impl ChaCha20Poly1305 {
                         16,
                         false,
                         false,
-                        KeySchedule::DirectionIndependent,
+                        KeySchedule::DirectionIndependent { reusable: true },
                     )?,
                 })
             }
@@ -718,7 +765,7 @@ impl AesGcm {
                 16,
                 false,
                 false,
-                KeySchedule::DirectionIndependent,
+                KeySchedule::DirectionIndependent { reusable: true },
             )?,
         })
     }
@@ -928,7 +975,7 @@ impl AesCcm {
                         tag_length,
                         false,
                         true,
-                        KeySchedule::DirectionIndependent,
+                        KeySchedule::DirectionIndependent { reusable: false },
                     )?,
                     tag_length
                 })
@@ -993,9 +1040,11 @@ impl AesCcm {
         // check_length requires that the length be 2 ** 31 - 1 or smaller.
         check_length(data_bytes)?;
         // For information about computing this, see
-        // https://tools.ietf.org/html/rfc3610#section-2.1
+        // https://tools.ietf.org/html/rfc3610#section-2.1. The length is
+        // encoded in an `l_val` octet field, so the longest message that
+        // can be represented is `2**(8 * l_val) - 1` bytes.
         let l_val = 15 - nonce_bytes.len();
-        let max_length = 1usize.checked_shl(8 * l_val as u32);
+        let max_length = 1usize.checked_shl(8 * l_val as u32).map(|v| v - 1);
         // If `max_length` overflowed, then it's not possible for data to be
         // longer than it.
         if max_length.map(|v| v < data_bytes.len()).unwrap_or(false) {
@@ -1074,9 +1123,11 @@ impl AesCcm {
         }
 
         // For information about computing this, see
-        // https://tools.ietf.org/html/rfc3610#section-2.1
+        // https://tools.ietf.org/html/rfc3610#section-2.1. The length is
+        // encoded in an `l_val` octet field, so the longest message that
+        // can be represented is `2**(8 * l_val) - 1` bytes.
         let l_val = 15 - nonce_bytes.len();
-        let max_length = 1usize.checked_shl(8 * l_val as u32);
+        let max_length = 1usize.checked_shl(8 * l_val as u32).map(|v| v - 1);
         // If `max_length` overflowed, then it's not possible for data to be
         // longer than it.
         let expected_len = data_bytes.len() - self.tag_length;
@@ -1151,7 +1202,7 @@ impl AesSiv {
                         16,
                         true,
                         false,
-                        KeySchedule::DirectionIndependent,
+                        KeySchedule::DirectionIndependent { reusable: false },
                     )?,
                 })
             } else {
@@ -1574,7 +1625,7 @@ impl AesGcmSiv {
                         16,
                         false,
                         false,
-                        KeySchedule::DirectionIndependent,
+                        KeySchedule::DirectionIndependent { reusable: false },
                     )?,
                 })
             }

@@ -17,3 +17,4 @@ Use `uv`, not `pip`, for any Python package installation or environment manageme
 ## Changelog
 
 User-visible changes go in `CHANGELOG.rst` under the unreleased section.
+Only add changelog entries for new features and _significant_ bug fixes.

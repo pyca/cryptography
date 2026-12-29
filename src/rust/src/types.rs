@@ -91,7 +91,6 @@ pub static SERIALIZE_SSH_PUBLIC_KEY: LazyPyImport = LazyPyImport::new(
 
 pub static SIG_OIDS_TO_HASH: LazyPyImport =
     LazyPyImport::new("cryptography.hazmat._oid", &["_SIG_OIDS_TO_HASH"]);
-pub static OID_NAMES: LazyPyImport = LazyPyImport::new("cryptography.hazmat._oid", &["_OID_NAMES"]);
 
 pub static REASON_FLAGS: LazyPyImport = LazyPyImport::new("cryptography.x509", &["ReasonFlags"]);
 pub static ATTRIBUTE: LazyPyImport = LazyPyImport::new("cryptography.x509", &["Attribute"]);
@@ -134,6 +133,8 @@ pub static AUTHORITY_KEY_IDENTIFIER: LazyPyImport =
     LazyPyImport::new("cryptography.x509", &["AuthorityKeyIdentifier"]);
 pub static UNRECOGNIZED_EXTENSION: LazyPyImport =
     LazyPyImport::new("cryptography.x509", &["UnrecognizedExtension"]);
+pub static CUSTOM_EXTENSION_TYPE: LazyPyImport =
+    LazyPyImport::new("cryptography.x509", &["CustomExtensionType"]);
 pub static EXTENSION: LazyPyImport = LazyPyImport::new("cryptography.x509", &["Extension"]);
 pub static EXTENSIONS: LazyPyImport = LazyPyImport::new("cryptography.x509", &["Extensions"]);
 pub static NAME: LazyPyImport = LazyPyImport::new("cryptography.x509", &["Name"]);

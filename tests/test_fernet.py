@@ -141,6 +141,37 @@ class TestFernet:
         with pytest.raises(ValueError):
             Fernet(key)
 
+    @pytest.mark.parametrize(
+        "key",
+        [
+            # Non-zero trailing bits (canonical encoding ends in "des=").
+            "dev0dev0dev0dev0dev0dev0dev0dev0dev0dev0dev=",
+            b"dev0dev0dev0dev0dev0dev0dev0dev0dev0dev0dev=",
+            # Whitespace
+            "dev0dev0dev0dev0dev0dev0dev0dev0dev0dev0des=\n",
+            b" dev0dev0dev0dev0dev0dev0dev0dev0\r\ndev0dev0des=\n",
+        ],
+    )
+    def test_lenient_key(self, key):
+        canonical = Fernet(b"dev0dev0dev0dev0dev0dev0dev0dev0dev0dev0des=")
+        f = Fernet(key)
+        assert f.decrypt(canonical.encrypt(b"abc")) == b"abc"
+
+    def test_lenient_token(self):
+        f = Fernet(Fernet.generate_key())
+        # A 73-byte token, so the encoding ends in "==" with unused bits.
+        token = f.encrypt(b"")
+        assert token.endswith(b"==")
+        alphabet = (
+            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+        )
+        last = alphabet[alphabet.index(token[-3]) + 1]
+        non_canonical = token[:-3] + bytes([last]) + b"=="
+        assert f.decrypt(non_canonical) == b""
+        assert f.decrypt(token + b"\n") == b""
+        assert f.decrypt(token.decode() + "\r\n") == b""
+        assert f.extract_timestamp(token + b"\n") == f.extract_timestamp(token)
+
     def test_extract_timestamp(self):
         f = Fernet(base64.urlsafe_b64encode(b"\x00" * 32))
         current_time = 1526138327
@@ -206,6 +237,16 @@ class TestMultiFernet:
     def test_no_fernets(self):
         with pytest.raises(ValueError):
             MultiFernet([])
+
+    def test_iterable_argument(self):
+        f1 = Fernet(base64.urlsafe_b64encode(b"\x00" * 32))
+        f2 = Fernet(base64.urlsafe_b64encode(b"\x01" * 32))
+        f = MultiFernet(x for x in [f1, f2])
+        assert f.decrypt(f2.encrypt(b"abc")) == b"abc"
+
+    def test_non_fernet_element(self):
+        with pytest.raises(TypeError):
+            MultiFernet(typing.cast(typing.Any, [object()]))
 
     def test_non_iterable_argument(self):
         with pytest.raises(TypeError):

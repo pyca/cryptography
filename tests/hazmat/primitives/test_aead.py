@@ -45,6 +45,28 @@ def large_mmap(length: int = 2**32):
     return mmap.mmap(-1, length, prot=mmap.PROT_READ)  # type: ignore[call-arg,attr-defined,unused-ignore]
 
 
+def _check_context_reuse(cls, key, nonce1, nonce2):
+    # An object keeps the context from its last successful operation for the
+    # next one. The results must match those of new objects.
+    ct1 = cls(key).encrypt(nonce1, b"first message", b"aad")
+    ct2 = cls(key).encrypt(nonce2, b"the second message", None)
+
+    aead = cls(key)
+    # The first operation has no context to reuse, the rest do.
+    assert aead.encrypt(nonce1, b"first message", b"aad") == ct1
+    assert aead.encrypt(nonce2, b"the second message", None) == ct2
+    assert aead.decrypt(nonce1, ct1, b"aad") == b"first message"
+    assert aead.decrypt(nonce2, ct2, None) == b"the second message"
+    assert aead.encrypt(nonce1, b"first message", b"aad") == ct1
+
+    # A context isn't kept after a failure, so the next operation has none to
+    # reuse, and the one after that does.
+    with pytest.raises(InvalidTag):
+        aead.decrypt(nonce2, ct2, b"wrong aad")
+    assert aead.decrypt(nonce2, ct2, None) == b"the second message"
+    assert aead.encrypt(nonce1, b"first message", b"aad") == ct1
+
+
 @pytest.mark.skipif(
     _aead_supported(ChaCha20Poly1305),
     reason="Requires OpenSSL without ChaCha20Poly1305 support",
@@ -190,6 +212,11 @@ class TestChaCha20Poly1305:
                 computed_ct = chacha.encrypt(nonce, pt, aad)
                 assert computed_ct == ct + tag
 
+    def test_context_reuse(self):
+        _check_context_reuse(
+            ChaCha20Poly1305, b"\x00" * 32, b"\x01" * 12, b"\x02" * 12
+        )
+
     def test_buffer_protocol(self):
         key = ChaCha20Poly1305.generate_key()
         chacha = ChaCha20Poly1305(key)
@@ -266,6 +293,7 @@ class TestChaCha20Poly1305:
         buf = bytearray(len(pt))
         with pytest.raises(InvalidTag):
             chacha.decrypt_into(nonce, bytes(corrupted_ct), ad, buf)
+        assert buf == bytearray(len(pt))
 
     @pytest.mark.parametrize("offset", [0, 1, 12, 16])
     def test_encrypt_into_overlapping_buffer(self, offset):
@@ -402,13 +430,29 @@ class TestAESCCM:
         key = AESCCM.generate_key(128)
         aesccm = AESCCM(key)
         pt = b"encrypt me" * 6600
-        # pt can be no more than 65536 bytes when nonce is 13 bytes
+        # pt can be no more than 65535 bytes when nonce is 13 bytes
         nonce = os.urandom(13)
         with pytest.raises(ValueError):
             aesccm.encrypt(nonce, pt, None)
 
         with pytest.raises(ValueError):
             aesccm.decrypt(nonce, pt, None)
+
+    def test_data_longest_encodable_length(self):
+        key = AESCCM.generate_key(128)
+        aesccm = AESCCM(key)
+        # A 13 byte nonce leaves a 2 octet length field in B_0, so the
+        # longest message that can be encoded is 2 ** 16 - 1 bytes.
+        nonce = os.urandom(13)
+        pt = b"\x00" * (2**16 - 1)
+        ct = aesccm.encrypt(nonce, pt, None)
+        assert aesccm.decrypt(nonce, ct, None) == pt
+
+        with pytest.raises(ValueError, match="Data too long for nonce"):
+            aesccm.encrypt(nonce, pt + b"\x00", None)
+
+        with pytest.raises(ValueError, match="Data too long for nonce"):
+            aesccm.decrypt(nonce, ct + b"\x00", None)
 
     @pytest.mark.parametrize(
         ("nonce", "data", "associated_data"),
@@ -545,6 +589,7 @@ class TestAESCCM:
         buf = bytearray(len(pt))
         with pytest.raises(InvalidTag):
             aesccm.decrypt_into(nonce, bytes(corrupted_ct), ad, buf)
+        assert buf == bytearray(len(pt))
 
     def test_decrypt_into_nonce_too_long(self):
         key = AESCCM.generate_key(128)
@@ -678,6 +723,14 @@ class TestAESGCM:
         with pytest.raises(ValueError):
             AESGCM.generate_key(129)
 
+    def test_context_reuse(self):
+        _check_context_reuse(AESGCM, b"\x00" * 32, b"\x01" * 12, b"\x02" * 12)
+
+    def test_context_reuse_nonce_length_change(self, backend):
+        if backend._fips_enabled:
+            pytest.skip("Non-96-bit IVs unsupported in FIPS mode.")
+        _check_context_reuse(AESGCM, b"\x00" * 32, b"\x01" * 12, b"\x02" * 16)
+
     def test_associated_data_none_equal_to_empty_bytestring(self):
         key = AESGCM.generate_key(128)
         aesgcm = AESGCM(key)
@@ -777,6 +830,7 @@ class TestAESGCM:
         buf = bytearray(len(pt))
         with pytest.raises(InvalidTag):
             aesgcm.decrypt_into(nonce, bytes(corrupted_ct), ad, buf)
+        assert buf == bytearray(len(pt))
 
     @pytest.mark.parametrize("offset", [0, 12])
     def test_encrypt_into_overlapping_buffer(self, offset):
@@ -1063,6 +1117,7 @@ class TestAESOCB3:
         buf = bytearray(len(pt))
         with pytest.raises(InvalidTag):
             aesocb3.decrypt_into(nonce, bytes(corrupted_ct), ad, buf)
+        assert buf == bytearray(len(pt))
 
     def test_decrypt_into_data_too_short(self):
         key = AESOCB3.generate_key(128)
@@ -1294,6 +1349,7 @@ class TestAESSIV:
         buf = bytearray(len(pt))
         with pytest.raises(InvalidTag):
             aessiv.decrypt_into(bytes(corrupted_ct), ad, buf)
+        assert buf == bytearray(len(pt))
 
     @pytest.mark.parametrize("offset", [0, 16])
     def test_encrypt_into_overlapping_buffer(self, offset):
@@ -1580,6 +1636,7 @@ class TestAESGCMSIV:
         buf = bytearray(len(pt))
         with pytest.raises(InvalidTag):
             aesgcmsiv.decrypt_into(nonce, bytes(corrupted_ct), ad, buf)
+        assert buf == bytearray(len(pt))
 
     def test_decrypt_into_data_too_short(self):
         key = AESGCMSIV.generate_key(256)

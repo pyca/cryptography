@@ -392,12 +392,17 @@ DSA keys look almost identical but begin with ``ssh-dss`` rather than
     :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
     ,
-    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`
-    , or :class:`MLDSA44Ed25519PublicKey`.
+    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`,
+    :class:`MLDSA44Ed25519PublicKey`,
+    or :class:`MLDSA87P384PublicKey`.
 
     .. versionchanged:: 51.0.0
 
         Added :class:`MLDSA44Ed25519PublicKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added :class:`MLDSA87P384PublicKey`.
 
 
 .. function:: load_ssh_public_key(data)
@@ -483,12 +488,17 @@ An example ECDSA key in OpenSSH format::
     :class:`~cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey`,
     :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
     ,
-    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`
-    or :class:`MLDSA44Ed25519PrivateKey`.
+    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`,
+    :class:`MLDSA44Ed25519PrivateKey`,
+    or :class:`MLDSA87P384PrivateKey`.
 
     .. versionchanged:: 51.0.0
 
         Added :class:`MLDSA44Ed25519PrivateKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added :class:`MLDSA87P384PrivateKey`.
 
 
 .. function:: load_ssh_private_key(data, password, *, unsafe_skip_rsa_key_validation=False)
@@ -586,6 +596,70 @@ An example ECDSA key in OpenSSH format::
         :param format: Must be :attr:`PublicFormat.OpenSSH`.
         :return bytes: Serialized key.
 
+.. class:: MLDSA87P384PrivateKey(mldsa_key, p384_key)
+
+    .. versionadded:: 52.0.0
+
+    An OpenSSH ``ssh-mldsa87-p384`` private key. Combines an
+    :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey`
+    and an
+    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
+    on the :class:`~cryptography.hazmat.primitives.asymmetric.ec.SECP384R1`
+    curve into a single composite key.
+
+    :param mldsa_key: The ML-DSA-87 private key component.
+    :type mldsa_key: :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey`
+
+    :param p384_key: The ECDSA P-384 private key component.
+    :type p384_key: :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
+
+    :raises ValueError: If ``p384_key`` is not on the
+        :class:`~cryptography.hazmat.primitives.asymmetric.ec.SECP384R1`
+        curve.
+
+    .. method:: public_key()
+
+        :returns: :class:`MLDSA87P384PublicKey`
+
+    .. method:: private_bytes(encoding, format, encryption_algorithm)
+
+        Serialize the key in the OpenSSH private key format.
+
+        :param encoding: Must be :attr:`Encoding.PEM`.
+        :param format: Must be :attr:`PrivateFormat.OpenSSH`.
+        :param encryption_algorithm: An instance of an object conforming to
+            the :class:`KeySerializationEncryption` interface.
+        :return bytes: Serialized key.
+
+.. class:: MLDSA87P384PublicKey(mldsa_key, p384_key)
+
+    .. versionadded:: 52.0.0
+
+    An OpenSSH ``ssh-mldsa87-p384`` public key. Combines an
+    :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey`
+    and an
+    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
+    on the :class:`~cryptography.hazmat.primitives.asymmetric.ec.SECP384R1`
+    curve into a single composite key.
+
+    :param mldsa_key: The ML-DSA-87 public key component.
+    :type mldsa_key: :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey`
+
+    :param p384_key: The ECDSA P-384 public key component.
+    :type p384_key: :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
+
+    :raises ValueError: If ``p384_key`` is not on the
+        :class:`~cryptography.hazmat.primitives.asymmetric.ec.SECP384R1`
+        curve.
+
+    .. method:: public_bytes(encoding, format)
+
+        Serialize the key in the OpenSSH public key format.
+
+        :param encoding: Must be :attr:`Encoding.OpenSSH`.
+        :param format: Must be :attr:`PublicFormat.OpenSSH`.
+        :return bytes: Serialized key.
+
 
 OpenSSH Certificate
 ~~~~~~~~~~~~~~~~~~~
@@ -600,9 +674,15 @@ The format used by OpenSSH for certificates, as specified in
     Type alias: A union of public key types supported for SSH
     certificates:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`
-    or
-    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`
+    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey`,
+    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey`,
+    :class:`MLDSA44Ed25519PublicKey`,
+    or :class:`MLDSA87P384PublicKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added :class:`MLDSA44Ed25519PublicKey` and
+        :class:`MLDSA87P384PublicKey`.
 
 .. data:: SSHCertPrivateKeyTypes
 
@@ -611,9 +691,15 @@ The format used by OpenSSH for certificates, as specified in
     Type alias: A union of private key types supported for SSH
     certificates:
     :class:`~cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey`,
-    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`
-    or
-    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`
+    :class:`~cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey`,
+    :class:`~cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey`,
+    :class:`MLDSA44Ed25519PrivateKey`,
+    or :class:`MLDSA87P384PrivateKey`.
+
+    .. versionchanged:: 52.0.0
+
+        Added :class:`MLDSA44Ed25519PrivateKey` and
+        :class:`MLDSA87P384PrivateKey`.
 
 .. function:: load_ssh_public_identity(data)
 
@@ -1035,7 +1121,7 @@ file suffix.
         ...     b"friendlyname", key, cert, None, encryption
         ... )
 
-.. function:: serialize_java_truststore(pkcs12_certs, encryption_algorithm)
+.. function:: serialize_java_truststore(certs, encryption_algorithm)
 
     .. versionadded:: 45.0.0
 

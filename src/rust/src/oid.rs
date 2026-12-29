@@ -5,10 +5,9 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use pyo3::types::PyAnyMethods;
+use pyo3::types::PyDictMethods;
 
 use crate::error::CryptographyResult;
-use crate::types;
 
 #[pyo3::pyclass(frozen, module = "cryptography.hazmat.bindings._rust")]
 pub(crate) struct ObjectIdentifier {
@@ -30,13 +29,11 @@ impl ObjectIdentifier {
     }
 
     #[getter]
-    fn _name<'p>(
-        slf: pyo3::PyRef<'p, Self>,
-        py: pyo3::Python<'p>,
-    ) -> pyo3::PyResult<pyo3::Bound<'p, pyo3::PyAny>> {
-        types::OID_NAMES
-            .get(py)?
-            .call_method1(pyo3::intern!(py, "get"), (slf, "Unknown OID"))
+    fn _name(&self) -> &'static str {
+        cryptography_x509::oid::OID_NAMES
+            .get(&self.oid)
+            .copied()
+            .unwrap_or("Unknown OID")
     }
 
     fn __deepcopy__(
@@ -50,14 +47,10 @@ impl ObjectIdentifier {
         slf: &pyo3::Bound<'py, Self>,
         py: pyo3::Python<'py>,
     ) -> pyo3::PyResult<pyo3::Bound<'py, pyo3::types::PyString>> {
-        let name = Self::_name(slf.borrow(), py)?;
+        let oid = slf.get();
         pyo3::types::PyString::from_fmt(
             py,
-            format_args!(
-                "<ObjectIdentifier(oid={}, name={})>",
-                slf.get().oid,
-                name.extract::<pyo3::pybacked::PyBackedStr>()?
-            ),
+            format_args!("<ObjectIdentifier(oid={}, name={})>", oid.oid, oid._name()),
         )
     }
 
@@ -70,4 +63,16 @@ impl ObjectIdentifier {
         self.oid.hash(&mut hasher);
         hasher.finish()
     }
+}
+
+/// Returns the names of well-known OIDs, for `_OID_NAMES` on the Python side.
+#[pyo3::pyfunction]
+pub(crate) fn _oid_names(
+    py: pyo3::Python<'_>,
+) -> pyo3::PyResult<pyo3::Bound<'_, pyo3::types::PyDict>> {
+    let names = pyo3::types::PyDict::new(py);
+    for (oid, name) in cryptography_x509::oid::OID_NAMES.iter() {
+        names.set_item(ObjectIdentifier { oid: oid.clone() }, name)?;
+    }
+    Ok(names)
 }

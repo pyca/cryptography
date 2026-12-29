@@ -30,14 +30,16 @@ class PaddingContext(metaclass=abc.ABCMeta):
 
 
 def _byte_padding_check(block_size: int) -> None:
-    if not (0 <= block_size <= 2040):
-        raise ValueError("block_size must be in range(0, 2041).")
+    if not (0 < block_size <= 2040):
+        raise ValueError("block_size must be in range(1, 2041).")
 
     if block_size % 8 != 0:
         raise ValueError("block_size must be a multiple of 8.")
 
 
 class PKCS7:
+    block_size: int
+
     def __init__(self, block_size: int):
         _byte_padding_check(block_size)
         self.block_size = block_size
@@ -54,6 +56,8 @@ PaddingContext.register(PKCS7UnpaddingContext)
 
 
 class ANSIX923:
+    block_size: int
+
     def __init__(self, block_size: int):
         _byte_padding_check(block_size)
         self.block_size = block_size

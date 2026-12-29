@@ -10,7 +10,10 @@ use cryptography_x509::pkcs8::EncryptedPrivateKeyInfo;
 
 #[cfg(not(CRYPTOGRAPHY_IS_BORINGSSL))]
 use crate::MIN_DH_MODULUS_SIZE;
-use crate::{ec, pbe, rsa, KeyParsingError, KeyParsingResult, ParsedPrivateKey, ParsedPublicKey};
+use crate::{
+    ec, pbe, rsa, KeyParsingError, KeyParsingResult, ParsedPrivateKey, ParsedPublicKey,
+    MAX_DSA_MODULUS_SIZE,
+};
 
 // RFC 5208 Section 5 (PrivateKeyInfo), extended by RFC 5958 Section 2
 // (OneAsymmetricKey), which adds version v2 and an optional public key.
@@ -34,7 +37,9 @@ const PKCS8_VERSION_V2: u8 = 1;
     CRYPTOGRAPHY_IS_AWSLC,
     CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
 ))]
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Read, asn1::Asn1Write)]
+// NO-COVERAGE-END
 pub enum MlKemPrivateKey {
     #[implicit(0)]
     Seed([u8; 64]),
@@ -46,7 +51,9 @@ pub enum MlKemPrivateKey {
     CRYPTOGRAPHY_IS_AWSLC,
     CRYPTOGRAPHY_OPENSSL_350_OR_GREATER
 ))]
+// NO-COVERAGE-START
 #[derive(asn1::Asn1Read, asn1::Asn1Write)]
+// NO-COVERAGE-END
 pub enum MlDsaPrivateKey {
     #[implicit(0)]
     Seed([u8; 32]),
@@ -98,6 +105,20 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             let q = openssl::bn::BigNum::from_slice(dsa_params.q.as_bytes())?;
             let g = openssl::bn::BigNum::from_slice(dsa_params.g.as_bytes())?;
 
+            // The modular exponentiation below is super-linear in the
+            // size of the parameters, which are not yet validated at
+            // this point, so reject oversized parameters before
+            // performing it on attacker-controlled input. 4096 bits is
+            // the largest DSA modulus supported elsewhere in this
+            // library (see `check_dsa_parameters`), and in a valid key
+            // both `g` and the private key are smaller than `p`.
+            if p.num_bits() > MAX_DSA_MODULUS_SIZE as i32
+                || g.num_bits() > p.num_bits()
+                || dsa_private_key.num_bits() > p.num_bits()
+            {
+                return Err(KeyParsingError::InvalidKey);
+            }
+
             let mut bn_ctx = openssl::bn::BigNumContext::new()?;
             let mut pub_key = openssl::bn::BigNum::new()?;
             // This can fail with malformed parameters (e.g. p == 0), in which
@@ -131,7 +152,8 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
                 key_bytes,
                 openssl::pkey::Id::X25519,
-            )?;
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
         #[cfg(not(any(
@@ -141,10 +163,9 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
         )))]
         AlgorithmParameters::X448 => {
             let key_bytes = asn1::parse_single(k.private_key)?;
-            let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
-                key_bytes,
-                openssl::pkey::Id::X448,
-            )?;
+            let pkey =
+                openssl::pkey::PKey::private_key_from_raw_bytes(key_bytes, openssl::pkey::Id::X448)
+                    .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
         AlgorithmParameters::Ed25519 => {
@@ -152,7 +173,8 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
                 key_bytes,
                 openssl::pkey::Id::ED25519,
-            )?;
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
         #[cfg(not(any(
@@ -165,7 +187,8 @@ fn parse_private_key_inner(k: &PrivateKeyInfo<'_>) -> KeyParsingResult<ParsedPri
             let pkey = openssl::pkey::PKey::private_key_from_raw_bytes(
                 key_bytes,
                 openssl::pkey::Id::ED448,
-            )?;
+            )
+            .map_err(|_| KeyParsingError::InvalidKey)?;
             Ok(ParsedPrivateKey::Pkey(pkey))
         }
 
@@ -313,7 +336,8 @@ fn pkcs5_pbe_decrypt(
         params.salt,
         params.iterations,
         key_iv_len,
-    )?;
+    )
+    .map_err(|_| KeyParsingError::InvalidKey)?;
 
     let key = &key_iv[..cipher.key_len()];
     let iv = &key_iv[cipher.key_len()..];
@@ -422,7 +446,9 @@ pub fn parse_encrypted_private_key(
                         .iteration_count
                         .try_into()
                         .map_err(|_| KeyParsingError::InvalidKey)?;
-                    if iterations < 1 {
+                    // OpenSSL takes the iteration count as a C int, and
+                    // rust-openssl panics if it does not fit.
+                    if !(1..=i32::MAX as usize).contains(&iterations) {
                         return Err(KeyParsingError::InvalidKey);
                     }
                     openssl::pkcs5::pbkdf2_hmac(
@@ -445,7 +471,8 @@ pub fn parse_encrypted_private_key(
                         scrypt_params.parallelization_parameter,
                         (usize::MAX / 2).try_into().unwrap(),
                         &mut key,
-                    )?;
+                    )
+                    .map_err(|_| KeyParsingError::InvalidKey)?;
                     key
                 }
                 _ => {

@@ -48,9 +48,14 @@ class RFC822Name(GeneralName):
             raise TypeError("value must be string")
 
         name, address = parseaddr(value)
-        if name or not address:
-            # parseaddr has found a name (e.g. Name <email>) or the entire
-            # value is an empty string.
+        if name or not address or address != value or not value.isprintable():
+            # parseaddr has found a name (e.g. Name <email>), the entire value
+            # is an empty string, or the value is not the mailbox that was
+            # validated. parseaddr normalizes away angle brackets and
+            # whitespace and keeps only the first address of a comma separated
+            # list, and it passes control characters through untouched, so
+            # without these checks a value that is not an RFC 2821 Mailbox is
+            # stored and encoded verbatim.
             raise ValueError("Invalid rfc822name value")
 
         self._value = value

@@ -23,7 +23,7 @@ use cryptography_x509::extensions::{
 };
 use cryptography_x509::name::GeneralName;
 use cryptography_x509::oid::{
-    AUTHORITY_KEY_IDENTIFIER_OID, NAME_CONSTRAINTS_OID, SUBJECT_ALTERNATIVE_NAME_OID,
+    AUTHORITY_KEY_IDENTIFIER_OID, NAME_CONSTRAINTS_OID, OID_NAMES, SUBJECT_ALTERNATIVE_NAME_OID,
     SUBJECT_KEY_IDENTIFIER_OID,
 };
 
@@ -91,9 +91,10 @@ impl<B: CryptoOps> Display for ValidationError<'_, B> {
                 write!(f, "candidates exhausted: {inner}")
             }
             ValidationErrorKind::Malformed(err) => err.fmt(f),
-            ValidationErrorKind::ExtensionError { oid, reason } => {
-                write!(f, "invalid extension: {oid}: {reason}")
-            }
+            ValidationErrorKind::ExtensionError { oid, reason } => match OID_NAMES.get(oid) {
+                Some(name) => write!(f, "invalid extension: {name} ({oid}): {reason}"),
+                None => write!(f, "invalid extension: {oid}: {reason}"),
+            },
             ValidationErrorKind::FatalError(err) => write!(f, "fatal error: {err}"),
             ValidationErrorKind::Other(err) => write!(f, "{err}"),
         }
@@ -242,6 +243,12 @@ impl<'a, 'chain> NameChain<'a, 'chain> {
         }
     }
 
+    /// Evaluates `constraints` against the names of the certificates below
+    /// this one in the path.
+    ///
+    /// RFC 5280 4.2.1.10 scopes a nameConstraints extension to "subsequent
+    /// certificates in a certification path", so the certificate that carries
+    /// the constraints is not evaluated against its own names.
     fn evaluate_constraints<B: CryptoOps>(
         &self,
         constraints: &NameConstraints<'chain, Asn1Read>,
@@ -249,8 +256,17 @@ impl<'a, 'chain> NameChain<'a, 'chain> {
     ) -> ValidationResult<'chain, (), B> {
         if let Some(child) = self.child {
             child.evaluate_constraints(constraints, budget)?;
+            child.evaluate_sans(constraints, budget)?;
         }
 
+        Ok(())
+    }
+
+    fn evaluate_sans<B: CryptoOps>(
+        &self,
+        constraints: &NameConstraints<'chain, Asn1Read>,
+        budget: &mut Budget,
+    ) -> ValidationResult<'chain, (), B> {
         for san in self.sans.iter().flat_map(|sans| sans.clone()) {
             // If there are no applicable constraints, the SAN is considered valid so the default is true.
             let mut permit = true;
@@ -375,7 +391,13 @@ impl<'a, 'chain, B: CryptoOps> ChainBuilder<'a, 'chain, B> {
             .get_by_subject(&cert.certificate().tbs_cert.issuer)
             .iter()
             .chain(self.intermediates.iter().filter(|&candidate| {
+                // A certificate can't issue itself in a path: had it been
+                // trusted, `build_chain_inner` would already have ended the
+                // path. Without this check, a self-signed certificate among
+                // the intermediates is tried as its own issuer until the
+                // depth limit is reached.
                 candidate.certificate().subject() == cert.certificate().issuer()
+                    && candidate != cert
             }))
             .collect();
 
@@ -549,8 +571,13 @@ impl<'a, 'chain, B: CryptoOps> ChainBuilder<'a, 'chain, B> {
         Err(ValidationError::new(
             ValidationErrorKind::CandidatesExhausted(last_err.map_or_else(
                 || {
+                    // No certificate in the store or the intermediates has
+                    // a subject matching the working certificate's issuer.
+                    // Other paths may have failed for other reasons, but only
+                    // the last attempted one is reported.
                     Box::new(ValidationError::new(ValidationErrorKind::Other(
-                        "all candidates exhausted with no interior errors".to_string(),
+                        "no issuer candidate found for a certificate on the last attempted path"
+                            .to_string(),
                     )))
                 },
                 |e| match e {
@@ -620,7 +647,16 @@ mod tests {
         });
         assert_eq!(
             err.to_string(),
-            "invalid extension: 2.5.29.17: duplicate extension"
+            "invalid extension: subjectAltName (2.5.29.17): duplicate extension"
+        );
+
+        let err = ValidationError::<PublicKeyErrorOps>::new(ValidationErrorKind::ExtensionError {
+            oid: asn1::oid!(1, 2, 3, 4),
+            reason: "duplicate extension",
+        });
+        assert_eq!(
+            err.to_string(),
+            "invalid extension: 1.2.3.4: duplicate extension"
         );
 
         let err =
@@ -679,6 +715,23 @@ qolIOwIgCaIgj9ipK0Q0p+45UJiq+L/ncrxsweJkFq/UYubzhX0=
         .unwrap()
     }
 
+    // A certificate issued by the CA in `looping_ca_pem`. `NullOps` doesn't
+    // check signatures, so it is signed by an unrelated key.
+    fn leaf_pem() -> pem::Pem {
+        pem::parse(
+            "-----BEGIN CERTIFICATE-----
+MIIBHTCBw6ADAgECAgECMAoGCCqGSM49BAMCMCExHzAdBgNVBAMMFmxvb3Bpbmcg
+c2VsZi1zaWduZWQgQ0EwHhcNMjMxMjMxMDAwMDAwWhcNMjQwMTMxMDAwMDAwWjAP
+MQ0wCwYDVQQDDARsZWFmMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEJj4OBygz
+RTD8s+wMjo7lfkMaAQjIqJdD5Sn0Peefl5Ex5pHWFGG84sZq+oRn+b3y6hoLfZAh
+9W8nWEK9YOnHVzAKBggqhkjOPQQDAgNJADBGAiEAhAbKnuobdH35z29Mrv8t1dlz
+BBzqYKjAi1CmOZHfk/wCIQDXc3SlfzNdpymHmORIB4lpQPAw3BNyu78j1YSuB/sw
+Kw==
+-----END CERTIFICATE-----",
+        )
+        .unwrap()
+    }
+
     /// Exercises our pathlen overflow error scenario.
     ///
     /// This condition is logically unreachable from Python, since
@@ -691,13 +744,15 @@ qolIOwIgCaIgj9ipK0Q0p+45UJiq+L/ncrxsweJkFq/UYubzhX0=
     /// an overflow on the immediate chain building step.
     #[test]
     fn test_build_chain_inner_depth_overflow() {
-        let pem = looping_ca_pem();
-        let ca = asn1::parse_single::<Certificate<'_>>(pem.contents()).unwrap();
-        let ca_exts = ca.extensions().ok().unwrap();
+        let ca_pem = looping_ca_pem();
+        let ca = asn1::parse_single::<Certificate<'_>>(ca_pem.contents()).unwrap();
+        let leaf_pem = leaf_pem();
+        let leaf = asn1::parse_single::<Certificate<'_>>(leaf_pem.contents()).unwrap();
+        let leaf_exts = leaf.extensions().ok().unwrap();
 
-        // The same self-issued CA is both the working certificate and its own
-        // (only) candidate issuer, so the search recurses on itself.
-        let working = VerificationCertificate::<NullOps>::new(&ca, ());
+        // The CA is the leaf's only candidate issuer, so the depth overflows
+        // on the first step.
+        let working = VerificationCertificate::<NullOps>::new(&leaf, ());
         let intermediates = [VerificationCertificate::<NullOps>::new(&ca, ())];
         let store: Store<'_, NullOps> = Store::new([]);
 
@@ -713,11 +768,11 @@ qolIOwIgCaIgj9ipK0Q0p+45UJiq+L/ncrxsweJkFq/UYubzhX0=
             signature_checks: usize::MAX,
         };
 
-        let name_chain = NameChain::new::<NullOps>(None, &ca_exts, false)
+        let name_chain = NameChain::new::<NullOps>(None, &leaf_exts, false)
             .ok()
             .unwrap();
         let err = builder
-            .build_chain_inner(&working, u8::MAX, &ca_exts, name_chain, &mut budget)
+            .build_chain_inner(&working, u8::MAX, &leaf_exts, name_chain, &mut budget)
             .unwrap_err();
 
         assert!(matches!(

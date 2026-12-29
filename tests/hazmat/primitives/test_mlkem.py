@@ -11,6 +11,7 @@ import pytest
 
 from cryptography.exceptions import _Reasons
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import mlkem
 from cryptography.hazmat.primitives.asymmetric.mlkem import (
     MLKEM768PrivateKey,
     MLKEM768PublicKey,
@@ -67,6 +68,8 @@ ML_KEM_VARIANTS = [
     skip_message="Requires a backend without ML-KEM support",
 )
 def test_mlkem_unsupported():
+    assert not mlkem.is_supported()
+
     with raises_unsupported_algorithm(
         _Reasons.UNSUPPORTED_PUBLIC_KEY_ALGORITHM
     ):
@@ -103,6 +106,9 @@ def test_mlkem_unsupported():
     skip_message="Requires a backend with ML-KEM support",
 )
 class TestMLKEM:
+    def test_is_supported(self):
+        assert mlkem.is_supported()
+
     @pytest.mark.parametrize("variant", ML_KEM_VARIANTS)
     def test_encapsulate_decapsulate(self, variant):
         key = variant.private_key_class.generate()

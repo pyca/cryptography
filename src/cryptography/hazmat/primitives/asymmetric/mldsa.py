@@ -12,6 +12,16 @@ from cryptography.hazmat.primitives import _serialization
 from cryptography.utils import Buffer
 
 
+def is_supported() -> bool:
+    """
+    Returns ``True`` if ML-DSA is supported by the backend
+    ``cryptography`` is using, and ``False`` otherwise.
+    """
+    from cryptography.hazmat.backends.openssl.backend import backend
+
+    return backend.mldsa_supported()
+
+
 class MLDSA44PublicKey(metaclass=abc.ABCMeta):
     @classmethod
     def from_public_bytes(cls, data: bytes) -> MLDSA44PublicKey:

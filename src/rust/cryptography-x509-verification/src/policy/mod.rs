@@ -5,6 +5,7 @@
 mod extension;
 
 use std::collections::HashSet;
+use std::fmt::Display;
 use std::ops::{Deref, Range};
 use std::sync::{Arc, LazyLock};
 
@@ -224,6 +225,15 @@ impl Subject<'_> {
     /// match this `Subject`.
     pub fn matches(&self, san: &SubjectAlternativeName<'_>) -> bool {
         san.clone().any(|gn| self.subject_alt_name_matches(&gn))
+    }
+}
+
+impl Display for Subject<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DNS(name) => f.write_str(name.as_str()),
+            Self::IP(addr) => addr.fmt(f),
+        }
     }
 }
 
@@ -585,7 +595,14 @@ impl<'a, B: CryptoOps> Policy<'a, B> {
             let rsa_key: Pkcs1RsaPublicKey<'_> =
                 asn1::parse_single(issuer_spki.subject_public_key.as_bytes())?;
 
-            if rsa_key.n.as_bytes().len() * 8 < self.minimum_rsa_modulus {
+            // The modulus is DER encoded, so it may have a leading zero
+            // byte that doesn't count towards its size.
+            let n = rsa_key.n.as_bytes();
+            let n = n.strip_prefix(&[0]).unwrap_or(n);
+            let n_bits = n
+                .first()
+                .map_or(0, |b| n.len() * 8 - b.leading_zeros() as usize);
+            if n_bits < self.minimum_rsa_modulus {
                 return Err(ValidationError::new(ValidationErrorKind::Other(
                     "RSA key is too weak".into(),
                 )));
@@ -635,9 +652,9 @@ fn permits_subject_alternative_name<'chain, B: CryptoOps>(
     };
 
     if !subject.matches(san) {
-        return Err(ValidationError::new(ValidationErrorKind::Other(
-            "leaf certificate has no matching subjectAltName".into(),
-        )));
+        return Err(ValidationError::new(ValidationErrorKind::Other(format!(
+            "leaf certificate has no matching subjectAltName for {subject}"
+        ))));
     }
 
     Ok(())

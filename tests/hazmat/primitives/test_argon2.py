@@ -6,6 +6,7 @@
 import base64
 import binascii
 import os
+import threading
 
 import pytest
 
@@ -154,6 +155,41 @@ class TestArgon2:
         )
         with pytest.raises(MemoryError):
             argon2.derive(b"password")
+
+    def test_concurrent_multi_lane_derive(self, clazz):
+        # Concurrent multi-lane derivations used to deadlock in OpenSSL's
+        # shared thread pool. Daemon threads so a regression fails the test
+        # instead of hanging the interpreter.
+        lanes = 4
+        expected = clazz(
+            salt=b"salt" * 4,
+            length=32,
+            iterations=1,
+            lanes=lanes,
+            memory_cost=8 * lanes,
+        ).derive(b"password")
+        results: list[bytes] = []
+
+        def derive() -> None:
+            results.append(
+                clazz(
+                    salt=b"salt" * 4,
+                    length=32,
+                    iterations=1,
+                    lanes=lanes,
+                    memory_cost=8 * lanes,
+                ).derive(b"password")
+            )
+
+        threads = [
+            threading.Thread(target=derive, daemon=True) for _ in range(4)
+        ]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=30)
+            assert not t.is_alive()
+        assert results == [expected] * len(threads)
 
     def test_already_finalized(self, clazz):
         argon2id = clazz(

@@ -139,8 +139,10 @@ mod _rust {
     use crate::exceptions::exceptions;
     #[pymodule_export]
     use crate::fernet::fernet_mod;
+    // stable and nightly rustfmt disagree on import ordering
+    #[rustfmt::skip]
     #[pymodule_export]
-    use crate::oid::ObjectIdentifier;
+    use crate::oid::{_oid_names, ObjectIdentifier};
     #[pymodule_export]
     use crate::padding::{
         ANSIX923PaddingContext, ANSIX923UnpaddingContext, PKCS7PaddingContext,
@@ -175,7 +177,9 @@ mod _rust {
             load_pem_x509_certificates, Certificate,
         };
         #[pymodule_export]
-        use crate::x509::common::{encode_extension_value, encode_name_bytes, parse_name_bytes};
+        use crate::x509::common::{
+            encode_extension_value, encode_name_bytes, parse_name_attribute_value, parse_name_bytes,
+        };
         #[pymodule_export]
         use crate::x509::crl::{
             create_revoked_certificate, create_x509_crl, load_der_x509_crl, load_pem_x509_crl,

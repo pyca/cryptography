@@ -12,6 +12,7 @@ TYPES = """
 typedef ... BIO;
 typedef ... BIO_METHOD;
 typedef ... BIO_ADDR;
+static const long Cryptography_HAS_BIO_ADDR;
 """
 
 FUNCTIONS = """
@@ -35,6 +36,19 @@ void BIO_ADDR_free(BIO_ADDR *);
 """
 
 CUSTOMIZATIONS = """
+#ifdef OPENSSL_NO_SOCK
+static const long Cryptography_HAS_BIO_ADDR = 0;
+BIO_ADDR *BIO_ADDR_new(void) {
+    return NULL;
+}
+
+void BIO_ADDR_free(BIO_ADDR *ptr) {
+    (void)ptr;
+}
+#else
+static const long Cryptography_HAS_BIO_ADDR = 1;
+#endif
+
 #if CRYPTOGRAPHY_IS_LIBRESSL || CRYPTOGRAPHY_IS_BORINGSSL \
     || CRYPTOGRAPHY_IS_AWSLC
 

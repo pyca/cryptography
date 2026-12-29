@@ -89,6 +89,8 @@ ML_DSA_VARIANTS = [
     skip_message="Requires a backend without ML-DSA support",
 )
 def test_mldsa_unsupported():
+    assert not mldsa.is_supported()
+
     with raises_unsupported_algorithm(
         _Reasons.UNSUPPORTED_PUBLIC_KEY_ALGORITHM
     ):
@@ -140,6 +142,9 @@ def test_mldsa_unsupported():
     skip_message="Requires a backend with ML-DSA support",
 )
 class TestMLDSA:
+    def test_is_supported(self):
+        assert mldsa.is_supported()
+
     @pytest.mark.parametrize("variant", ML_DSA_VARIANTS)
     def test_sign_verify(self, variant):
         key = variant.private_key_class.generate()
