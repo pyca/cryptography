@@ -676,6 +676,10 @@ impl BaseArgon2 {
         })?;
 
         let salt = pyo3::types::PyBytes::new(py, &salt_bytes);
+        // `BaseArgon2::new` rejects out-of-range parameters with `ValueError`,
+        // which is right when a caller picked them. Here they come from the
+        // encoded string, so report them the way every other defect in it is
+        // reported: code verifying a password catches `InvalidKey`.
         let mut argon2 = BaseArgon2::new(
             py,
             salt.into(),
@@ -685,7 +689,17 @@ impl BaseArgon2 {
             memory_cost,
             None,
             secret,
-        )?;
+        )
+        .map_err(|e| match e {
+            CryptographyError::Py(err)
+                if err.is_instance_of::<pyo3::exceptions::PyValueError>(py) =>
+            {
+                CryptographyError::from(exceptions::InvalidKey::new_err(
+                    "Invalid parameters in PHC string.",
+                ))
+            }
+            e => e,
+        })?;
 
         let derived_key = argon2.derive(py, variant, key_material)?;
         let derived_bytes = derived_key.as_bytes();
