@@ -761,7 +761,7 @@ Custom X.509 Vectors
 * ``bad_country.pem`` - A certificate with country name and jurisdiction
   country name values in its subject and issuer distinguished names which
   are longer than 2 characters.
-* ``signature_unused_bits_ca.pem`` - A self-signed EC (secp256r1) CA
+* ``signature_unused_bits_ca.pem`` - A self-signed EC (``secp256r1``) CA
   certificate. It is the issuer of ``signature_unused_bits.pem`` and
   ``crl_signature_unused_bits.pem``.
 * ``signature_unused_bits.pem`` - A certificate issued by
@@ -877,7 +877,7 @@ Custom X.509 Request Vectors
   extension and a PKCS#9 extension request attribute with a critical CA basic
   constraints extension.
 * ``signature_unused_bits.pem`` - A certificate signing request with an EC
-  (secp256r1) key whose signature ``BIT STRING`` declares a non-zero number
+  (``secp256r1``) key whose signature ``BIT STRING`` declares a non-zero number
   of unused bits. The signature is otherwise valid.
 
 Custom X.509 Certificate Revocation List Vectors
