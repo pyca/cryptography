@@ -300,7 +300,8 @@ Padding
     .. attribute:: MAX_LENGTH
 
         Pass this attribute to ``salt_length`` to get the maximum salt length
-        available.
+        available. When verifying, signatures with a shorter salt are rejected.
+        Use :attr:`AUTO` to accept any salt length.
 
     .. attribute:: DIGEST_LENGTH
 

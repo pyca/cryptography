@@ -547,6 +547,48 @@ class TestRSASignature:
         signature = private_key.sign(msg, pss, hash_alg)
         public_key.verify(signature, msg, pss, hash_alg)
 
+    # The encoded message of a 1025-bit key is a byte shorter than its modulus.
+    @pytest.mark.parametrize(
+        ("key", "max_length"),
+        [(RSA_KEY_1024, 94), (RSA_KEY_1025, 94), (RSA_KEY_2048, 222)],
+    )
+    @pytest.mark.skip_fips(reason="Unsupported key size in FIPS mode.")
+    def test_pss_verify_max_length(self, key, max_length):
+        private_key = key.private_key(unsafe_skip_rsa_key_validation=True)
+        public_key = private_key.public_key()
+
+        def pss(salt_length):
+            return padding.PSS(
+                mgf=padding.MGF1(hashes.SHA256()), salt_length=salt_length
+            )
+
+        for salt_length in (max_length, padding.PSS.MAX_LENGTH):
+            signature = private_key.sign(
+                b"some data", pss(salt_length), hashes.SHA256()
+            )
+            for expected in (max_length, padding.PSS.MAX_LENGTH):
+                public_key.verify(
+                    signature, b"some data", pss(expected), hashes.SHA256()
+                )
+
+        for salt_length in (0, 32, max_length - 1):
+            signature = private_key.sign(
+                b"some data", pss(salt_length), hashes.SHA256()
+            )
+            public_key.verify(
+                signature,
+                b"some data",
+                pss(padding.PSS.AUTO),
+                hashes.SHA256(),
+            )
+            with pytest.raises(InvalidSignature):
+                public_key.verify(
+                    signature,
+                    b"some data",
+                    pss(padding.PSS.MAX_LENGTH),
+                    hashes.SHA256(),
+                )
+
     def test_pss_digest_length(self, rsa_key_2048):
         private_key = rsa_key_2048
         signature = private_key.sign(

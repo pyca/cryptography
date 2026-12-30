@@ -17,6 +17,13 @@ Changelog
   raise ``ValueError`` when the result does not exist, for example for a public
   exponent of 3 when 3 divides ``p - 1``. Previously they returned a wrong
   value.
+* Fixed a regression in 42.0.0 where verifying an RSA signature with
+  :attr:`PSS.MAX_LENGTH
+  <cryptography.hazmat.primitives.asymmetric.padding.PSS.MAX_LENGTH>` accepted
+  a salt of any length. Signatures whose salt is shorter than the maximum are
+  now rejected again. Use :attr:`PSS.AUTO
+  <cryptography.hazmat.primitives.asymmetric.padding.PSS.AUTO>` to accept any
+  salt length.
 
 * Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
   and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
