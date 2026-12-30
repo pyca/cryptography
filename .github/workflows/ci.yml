@@ -140,7 +140,10 @@ jobs:
 
   distros:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
-    container: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
+    container:
+      image: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
+      # register-qemu-arm needs this
+      options: ${{ endsWith(matrix.IMAGE.IMAGE, ':armv7l') && '--privileged' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -163,6 +166,10 @@ jobs:
     env:
       RUSTUP_HOME: /root/.rustup
     steps:
+      - name: Run 32-bit ARM code under QEMU if the CPU can't
+        run: register-qemu-arm
+        shell: busybox-static sh -e {0}
+        if: endsWith(matrix.IMAGE.IMAGE, ':armv7l')
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
         with:
