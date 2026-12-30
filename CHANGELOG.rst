@@ -12,6 +12,11 @@ Changelog
   :class:`~cryptography.hazmat.primitives.padding.ANSIX923` now raise
   ``ValueError`` for a ``block_size`` of zero. Previously a zero block size
   was accepted and padding or unpadding panicked.
+* :func:`~cryptography.hazmat.primitives.asymmetric.rsa.rsa_recover_private_exponent`
+  and :func:`~cryptography.hazmat.primitives.asymmetric.rsa.rsa_crt_iqmp` now
+  raise ``ValueError`` when the result does not exist, for example for a public
+  exponent of 3 when 3 divides ``p - 1``. Previously they returned a wrong
+  value.
 
 * Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
   and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
