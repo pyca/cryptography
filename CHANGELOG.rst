@@ -17,6 +17,11 @@ Changelog
   and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
   to check whether ML-DSA and ML-KEM are supported by the backend
   ``cryptography`` is using.
+* Added
+  :data:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAPrivateKeyTypes`
+  and
+  :data:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAPublicKeyTypes`,
+  type aliases for the unions of all ML-DSA private and public key types.
 * Added support for OpenSSH ``ssh-mldsa44-ed25519`` keys in SSH certificates.
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificateBuilder`
   can now issue certificates for these keys and sign certificates with them,
