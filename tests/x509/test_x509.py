@@ -6756,6 +6756,9 @@ class TestNameAttribute:
         # unicode string of length 2, but > 2 bytes
         with pytest.raises(ValueError):
             x509.NameAttribute(NameOID.COUNTRY_NAME, "\U0001f37a\U0001f37a")
+        # one character, but 2 bytes
+        with pytest.raises(ValueError):
+            x509.NameAttribute(NameOID.COUNTRY_NAME, "\u00c4")
 
         with pytest.raises(ValueError):
             x509.NameAttribute(NameOID.JURISDICTION_COUNTRY_NAME, "Too Long")
