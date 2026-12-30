@@ -285,7 +285,9 @@ fn parse_dh_private_key(
     }
 
     let dh = openssl::dh::Dh::from_pqg(p, q, g)?;
-    let dh = dh.set_private_key(dh_private_key)?;
+    let dh = dh
+        .set_private_key(dh_private_key)
+        .map_err(|_| KeyParsingError::InvalidKey)?;
     Ok(openssl::pkey::PKey::from_dh(dh)?)
 }
 

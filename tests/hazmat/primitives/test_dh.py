@@ -409,6 +409,18 @@ class TestDH:
         with pytest.raises(ValueError):
             serialization.load_pem_private_key(data, None)
 
+    def test_load_even_modulus_private_key(self):
+        # PKCS#8 key with p = 2**511, g = 2 and x = 5. OpenSSL can't compute
+        # the public key because the modulus is even.
+        der = binascii.unhexlify(
+            "305d020100305306092a864886f70d01030130460241008000000000"
+            "00000000000000000000000000000000000000000000000000000000"
+            "00000000000000000000000000000000000000000000000000000000"
+            "0000000201020403020105"
+        )
+        with pytest.raises(ValueError):
+            serialization.load_der_private_key(der, None)
+
     def test_load_small_modulus_public_key(self):
         # SPKI (SubjectPublicKeyInfo) built from the public half of the
         # 256-bit PKCS#3 DH key in dh_key_256.pem. The group is otherwise
