@@ -49,11 +49,6 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
-* The length limits of :class:`~cryptography.x509.NameAttribute` are now
-  measured in characters, as defined in :rfc:`5280`, instead of UTF-8 bytes.
-  Previously common names of 64 characters or less in scripts such as Cyrillic
-  or Chinese could raise ``ValueError``, and parsing a certificate with such a
-  name caused a warning.
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now decodes values
   written as ``#`` followed by hex digits as the BER encoding of the value, as
   :rfc:`4514` requires. Previously the tag and length were included in the
