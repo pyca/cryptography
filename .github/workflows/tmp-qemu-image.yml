@@ -1,19 +1,18 @@
-# Temporary: tests pyca/infra#807 before its image is published.
+# Temporary: tests pyca/infra#807 before its images are published.
 name: tmp-qemu-image
 on:
   push:
     branches: [claude/determined-meitner-5yzm0r]
 permissions: {}
-env:
-  INFRA: 38865b608567871135b4a9b5f3407c0488fc8832
 jobs:
   image:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        N: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        IMAGE: [runners/ubuntu, cryptography-linux]
+        N: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - id: cpu
         run: |
@@ -26,12 +25,13 @@ jobs:
       - name: Build the image, and start it as GitHub starts a job container
         if: steps.cpu.outputs.v3
         run: |
-          docker build -q --platform linux/arm/v7 --build-arg RELEASE=rolling -t img "https://github.com/pyca/infra.git#$INFRA:runners/ubuntu"
+          git init -q infra && cd infra && git fetch -q --depth 1 https://github.com/pyca/infra bcba8bb7020d64959517ccbc4d25615a984405c9 && git checkout -q FETCH_HEAD
+          node=$(jq -r '.[] | select(.version | startswith("v24")) | .version' staticnode/node-versions.json)
+          docker buildx build -q --load --platform linux/arm/v7 --build-context qemu-arm=qemu-arm --build-arg RELEASE=rolling --build-arg PYCA_RELEASE=manylinux_2_31_armv7l --build-arg NODE24_ARCH_RELEASE=arm64:$node -t img ${{ matrix.IMAGE }}
           echo -1 | sudo tee /proc/sys/fs/binfmt_misc/qemu-arm
-          docker run --rm --entrypoint tail ghcr.io/pyca/cryptography-runner-ubuntu-rolling:armv7l --version && exit 1 || echo "OLD IMAGE: does not start"
           docker create --name imgtest --privileged --entrypoint tail img -f /dev/null
           docker start imgtest
           docker ps --filter name=imgtest
           docker exec imgtest sh -c true && exit 1 || echo "BEFORE: 32-bit sh does not run"
           docker exec imgtest busybox-static sh -ec register-qemu-arm
-          docker exec imgtest sh -ec 'python3 -c "import sys; assert sys.maxsize < 2**32"; rustc -vV; gcc --version; cargo init -q /tmp/x; cd /tmp/x; cargo run -q; echo "AFTER: works"'
+          docker exec imgtest sh -ec 'py=$(ls /venv/bin/python /opt/python/cp314-cp314/bin/python 2>/dev/null | head -1); $py -c "import sys; assert sys.maxsize < 2**32"; rustc -vV; gcc --version; cargo init -q /tmp/x; cd /tmp/x; cargo run -q; echo "AFTER: works"'
