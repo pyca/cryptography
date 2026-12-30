@@ -82,14 +82,22 @@ def tests(session: nox.Session) -> None:
 
     install_spec = f".[{','.join(extras)}]"
     install(session, "-e", "./vectors")
+    # Build isolation gives the build a new interpreter path every time,
+    # which makes cargo recompile pyo3 and everything that depends on it.
+    install(session, *load_pyproject_toml()["build-system"]["requires"])
     if session.name == "tests-rust-debug":
         install(
             session,
+            "--no-build-isolation-package=cryptography",
             "--config-settings-package=cryptography:build-args=--profile=dev",
             install_spec,
         )
     else:
-        install(session, install_spec)
+        install(
+            session,
+            "--no-build-isolation-package=cryptography",
+            install_spec,
+        )
 
     install(
         session,
