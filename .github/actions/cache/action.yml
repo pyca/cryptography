@@ -20,6 +20,59 @@ runs:
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
       with:
         key: ${{ steps.normalized-key.outputs.key }}-5
+    # rust-cache doesn't cache our own crates, but most changes don't touch
+    # them, and compiling them is the slowest step in most jobs. Cache them
+    # too, under a key that names everything they're built from. This step
+    # must come after rust-cache: post steps run in reverse order, so this
+    # one saves before rust-cache's cleanup deletes our crates.
+    - name: Compute workspace cache key
+      id: workspace-key
+      run: |
+        TOOLCHAIN=$(
+          {
+            rustc -vV
+            cc --version || true
+            openssl version || true
+            /venv/bin/python -VV || true
+          } 2>/dev/null | git hash-object --stdin
+        )
+        echo "key=workspace-${GITHUB_JOB}-${KEY}-${TOOLCHAIN}-${SOURCES}-0" >> $GITHUB_OUTPUT
+      shell: bash
+      env:
+        KEY: ${{ steps.normalized-key.outputs.key }}
+        SOURCES: ${{ hashFiles('src/rust/**', 'src/_cffi_src/**', 'src/cryptography/__about__.py', 'Cargo.toml', 'Cargo.lock', 'pyproject.toml', 'noxfile.py') }}
+    # Only main saves, so that pull requests that change these crates don't
+    # push other caches out of the repository's limited cache space.
+    - name: Cache workspace crates
+      id: workspace-save
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: github.ref == 'refs/heads/main'
+      with:
+        path: |
+          target/*/build/cryptography-*
+          target/*/.fingerprint/cryptography-*
+          target/*/deps/*cryptography*
+        key: ${{ steps.workspace-key.outputs.key }}
+    - name: Restore workspace crates
+      id: workspace-restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: github.ref != 'refs/heads/main'
+      with:
+        path: |
+          target/*/build/cryptography-*
+          target/*/.fingerprint/cryptography-*
+          target/*/deps/*cryptography*
+        key: ${{ steps.workspace-key.outputs.key }}
+    # Cargo decides whether a crate is stale by comparing mtimes, and a
+    # fresh checkout is newer than any cached build. The key matched, so
+    # the build is current: mark it as newer than the checkout. If the key
+    # didn't match this must not run, or cargo would miss real changes.
+    - name: Mark cached build as current
+      if: steps.workspace-save.outputs.cache-hit == 'true' || steps.workspace-restore.outputs.cache-hit == 'true'
+      run: |
+        touch "$RUNNER_TEMP/build-time"
+        find target -type f -exec touch -r "$RUNNER_TEMP/build-time" {} +
+      shell: bash
     # maturin writes the pyo3 config file to target/maturin/, and pyo3-ffi's
     # build script registers cargo:rerun-if-changed on it. rust-cache's
     # cleanup deletes target/maturin/ before saving, so the file was

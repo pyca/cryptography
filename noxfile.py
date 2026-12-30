@@ -251,6 +251,11 @@ def rust(session: nox.Session) -> None:
         }
     )
 
+    # When pyo3 has to find the interpreter through VIRTUAL_ENV, it rebuilds
+    # whenever pyvenv.cfg is newer than the last build, which is always the
+    # case in CI, where the virtualenv is new and target/ is cached.
+    session.env["PYO3_PYTHON"] = str(pathlib.Path(session.bin) / "python")
+
     # TODO: Ideally there'd be a pip flag to install just our dependencies,
     # but not install us.
     pyproject_data = load_pyproject_toml()
