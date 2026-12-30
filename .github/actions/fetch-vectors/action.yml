@@ -8,12 +8,14 @@ runs:
     # Codeload snapshots skip the git protocol entirely: no ref
     # negotiation, no server-side pack generation, no client-side object
     # hashing, and no .git directory to write. The two downloads run in
-    # parallel.
+    # parallel. A connection to codeload occasionally hangs, and curl only
+    # retries once an attempt fails, so give up on an attempt that stalls.
     - name: Download test vectors
       shell: bash
       run: |
         download() {
           curl --fail --silent --show-error \
+            --connect-timeout 10 --speed-limit 1000 --speed-time 10 \
             --retry 4 --retry-all-errors --retry-delay 2 \
             --output "$2.tar.gz" \
             "https://codeload.github.com/$1/tar.gz/$3"
