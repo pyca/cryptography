@@ -5,41 +5,33 @@ on:
     branches: [claude/determined-meitner-5yzm0r]
 permissions: {}
 env:
-  INFRA: fc5fa9b162831a240a9b96b8ff8e0fa2d247c6e5
+  INFRA: 38865b608567871135b4a9b5f3407c0488fc8832
 jobs:
-  container:
+  image:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         N: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-    container:
-      image: ubuntu:rolling
-      options: --privileged
     steps:
-      - name: Install what the image has
+      - id: cpu
         run: |
-          dpkg --add-architecture armhf
-          sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu/?#http://ports.ubuntu.com/ubuntu-ports/#' /etc/apt/sources.list.d/ubuntu.sources
-          apt-get update -qq
-          apt-get install -qq -y --no-install-recommends ca-certificates curl busybox-static >/dev/null
-          # Their install scripts fail where 32-bit code doesn't run
-          apt-get install -qq -y --no-install-recommends libc6:armhf python3-minimal:armhf >/dev/null 2>&1 || echo "32-bit packages not configured yet"
-          base=https://raw.githubusercontent.com/pyca/infra/$INFRA/runners/ubuntu
-          curl -fsSL -o /usr/local/bin/register-qemu-arm $base/register-qemu-arm
-          curl -fsSL -o /tmp/v.sh $base/qemu-version.sh
-          . /tmp/v.sh
-          curl -fsSL -o /usr/local/bin/qemu-arm "https://github.com/reaperhulk/qemu/releases/download/${QEMU_ARM_VERSION}/qemu-arm-aarch64"
-          echo "${QEMU_ARM_SHA256}  /usr/local/bin/qemu-arm" | sha256sum -c
-          chmod +x /usr/local/bin/*
           grep -m1 'CPU part' /proc/cpuinfo
-          if /lib/ld-linux-armhf.so.3 --version >/dev/null; then echo "BEFORE: 32-bit runs"; else echo "BEFORE: 32-bit does not run"; fi
-      - run: register-qemu-arm
-        shell: busybox-static sh -e {0}
-      - name: Run 32-bit code
+          if setarch linux32 true; then echo "NATIVE: skipping"; else echo "v3=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+        if: steps.cpu.outputs.v3
+        with:
+          platforms: arm
+      - name: Build the image, and start it as GitHub starts a job container
+        if: steps.cpu.outputs.v3
         run: |
-          dpkg --configure -a
-          apt-get install -qq -y --no-install-recommends python3-minimal:armhf >/dev/null
-          python3 -c 'import sys; assert sys.maxsize < 2**32; print("AFTER: 32-bit python runs")'
-          cat /proc/sys/fs/binfmt_misc/qemu-arm || true
+          docker build -q --platform linux/arm/v7 --build-arg RELEASE=rolling -t img "https://github.com/pyca/infra.git#$INFRA:runners/ubuntu"
+          echo -1 | sudo tee /proc/sys/fs/binfmt_misc/qemu-arm
+          docker run --rm --entrypoint tail ghcr.io/pyca/cryptography-runner-ubuntu-rolling:armv7l --version && exit 1 || echo "OLD IMAGE: does not start"
+          docker create --name imgtest --privileged --entrypoint tail img -f /dev/null
+          docker start imgtest
+          docker ps --filter name=imgtest
+          docker exec imgtest sh -c true && exit 1 || echo "BEFORE: 32-bit sh does not run"
+          docker exec imgtest busybox-static sh -ec register-qemu-arm
+          docker exec imgtest sh -ec 'python3 -c "import sys; assert sys.maxsize < 2**32"; rustc -vV; gcc --version; cargo init -q /tmp/x; cd /tmp/x; cargo run -q; echo "AFTER: works"'
