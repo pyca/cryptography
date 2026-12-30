@@ -761,6 +761,12 @@ Custom X.509 Vectors
 * ``bad_country.pem`` - A certificate with country name and jurisdiction
   country name values in its subject and issuer distinguished names which
   are longer than 2 characters.
+* ``signature_unused_bits_ca.pem`` - A self-signed EC (secp256r1) CA
+  certificate. It is the issuer of ``signature_unused_bits.pem`` and
+  ``crl_signature_unused_bits.pem``.
+* ``signature_unused_bits.pem`` - A certificate issued by
+  ``signature_unused_bits_ca.pem`` whose signature ``BIT STRING`` declares a
+  non-zero number of unused bits. The signature is otherwise valid.
 * ``rsa_pss_cert.pem`` - A self-signed certificate with an RSA PSS signature
   with ``asymmetric/PKCS8/rsa_pss_2048.pem`` as its key.
 * ``rsa_pss_cert_invalid_mgf.der`` - A self-signed certificate with an invalid
@@ -870,6 +876,9 @@ Custom X.509 Request Vectors
   both a Microsoft extension request attribute with a non-CA basic constraints
   extension and a PKCS#9 extension request attribute with a critical CA basic
   constraints extension.
+* ``signature_unused_bits.pem`` - A certificate signing request with an EC
+  (secp256r1) key whose signature ``BIT STRING`` declares a non-zero number
+  of unused bits. The signature is otherwise valid.
 
 Custom X.509 Certificate Revocation List Vectors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -940,6 +949,9 @@ Custom X.509 Certificate Revocation List Vectors
   signature on this CRL is invalid.
 * ``crl_bad_version.pem`` - Contains a CRL with an invalid version.
 * ``crl_almost_10k.pem`` - Contains a CRL with 9,999 entries.
+* ``crl_signature_unused_bits.pem`` - Contains a CRL issued by
+  ``signature_unused_bits_ca.pem`` whose signature ``BIT STRING`` declares a
+  non-zero number of unused bits. The signature is otherwise valid.
 * ``crl_inner_outer_mismatch.der`` - A CRL created from
   ``valid_signature_crl.pem`` but with a mismatched inner and
   outer signature algorithm. The signature on this CRL is invalid.

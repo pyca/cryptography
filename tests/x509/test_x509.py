@@ -7729,101 +7729,7 @@ def test_load_pem_x509_certificates():
     assert certs[1].serial_number == 146039
 
 
-def _reencode_signature_unused_bits(der: bytes, signature: bytes) -> bytes:
-    """
-    Sets the unused-bits octet of the trailing signature BIT STRING to the
-    number of zero bits the signature ends with. ``signature`` must end in at
-    least one zero bit, otherwise the result is not a valid BIT STRING.
-    """
-    assert der.endswith(signature)
-    assert der[-len(signature) - 1] == 0
-    unused_bits = 0
-    while unused_bits < 7 and not (signature[-1] >> unused_bits) & 1:
-        unused_bits += 1
-    assert unused_bits > 0
-    reencoded = bytearray(der)
-    reencoded[-len(signature) - 1] = unused_bits
-    return bytes(reencoded)
-
-
 class TestSignatureBitStringUnusedBits:
-    """
-    A signature is a whole number of octets, so its BIT STRING must declare
-    zero unused bits. Any other value is the same signature in a different
-    encoding and must not verify.
-    """
-
-    def _ca(self, key: ec.EllipticCurvePrivateKey) -> x509.Certificate:
-        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "root")])
-        now = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
-        return (
-            x509.CertificateBuilder()
-            .subject_name(name)
-            .issuer_name(name)
-            .public_key(key.public_key())
-            .serial_number(1)
-            .not_valid_before(now)
-            .not_valid_after(now + datetime.timedelta(days=365))
-            .add_extension(x509.BasicConstraints(True, None), critical=True)
-            .add_extension(
-                x509.KeyUsage(
-                    digital_signature=False,
-                    content_commitment=False,
-                    key_encipherment=False,
-                    data_encipherment=False,
-                    key_agreement=False,
-                    key_cert_sign=True,
-                    crl_sign=True,
-                    encipher_only=False,
-                    decipher_only=False,
-                ),
-                critical=True,
-            )
-            .add_extension(
-                x509.SubjectKeyIdentifier.from_public_key(key.public_key()),
-                critical=False,
-            )
-            .sign(key, hashes.SHA256())
-        )
-
-    def _leaf(
-        self, ca_key: ec.EllipticCurvePrivateKey, ca: x509.Certificate
-    ) -> x509.Certificate:
-        now = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
-        builder = (
-            x509.CertificateBuilder()
-            .subject_name(
-                x509.Name(
-                    [x509.NameAttribute(NameOID.COMMON_NAME, "example.com")]
-                )
-            )
-            .issuer_name(ca.subject)
-            .public_key(ec.generate_private_key(ec.SECP256R1()).public_key())
-            .serial_number(2)
-            .not_valid_before(now)
-            .not_valid_after(now + datetime.timedelta(days=30))
-            .add_extension(x509.BasicConstraints(False, None), critical=True)
-            .add_extension(
-                x509.SubjectAlternativeName([x509.DNSName("example.com")]),
-                critical=False,
-            )
-            .add_extension(
-                ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]),
-                critical=False,
-            )
-            .add_extension(
-                x509.AuthorityKeyIdentifier.from_issuer_public_key(
-                    ca_key.public_key()
-                ),
-                critical=False,
-            )
-        )
-        # ECDSA signatures are randomized: sign until one ends in a zero bit.
-        while True:
-            leaf = builder.sign(ca_key, hashes.SHA256())
-            if leaf.signature[-1] & 1 == 0:
-                return leaf
-
     def test_certificate(self):
         from cryptography.x509.verification import (
             PolicyBuilder,
@@ -7831,72 +7737,65 @@ class TestSignatureBitStringUnusedBits:
             VerificationError,
         )
 
-        ca_key = ec.generate_private_key(ec.SECP256R1())
-        ca = self._ca(ca_key)
-        leaf = self._leaf(ca_key, ca)
+        ca = _load_cert(
+            os.path.join("x509", "custom", "signature_unused_bits_ca.pem"),
+            x509.load_pem_x509_certificate,
+        )
+        cert = _load_cert(
+            os.path.join("x509", "custom", "signature_unused_bits.pem"),
+            x509.load_pem_x509_certificate,
+        )
+        ca_key = ca.public_key()
+        assert isinstance(ca_key, ec.EllipticCurvePublicKey)
+        # The signature itself is valid, only its encoding is not.
+        ca_key.verify(
+            cert.signature,
+            cert.tbs_certificate_bytes,
+            ec.ECDSA(hashes.SHA256()),
+        )
+
+        with pytest.raises(InvalidSignature):
+            cert.verify_directly_issued_by(ca)
+
         verifier = (
             PolicyBuilder()
             .store(Store([ca]))
             .time(datetime.datetime(2026, 1, 2))
             .build_server_verifier(x509.DNSName("example.com"))
         )
-
-        leaf.verify_directly_issued_by(ca)
-        verifier.verify(leaf, [])
-
-        reencoded = x509.load_der_x509_certificate(
-            _reencode_signature_unused_bits(
-                leaf.public_bytes(serialization.Encoding.DER), leaf.signature
-            )
-        )
-        assert reencoded != leaf
-        assert reencoded.signature == leaf.signature
-        assert reencoded.tbs_certificate_bytes == leaf.tbs_certificate_bytes
-        with pytest.raises(InvalidSignature):
-            reencoded.verify_directly_issued_by(ca)
         with pytest.raises(VerificationError):
-            verifier.verify(reencoded, [])
+            verifier.verify(cert, [])
 
     def test_csr(self):
-        key = ec.generate_private_key(ec.SECP256R1())
-        builder = x509.CertificateSigningRequestBuilder().subject_name(
-            x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "example")])
+        csr = _load_cert(
+            os.path.join("x509", "requests", "signature_unused_bits.pem"),
+            x509.load_pem_x509_csr,
         )
-        while True:
-            csr = builder.sign(key, hashes.SHA256())
-            if csr.signature[-1] & 1 == 0:
-                break
-        assert csr.is_signature_valid
+        key = csr.public_key()
+        assert isinstance(key, ec.EllipticCurvePublicKey)
+        key.verify(
+            csr.signature,
+            csr.tbs_certrequest_bytes,
+            ec.ECDSA(hashes.SHA256()),
+        )
 
-        reencoded = x509.load_der_x509_csr(
-            _reencode_signature_unused_bits(
-                csr.public_bytes(serialization.Encoding.DER), csr.signature
-            )
-        )
-        assert reencoded.signature == csr.signature
-        assert not reencoded.is_signature_valid
+        assert not csr.is_signature_valid
 
     def test_crl(self):
-        key = ec.generate_private_key(ec.SECP256R1())
-        now = datetime.datetime(2026, 1, 1)
-        builder = (
-            x509.CertificateRevocationListBuilder()
-            .issuer_name(
-                x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "root")])
-            )
-            .last_update(now)
-            .next_update(now + datetime.timedelta(days=1))
+        ca = _load_cert(
+            os.path.join("x509", "custom", "signature_unused_bits_ca.pem"),
+            x509.load_pem_x509_certificate,
         )
-        while True:
-            crl = builder.sign(key, hashes.SHA256())
-            if crl.signature[-1] & 1 == 0:
-                break
-        assert crl.is_signature_valid(key.public_key())
+        crl = _load_cert(
+            os.path.join("x509", "custom", "crl_signature_unused_bits.pem"),
+            x509.load_pem_x509_crl,
+        )
+        ca_key = ca.public_key()
+        assert isinstance(ca_key, ec.EllipticCurvePublicKey)
+        ca_key.verify(
+            crl.signature,
+            crl.tbs_certlist_bytes,
+            ec.ECDSA(hashes.SHA256()),
+        )
 
-        reencoded = x509.load_der_x509_crl(
-            _reencode_signature_unused_bits(
-                crl.public_bytes(serialization.Encoding.DER), crl.signature
-            )
-        )
-        assert reencoded.signature == crl.signature
-        assert not reencoded.is_signature_valid(key.public_key())
+        assert not crl.is_signature_valid(ca_key)
