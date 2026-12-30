@@ -114,6 +114,14 @@ class TestHOTP:
             "GY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&counter=1"
         )
 
+    def test_get_provisioning_uri_omits_secret_padding(self):
+        hotp = HOTP(b"1234567890123456", 6, SHA1())
+
+        assert hotp.get_provisioning_uri("Alice", 1, None) == (
+            "otpauth://hotp/Alice?digits=6&secret=GEZDGNBVGY3TQOJQ"
+            "GEZDGNBVGY&algorithm=SHA1&counter=1"
+        )
+
     def test_buffer_protocol(self):
         key = bytearray(b"a long key with lots of entropy goes here")
         hotp = HOTP(key, 6, SHA1())

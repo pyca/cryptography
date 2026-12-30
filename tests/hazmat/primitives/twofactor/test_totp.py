@@ -136,6 +136,16 @@ class TestTOTP:
             "Y3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&period=30"
         )
 
+    def test_get_provisioning_uri_omits_secret_padding(self):
+        totp = TOTP(
+            b"12345678901234567890123456789012", 6, hashes.SHA256(), 30
+        )
+
+        assert totp.get_provisioning_uri("Alice", None) == (
+            "otpauth://totp/Alice?digits=6&secret=GEZDGNBVGY3TQOJQ"
+            "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA&algorithm=SHA256&period=30"
+        )
+
     def test_buffer_protocol(self):
         key = bytearray(b"a long key with lots of entropy goes here")
         totp = TOTP(key, 8, hashes.SHA512(), 30)
