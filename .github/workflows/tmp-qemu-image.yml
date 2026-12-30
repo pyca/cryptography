@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        N: [1, 2, 3, 4, 5, 6, 7, 8]
+        N: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     container:
       image: ubuntu:rolling
       options: --privileged
@@ -23,7 +23,9 @@ jobs:
           dpkg --add-architecture armhf
           sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu/?#http://ports.ubuntu.com/ubuntu-ports/#' /etc/apt/sources.list.d/ubuntu.sources
           apt-get update -qq
-          apt-get install -qq -y --no-install-recommends ca-certificates curl busybox-static libc6:armhf python3-minimal:armhf >/dev/null
+          apt-get install -qq -y --no-install-recommends ca-certificates curl busybox-static >/dev/null
+          # Their install scripts fail where 32-bit code doesn't run
+          apt-get install -qq -y --no-install-recommends libc6:armhf python3-minimal:armhf >/dev/null 2>&1 || echo "32-bit packages not configured yet"
           base=https://raw.githubusercontent.com/pyca/infra/$INFRA/runners/ubuntu
           curl -fsSL -o /usr/local/bin/register-qemu-arm $base/register-qemu-arm
           curl -fsSL -o /tmp/v.sh $base/qemu-version.sh
@@ -32,11 +34,12 @@ jobs:
           echo "${QEMU_ARM_SHA256}  /usr/local/bin/qemu-arm" | sha256sum -c
           chmod +x /usr/local/bin/*
           grep -m1 'CPU part' /proc/cpuinfo
-          if /usr/bin/python3 -c 1; then echo "BEFORE: 32-bit runs"; else echo "BEFORE: 32-bit does not run"; fi
+          if /lib/ld-linux-armhf.so.3 --version >/dev/null; then echo "BEFORE: 32-bit runs"; else echo "BEFORE: 32-bit does not run"; fi
       - run: register-qemu-arm
         shell: busybox-static sh -e {0}
       - name: Run 32-bit code
         run: |
+          dpkg --configure -a
           python3 -c 'import sys; assert sys.maxsize < 2**32; print("AFTER: 32-bit python runs")'
           cat /proc/sys/fs/binfmt_misc/qemu-arm || true
 
@@ -46,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        N: [1, 2, 3, 4, 5, 6, 7, 8]
+        N: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - id: cpu
         run: |
