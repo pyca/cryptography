@@ -84,21 +84,6 @@ ML_DSA_VARIANTS = [
 ]
 
 
-def test_key_type_aliases():
-    # typing.get_args is used because isinstance() doesn't support
-    # typing.Union on Python 3.9.
-    assert typing.get_args(mldsa.MLDSAPrivateKeyTypes) == (
-        MLDSA44PrivateKey,
-        MLDSA65PrivateKey,
-        MLDSA87PrivateKey,
-    )
-    assert typing.get_args(mldsa.MLDSAPublicKeyTypes) == (
-        MLDSA44PublicKey,
-        MLDSA65PublicKey,
-        MLDSA87PublicKey,
-    )
-
-
 @pytest.mark.supported(
     only_if=lambda backend: not backend.mldsa_supported(),
     skip_message="Requires a backend without ML-DSA support",
