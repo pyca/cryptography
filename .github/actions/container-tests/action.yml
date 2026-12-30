@@ -1,0 +1,49 @@
+name: Container tests
+description: Runs a nox session in one of our cryptography-runner containers
+inputs:
+  image:
+    description: "The cryptography-runner image the job is running in, for the cache key"
+    required: true
+  nox-session:
+    description: "The nox session to run"
+    required: true
+  fips:
+    description: "Whether to force OpenSSL into FIPS mode"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: Cache rust and pip
+      uses: ./.github/actions/cache
+      with:
+        key: ${{ inputs.image }}
+    - name: Clone test vectors
+      uses: ./.github/actions/fetch-vectors
+    # When run in a docker container the home directory doesn't have the same owner as the
+    # apparent user so pip refuses to create a cache dir
+    - name: create pip cache dir
+      run: mkdir -p "${HOME}/.cache/pip"
+      shell: sh
+    - run: |
+        echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
+      if: inputs.fips == 'true'
+      shell: sh
+    - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
+      shell: sh
+    - run: /venv/bin/nox -v --install-only
+      shell: sh
+      env:
+        # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
+        OPENSSL_ENABLE_SHA1_SIGNATURES: 1
+        NOXSESSION: ${{ inputs.nox-session }}
+    - run: /venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"
+      shell: sh
+      env:
+        COLUMNS: 80
+        # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
+        OPENSSL_ENABLE_SHA1_SIGNATURES: 1
+        NOXSESSION: ${{ inputs.nox-session }}
+    - uses: ./.github/actions/upload-coverage
