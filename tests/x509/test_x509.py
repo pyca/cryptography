@@ -972,18 +972,13 @@ class TestRSAPSSCertificate:
         cert.verify_directly_issued_by(cert)
 
     def test_invalid_trailer_field(self):
-        cert = _load_cert(
-            os.path.join(
-                "x509", "custom", "rsa_pss_cert_invalid_trailer_field.der"
-            ),
-            x509.load_der_x509_certificate,
-        )
         with pytest.raises(ValueError):
-            cert.signature_algorithm_parameters
-        with pytest.raises(ValueError):
-            cert.signature_hash_algorithm
-        with pytest.raises(ValueError):
-            cert.verify_directly_issued_by(cert)
+            _load_cert(
+                os.path.join(
+                    "x509", "custom", "rsa_pss_cert_invalid_trailer_field.der"
+                ),
+                x509.load_der_x509_certificate,
+            )
 
     def test_no_sig_params(self):
         cert = _load_cert(

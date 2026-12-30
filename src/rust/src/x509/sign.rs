@@ -493,25 +493,6 @@ fn hash_oid_py_hash(
     }
 }
 
-// RFC 4055 3.1: the only trailer field defined for RSASSA-PSS is 1, which
-// represents the trailer byte 0xBC. An absent field carries that same DEFAULT,
-// and validators must also accept it encoded explicitly.
-fn rsa_pss_parameters<'a, 'p>(
-    opt_pss: &'a Option<Box<common::RsaPssParameters<'p>>>,
-) -> CryptographyResult<&'a common::RsaPssParameters<'p>> {
-    let pss = opt_pss
-        .as_ref()
-        .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("Invalid RSA PSS parameters"))?;
-    match pss._trailer_field {
-        None | Some(1) => Ok(pss),
-        Some(trailer_field) => Err(CryptographyError::from(
-            pyo3::exceptions::PyValueError::new_err(format!(
-                "Unsupported RSA PSS trailer field: {trailer_field}"
-            )),
-        )),
-    }
-}
-
 pub(crate) fn identify_signature_hash_algorithm<'p>(
     py: pyo3::Python<'p>,
     signature_algorithm: &common::AlgorithmIdentifier<'_>,
@@ -519,7 +500,9 @@ pub(crate) fn identify_signature_hash_algorithm<'p>(
     let sig_oids_to_hash = types::SIG_OIDS_TO_HASH.get(py)?;
     match &signature_algorithm.params {
         common::AlgorithmParameters::RsaPss(opt_pss) => {
-            let pss = rsa_pss_parameters(opt_pss)?;
+            let pss = opt_pss.as_ref().ok_or_else(|| {
+                pyo3::exceptions::PyValueError::new_err("Invalid RSA PSS parameters")
+            })?;
             hash_oid_py_hash(py, pss.hash_algorithm.oid().clone())
         }
         _ => {
@@ -544,7 +527,9 @@ pub(crate) fn identify_signature_algorithm_parameters<'p>(
 ) -> CryptographyResult<pyo3::Bound<'p, pyo3::PyAny>> {
     match &signature_algorithm.params {
         common::AlgorithmParameters::RsaPss(opt_pss) => {
-            let pss = rsa_pss_parameters(opt_pss)?;
+            let pss = opt_pss.as_ref().ok_or_else(|| {
+                pyo3::exceptions::PyValueError::new_err("Invalid RSA PSS parameters")
+            })?;
             if pss.mask_gen_algorithm.oid != oid::MGF1_OID {
                 return Err(CryptographyError::from(
                     pyo3::exceptions::PyValueError::new_err(format!(

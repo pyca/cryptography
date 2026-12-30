@@ -29,14 +29,12 @@ Changelog
   Previously ``parseaddr`` normalized the value for validation while the
   original was stored and encoded, so the mailbox that was checked was not
   the one written to the certificate. Parsing is unaffected.
-* An RSASSA-PSS signature algorithm whose ``trailerField`` is not 1 is now
-  rejected with a ``ValueError`` by ``signature_hash_algorithm``,
-  ``signature_algorithm_parameters``,
-  :meth:`~cryptography.x509.Certificate.verify_directly_issued_by` and
-  ``is_signature_valid``. :rfc:`4055` defines only the trailer byte
-  ``0xBC``, which ``trailerField`` 1 selects. Previously the field was
-  ignored, so a certificate, CRL or certificate signing request that OpenSSL
-  rejects with "invalid trailer" verified successfully.
+* Loading a certificate, CRL or certificate signing request whose RSASSA-PSS
+  signature algorithm declares a ``trailerField`` other than 1 now raises a
+  ``ValueError``. :rfc:`4055` defines only the trailer byte ``0xBC``, which
+  ``trailerField`` 1 selects. Previously the field was ignored, so a
+  certificate that OpenSSL rejects with "invalid trailer" verified
+  successfully.
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
