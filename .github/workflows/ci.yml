@@ -47,18 +47,18 @@ jobs:
           - {VERSION: "3.15", NOXSESSION: "tests-ssh", OPENSSL: {TYPE: "openssl", VERSION: "3.6.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.3.5"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "libressl", VERSION: "4.4.1"}}
-          # Latest commit on the BoringSSL main branch, as of Dec 22, 2026.
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "44fd7610cb31e1be32736ed9028073f446cc6976"}}
+          # Latest commit on the BoringSSL main branch, as of Dec 26, 2026.
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3"}}
           # Latest tag of AWS-LC main branch, as of Dec 22, 2026.
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.19.0"}}
-          # Latest commit on the OpenSSL master branch, as of Dec 22, 2026.
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "6bff038d4c7b5cf7224e3dbed292c11b14586dcc"}}
+          # Latest commit on the OpenSSL master branch, as of Dec 30, 2026.
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "b7f6ec8c0ab3fa0676dfaae9c599453521bd4cec"}}
           # Builds with various Rust versions. Includes MSRV and next
           # potential future MSRV.
           # - 1.95: cfg_select
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.19.0"}}
-          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "44fd7610cb31e1be32736ed9028073f446cc6976"}}
+          - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "1.85.0", OPENSSL: {TYPE: "boringssl", VERSION: "f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3"}}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "beta"}
           - {VERSION: "3.15", NOXSESSION: "rust,tests", RUST: "nightly"}
           - {VERSION: "3.15", NOXSESSION: "tests-rust-debug"}
@@ -140,7 +140,10 @@ jobs:
 
   distros:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
-    container: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
+    container:
+      image: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
+      # register-qemu-arm needs this
+      options: ${{ endsWith(matrix.IMAGE.IMAGE, ':armv7l') && '--privileged' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -163,38 +166,19 @@ jobs:
     env:
       RUSTUP_HOME: /root/.rustup
     steps:
+      - name: Run 32-bit ARM code under QEMU if the CPU can't
+        run: register-qemu-arm
+        shell: busybox-static sh -e {0}
+        if: endsWith(matrix.IMAGE.IMAGE, ':armv7l')
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
+      - uses: ./.github/actions/container-tests
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - uses: ./.github/actions/upload-coverage
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   alpine:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
@@ -229,34 +213,11 @@ jobs:
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
+      - uses: ./.github/actions/container-tests
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - uses: ./.github/actions/upload-coverage
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   macos:
     runs-on: macos-26
@@ -380,8 +341,8 @@ jobs:
             PATH: paramiko
           - DOWNSTREAM: pyopenssl
             REPO: pyca/pyopenssl
-            # Latest commit on the pyopenssl main branch, as of Dec 02, 2026.
-            REF: edd41a01e7853958afe578df97198400fc13c80f
+            # Latest commit on the pyopenssl main branch, as of Dec 30, 2026.
+            REF: f17caa5b8b79a74d1c61088a991e57727ccb2644
             PATH: pyopenssl
           - DOWNSTREAM: pyopenssl-release
             REPO: pyca/pyopenssl
@@ -390,8 +351,8 @@ jobs:
             PATH: pyopenssl
           - DOWNSTREAM: twisted
             REPO: twisted/twisted
-            # Latest commit on the twisted trunk branch, as of Dec 15, 2026.
-            REF: 29ac8f4e85052173df812f27ad76d5229966e58a
+            # Latest commit on the twisted trunk branch, as of Dec 30, 2026.
+            REF: 2b3b29e1b9498a49caeb0e22089eaa85f4225fa6
             PATH: twisted
           - DOWNSTREAM: aws-encryption-sdk-python
             REPO: awslabs/aws-encryption-sdk-python
@@ -400,8 +361,8 @@ jobs:
             PATH: aws-encryption-sdk-python
           - DOWNSTREAM: certbot
             REPO: certbot/certbot
-            # Latest commit on the certbot main branch, as of Dec 18, 2026.
-            REF: 95e7f398fffdfdbe606501255fb605d418e8a19d
+            # Latest commit on the certbot main branch, as of Dec 23, 2026.
+            REF: 8ed2492b2d0957019e805ba392f491ab2a690d10
             PATH: certbot
           - DOWNSTREAM: certbot-josepy
             REPO: certbot/josepy
@@ -410,18 +371,18 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 19, 2026.
-            REF: 484d8a5b4f1354834435fcb6cb57e81d542a9e98
+            # Latest commit on the mitmproxy main branch, as of Dec 30, 2026.
+            REF: aea06609107f978d872edd366a91045879c50e24
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 21, 2026.
-            REF: 2e0a85188acf22fceafd8b690816d43e7420bae0
+            # Latest commit on the scapy master branch, as of Dec 30, 2026.
+            REF: fdd8faf2aa10dae3782d9209e2be850cca08e537
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 17, 2026.
-            REF: ded0b08b8b1c159704adf1adcade8f025e0879e3
+            # Latest commit on the sigstore-python main branch, as of Dec 28, 2026.
+            REF: af116a22b502e7d03cf1c33c95e90265fa10ba19
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15

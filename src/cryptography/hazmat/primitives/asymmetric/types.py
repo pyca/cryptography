@@ -28,9 +28,7 @@ PublicKeyTypes = typing.Union[
     ec.EllipticCurvePublicKey,
     ed25519.Ed25519PublicKey,
     ed448.Ed448PublicKey,
-    mldsa.MLDSA44PublicKey,
-    mldsa.MLDSA65PublicKey,
-    mldsa.MLDSA87PublicKey,
+    mldsa.MLDSAPublicKeyTypes,
     mlkem.MLKEM768PublicKey,
     mlkem.MLKEM1024PublicKey,
     x25519.X25519PublicKey,
@@ -41,9 +39,7 @@ PrivateKeyTypes = typing.Union[
     dh._DHPrivateKey,
     ed25519.Ed25519PrivateKey,
     ed448.Ed448PrivateKey,
-    mldsa.MLDSA44PrivateKey,
-    mldsa.MLDSA65PrivateKey,
-    mldsa.MLDSA87PrivateKey,
+    mldsa.MLDSAPrivateKeyTypes,
     mlkem.MLKEM768PrivateKey,
     mlkem.MLKEM1024PrivateKey,
     rsa.RSAPrivateKey,
@@ -60,9 +56,7 @@ CertificateIssuerPrivateKeyTypes = typing.Union[
     rsa.RSAPrivateKey,
     dsa._DSAPrivateKey,
     ec.EllipticCurvePrivateKey,
-    mldsa.MLDSA44PrivateKey,
-    mldsa.MLDSA65PrivateKey,
-    mldsa.MLDSA87PrivateKey,
+    mldsa.MLDSAPrivateKeyTypes,
 ]
 # Just the key types we allow to be used for x509 signing. This mirrors
 # the certificate private key types
@@ -72,9 +66,7 @@ CertificateIssuerPublicKeyTypes = typing.Union[
     ec.EllipticCurvePublicKey,
     ed25519.Ed25519PublicKey,
     ed448.Ed448PublicKey,
-    mldsa.MLDSA44PublicKey,
-    mldsa.MLDSA65PublicKey,
-    mldsa.MLDSA87PublicKey,
+    mldsa.MLDSAPublicKeyTypes,
 ]
 # This type removes DHPublicKey. x448/x25519/mlkem can be a public key
 # but cannot be used in signing so they are allowed here.
@@ -84,9 +76,7 @@ CertificatePublicKeyTypes = typing.Union[
     ec.EllipticCurvePublicKey,
     ed25519.Ed25519PublicKey,
     ed448.Ed448PublicKey,
-    mldsa.MLDSA44PublicKey,
-    mldsa.MLDSA65PublicKey,
-    mldsa.MLDSA87PublicKey,
+    mldsa.MLDSAPublicKeyTypes,
     mlkem.MLKEM768PublicKey,
     mlkem.MLKEM1024PublicKey,
     x25519.X25519PublicKey,

@@ -141,6 +141,19 @@ pub(crate) fn parse_name_bytes<'p>(
     parse_name(py, &name)
 }
 
+#[pyo3::pyfunction]
+pub(crate) fn parse_name_attribute_value<'p>(
+    py: pyo3::Python<'p>,
+    py_oid: pyo3::Bound<'p, pyo3::PyAny>,
+    data: &[u8],
+) -> CryptographyResult<pyo3::Bound<'p, pyo3::PyAny>> {
+    let attribute = AttributeTypeValue {
+        type_id: py_oid_to_oid(py_oid)?,
+        value: asn1::parse_single::<AttributeValue<'_>>(data)?,
+    };
+    parse_name_attribute(py, attribute, true)
+}
+
 pub(crate) fn encode_general_names<'a>(
     py: pyo3::Python<'_>,
     ka_bytes: &'a cryptography_keepalive::KeepAlive<pyo3::pybacked::PyBackedBytes>,
@@ -239,6 +252,7 @@ pub(crate) fn parse_name<'p>(
 fn parse_name_attribute<'p>(
     py: pyo3::Python<'p>,
     attribute: AttributeTypeValue<'_>,
+    validate: bool,
 ) -> CryptographyResult<pyo3::Bound<'p, pyo3::PyAny>> {
     let oid = oid_to_py_oid(py, &attribute.type_id)?;
     let tag_val = attribute.value.tag().as_u8().ok_or_else(|| {
@@ -285,7 +299,7 @@ fn parse_name_attribute<'p>(
             py_bytes.call_method1(pyo3::intern!(py, "decode"), ("utf_16_be",))?
         }
     };
-    let kwargs = [(pyo3::intern!(py, "_validate"), false)].into_py_dict(py)?;
+    let kwargs = [(pyo3::intern!(py, "_validate"), validate)].into_py_dict(py)?;
     Ok(types::NAME_ATTRIBUTE
         .get(py)?
         .call((oid, py_data, py_tag), Some(&kwargs))?)
@@ -297,7 +311,7 @@ pub(crate) fn parse_rdn<'a>(
 ) -> CryptographyResult<pyo3::Bound<'a, pyo3::PyAny>> {
     let py_attrs = pyo3::types::PyList::empty(py);
     for attribute in rdn.clone() {
-        let na = parse_name_attribute(py, attribute)?;
+        let na = parse_name_attribute(py, attribute, false)?;
         py_attrs.append(na)?;
     }
     Ok(types::RELATIVE_DISTINGUISHED_NAME

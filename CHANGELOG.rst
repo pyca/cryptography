@@ -8,16 +8,38 @@ Changelog
 
 .. note:: This version is not yet released and is under active development.
 
+* :class:`~cryptography.hazmat.primitives.padding.PKCS7` and
+  :class:`~cryptography.hazmat.primitives.padding.ANSIX923` now raise
+  ``ValueError`` for a ``block_size`` of zero. Previously a zero block size
+  was accepted and padding or unpadding panicked.
+* :func:`~cryptography.hazmat.primitives.asymmetric.rsa.rsa_recover_private_exponent`
+  and :func:`~cryptography.hazmat.primitives.asymmetric.rsa.rsa_crt_iqmp` now
+  raise ``ValueError`` when the result does not exist, for example for a public
+  exponent of 3 when 3 divides ``p - 1``. Previously they returned a wrong
+  value.
+
 * Added :func:`~cryptography.hazmat.primitives.asymmetric.mldsa.is_supported`
   and :func:`~cryptography.hazmat.primitives.asymmetric.mlkem.is_supported`
   to check whether ML-DSA and ML-KEM are supported by the backend
   ``cryptography`` is using.
+* Added
+  :data:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAPrivateKeyTypes`
+  and
+  :data:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAPublicKeyTypes`,
+  type aliases for the unions of all ML-DSA private and public key types.
 * Added support for OpenSSH ``ssh-mldsa44-ed25519`` keys in SSH certificates.
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificateBuilder`
   can now issue certificates for these keys and sign certificates with them,
   and
   :class:`~cryptography.hazmat.primitives.serialization.SSHCertificate` can
   verify certificates signed by them.
+* Added
+  :class:`~cryptography.hazmat.primitives.serialization.MLDSA87P384PrivateKey`
+  and
+  :class:`~cryptography.hazmat.primitives.serialization.MLDSA87P384PublicKey`,
+  composite ML-DSA-87 and ECDSA P-384 keys for OpenSSH ``ssh-mldsa87-p384``
+  keys. These keys can be loaded, serialized in the OpenSSH formats, and used
+  in SSH certificates, both as the certified key and as the CA key.
 * Fixed a regression in 50.0.0 where the builtin
   :class:`~cryptography.hazmat.primitives.hashes.HashAlgorithm` classes and
   the classes in :mod:`~cryptography.hazmat.primitives.asymmetric.padding`
@@ -32,11 +54,23 @@ Changelog
 * :meth:`~cryptography.x509.Name.from_rfc4514_string` now explains what is
   wrong with a malformed string, instead of raising a ``ValueError`` with an
   empty message.
+* :meth:`~cryptography.x509.Name.from_rfc4514_string` now decodes values
+  written as ``#`` followed by hex digits as the BER encoding of the value, as
+  :rfc:`4514` requires. Previously the tag and length were included in the
+  value. Hex digits that are not a valid encoding of a string, such as
+  ``CN=#616263``, now raise ``ValueError``.
+* ``get_provisioning_uri`` on
+  :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
+  :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now encodes
+  spaces in the ``issuer`` parameter as ``%20`` instead of ``+``.
 * Loading a PKCS#8 private key encrypted with PBKDF2 and an iteration count
   above 2147483647 now raises ``ValueError``, and so does constructing
   :class:`~cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC` with such an
   ``iterations`` value. Previously the key load, and ``derive()`` or
   ``verify()`` on such a ``PBKDF2HMAC``, panicked.
+* Loading a PKCS#8 private key encrypted with invalid scrypt parameters, or
+  with ``pbeWithMD5AndDES-CBC`` and an iteration count of zero, now raises
+  ``ValueError`` instead of ``InternalError``.
 * :class:`~cryptography.hazmat.primitives.ciphers.aead.AESCCM` now raises
   ``ValueError`` for data of exactly ``2 ** (8 * (15 - len(nonce)))``
   bytes, which is one byte more than the message length field defined in
@@ -46,8 +80,18 @@ Changelog
   :class:`~cryptography.x509.verification.VerificationError` now says
   "no issuer candidate found for a certificate on the last attempted path"
   instead of "all candidates exhausted with no interior errors".
-* Slicing a :class:`~cryptography.x509.CertificateRevocationList` with a
-  negative step, such as ``crl[::-1]``, no longer raises a panic.
+* ``get_provisioning_uri`` on
+  :class:`~cryptography.hazmat.primitives.twofactor.hotp.HOTP` and
+  :class:`~cryptography.hazmat.primitives.twofactor.totp.TOTP` now percent
+  encodes ``/`` in the account name and the issuer. Previously a ``/`` in
+  either value was emitted verbatim and split the label into several URI path
+  segments, so the issuer and account name a consumer reads back from the
+  ``otpauth`` URI were not the ones that were passed in.
+* Fixed path validation rejecting a chain when a CA certificate carries both
+  a ``nameConstraints`` extension and a ``subjectAltName`` of its own that
+  those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
+  certificate's name constraints to subsequent certificates in the path, not
+  to its own names.
 
 .. _v51-0-1:
 
@@ -78,6 +122,12 @@ Changelog
 * :class:`~cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder`
   now retains additional certificates when ``set_data`` or ``add_signer`` is
   called after ``add_certificate``.
+* Added
+  :meth:`~cryptography.x509.CertificateSigningRequestBuilder.public_key`
+  to allow setting the ``subjectPublicKeyInfo`` of a CSR explicitly. This
+  enables CSRs for encryption-only public keys (such as ML-KEM and X25519)
+  that are signed with a different, signature-capable private key, as
+  described in :rfc:`9883`.
 * Require CFFI 2.1.1 or newer on Python 3.15 to avoid an ABI issue in
   earlier CFFI releases.
 * X.509 names now reject IA5String attributes containing non-ASCII

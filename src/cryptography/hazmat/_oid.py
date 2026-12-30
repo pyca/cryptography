@@ -42,6 +42,8 @@ class ExtensionOID:
     SIGNED_CERTIFICATE_TIMESTAMPS = ObjectIdentifier("1.3.6.1.4.1.11129.2.4.5")
     MS_CERTIFICATE_TEMPLATE = ObjectIdentifier("1.3.6.1.4.1.311.21.7")
     ADMISSIONS = ObjectIdentifier("1.3.36.8.3.3")
+    SUBJECT_SIGN_TOOL = ObjectIdentifier("1.2.643.100.111")
+    ISSUER_SIGN_TOOL = ObjectIdentifier("1.2.643.100.112")
 
 
 class OCSPExtensionOID:
@@ -87,6 +89,8 @@ class NameOID:
     INN = ObjectIdentifier("1.2.643.3.131.1.1")
     OGRN = ObjectIdentifier("1.2.643.100.1")
     SNILS = ObjectIdentifier("1.2.643.100.3")
+    INNLE = ObjectIdentifier("1.2.643.100.4")
+    OGRNIP = ObjectIdentifier("1.2.643.100.5")
     UNSTRUCTURED_NAME = ObjectIdentifier("1.2.840.113549.1.9.2")
     UNSIGNED = ObjectIdentifier("1.3.6.1.5.5.7.25.1")
 
@@ -196,6 +200,8 @@ class PublicKeyAlgorithmOID:
     ML_DSA_87 = ObjectIdentifier("2.16.840.1.101.3.4.3.19")
     ML_KEM_768 = ObjectIdentifier("2.16.840.1.101.3.4.4.2")
     ML_KEM_1024 = ObjectIdentifier("2.16.840.1.101.3.4.4.3")
+    GOSTR3410_2012_256 = ObjectIdentifier("1.2.643.7.1.1.1.1")
+    GOSTR3410_2012_512 = ObjectIdentifier("1.2.643.7.1.1.1.2")
 
 
 class ExtendedKeyUsageOID:
@@ -221,6 +227,7 @@ class OtherNameFormOID:
     SMTP_UTF8_MAILBOX = ObjectIdentifier("1.3.6.1.5.5.7.8.9")
     ACP_NODE_NAME = ObjectIdentifier("1.3.6.1.5.5.7.8.10")
     BUNDLE_EID = ObjectIdentifier("1.3.6.1.5.5.7.8.11")
+    USER_PRINCIPAL_NAME = ObjectIdentifier("1.3.6.1.4.1.311.20.2.3")
 
 
 class AuthorityInformationAccessOID:

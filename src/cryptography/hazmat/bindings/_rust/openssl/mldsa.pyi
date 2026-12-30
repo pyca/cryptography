@@ -15,9 +15,7 @@ class MLDSA87PublicKey: ...
 class MLDSAMuHasher:
     def __init__(
         self,
-        public_key: mldsa.MLDSA44PublicKey
-        | mldsa.MLDSA65PublicKey
-        | mldsa.MLDSA87PublicKey,
+        public_key: mldsa.MLDSAPublicKeyTypes,
         context: Buffer | None = None,
     ) -> None: ...
     def update(self, data: Buffer) -> None: ...

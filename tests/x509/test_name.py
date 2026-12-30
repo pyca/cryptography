@@ -11,8 +11,10 @@ from cryptography.x509 import (
     Name,
     NameAttribute,
     NameOID,
+    ObjectIdentifier,
     RelativeDistinguishedName,
 )
+from cryptography.x509.name import _ASN1Type
 
 
 class TestRFC4514:
@@ -42,6 +44,13 @@ class TestRFC4514:
             ("CN=a,", "expected an attribute type at position 5, found end"),
             ("CN = a", "expected '=' at position 2, found ' '"),
             ("CN=#", "expected a hex string at position 3, found '#'"),
+            ("CN=#616263", "error parsing asn1 value"),
+            ("CN=#0C0361626300", "error parsing asn1 value"),
+            ("CN=#0C02C328", "error parsing asn1 value"),
+            ("CN=#020101", "error parsing asn1 value"),
+            ("CN=#1F2100", "Long-form tags are not supported"),
+            ("CN=#03020001", "oid must be X500_UNIQUE_IDENTIFIER"),
+            ("C=#1303555341", "Attribute's length must be"),
         ]:
             with subtests.test():
                 with pytest.raises(ValueError, match=re.escape(match)):
@@ -165,7 +174,22 @@ class TestRFC4514:
                     ]
                 ),
             ),
-            (r"CN=#616263", Name([NameAttribute(NameOID.COMMON_NAME, "abc")])),
+            (
+                r"CN=#0C03616263",
+                Name([NameAttribute(NameOID.COMMON_NAME, "abc")]),
+            ),
+            (
+                "1.3.6.1.4.1.1466.0=#04024869,CN=#0c044cc48d69,O=#1E040048010D",
+                Name(
+                    [
+                        NameAttribute(NameOID.ORGANIZATION_NAME, "Hč"),
+                        NameAttribute(NameOID.COMMON_NAME, "Lči"),
+                        NameAttribute(
+                            ObjectIdentifier("1.3.6.1.4.1.1466.0"), "Hi"
+                        ),
+                    ]
+                ),
+            ),
             (r"CN=👍", Name([NameAttribute(NameOID.COMMON_NAME, "👍")])),
             (
                 "CN=\\\\123",
@@ -198,6 +222,21 @@ class TestRFC4514:
             with subtests.test():
                 result = Name.from_rfc4514_string(value)
                 assert result == expected
+
+    def test_hex_value_keeps_type(self):
+        name = Name(
+            [
+                NameAttribute(NameOID.COMMON_NAME, "ab", _ASN1Type.T61String),
+                NameAttribute(
+                    NameOID.X500_UNIQUE_IDENTIFIER,
+                    b"\x00\xff",
+                    _ASN1Type.BitString,
+                ),
+            ]
+        )
+        parsed = Name.from_rfc4514_string("2.5.4.45=#030200FF,CN=#14026162")
+        assert parsed == name
+        assert parsed.public_bytes() == name.public_bytes()
 
     def test_attr_name_override(self):
         assert Name.from_rfc4514_string(

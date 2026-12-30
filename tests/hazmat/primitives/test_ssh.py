@@ -4,6 +4,7 @@
 
 
 import base64
+import concurrent.futures
 import datetime
 import json
 import os
@@ -31,6 +32,8 @@ from cryptography.hazmat.primitives.serialization import (
     KeySerializationEncryption,
     MLDSA44Ed25519PrivateKey,
     MLDSA44Ed25519PublicKey,
+    MLDSA87P384PrivateKey,
+    MLDSA87P384PublicKey,
     NoEncryption,
     PrivateFormat,
     PublicFormat,
@@ -1589,6 +1592,304 @@ class TestMLDSA44Ed25519SSHSerialization:
         )
 
 
+@pytest.mark.supported(
+    only_if=lambda backend: backend.mldsa_supported(),
+    skip_message="Requires a backend with ML-DSA support",
+)
+class TestMLDSA87P384SSHSerialization:
+    def test_public_key(self):
+        mldsa_key = mldsa.MLDSA87PrivateKey.generate()
+        p384_key = ec.generate_private_key(ec.SECP384R1())
+        public_key = MLDSA87P384PrivateKey(mldsa_key, p384_key).public_key()
+        assert isinstance(public_key, MLDSA87P384PublicKey)
+        assert public_key._mldsa_key == mldsa_key.public_key()
+        assert public_key._p384_key == p384_key.public_key()
+
+    def test_invalid_components(self):
+        mldsa_key = mldsa.MLDSA87PrivateKey.generate()
+        p384_key = ec.generate_private_key(ec.SECP384R1())
+        p256_key = ec.generate_private_key(ec.SECP256R1())
+        with pytest.raises(TypeError):
+            MLDSA87P384PrivateKey(
+                p384_key,  # type: ignore[arg-type]
+                p384_key,
+            )
+        with pytest.raises(TypeError):
+            MLDSA87P384PrivateKey(
+                mldsa_key,
+                mldsa_key,  # type: ignore[arg-type]
+            )
+        with pytest.raises(ValueError, match="SECP384R1"):
+            MLDSA87P384PrivateKey(mldsa_key, p256_key)
+        with pytest.raises(TypeError):
+            MLDSA87P384PublicKey(
+                mldsa_key,  # type: ignore[arg-type]
+                p384_key.public_key(),
+            )
+        with pytest.raises(TypeError):
+            MLDSA87P384PublicKey(
+                mldsa_key.public_key(),
+                p384_key,  # type: ignore[arg-type]
+            )
+        with pytest.raises(ValueError, match="SECP384R1"):
+            MLDSA87P384PublicKey(mldsa_key.public_key(), p256_key.public_key())
+
+    @pytest.mark.parametrize(
+        "key_file", ["mldsa87-p384-nopsw.key", "mldsa87-p384-psw.key"]
+    )
+    def test_load_ssh_private_key(self, key_file):
+        password = None
+        encryption: KeySerializationEncryption = NoEncryption()
+        if "-psw" in key_file:
+            if not ssh._bcrypt_supported:
+                pytest.skip("Requires bcrypt module")
+            password = b"password"
+            encryption = BestAvailableEncryption(password)
+        priv_data = _load_openssh_vector(key_file)
+        pub_data = _load_openssh_vector(key_file + ".pub")
+        nocomment_data = b" ".join(pub_data.split()[:2])
+
+        private_key = load_ssh_private_key(priv_data, password)
+        assert isinstance(private_key, MLDSA87P384PrivateKey)
+        assert (
+            private_key.public_key().public_bytes(
+                Encoding.OpenSSH, PublicFormat.OpenSSH
+            )
+            == nocomment_data
+        )
+
+        # serialize with own code and reload
+        priv_data2 = private_key.private_bytes(
+            Encoding.PEM, PrivateFormat.OpenSSH, encryption
+        )
+        private_key2 = load_ssh_private_key(priv_data2, password)
+        assert isinstance(private_key2, MLDSA87P384PrivateKey)
+        assert private_key2._mldsa_key.private_bytes_raw() == (
+            private_key._mldsa_key.private_bytes_raw()
+        )
+        assert private_key2._p384_key.private_numbers() == (
+            private_key._p384_key.private_numbers()
+        )
+
+    def test_serialize_errors(self):
+        private_key = MLDSA87P384PrivateKey(
+            mldsa.MLDSA87PrivateKey.generate(),
+            ec.generate_private_key(ec.SECP384R1()),
+        )
+        with pytest.raises(ValueError, match="format is invalid"):
+            private_key.private_bytes(
+                Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()
+            )
+        with pytest.raises(ValueError, match="format is invalid"):
+            private_key.public_key().public_bytes(
+                Encoding.PEM, PublicFormat.SubjectPublicKeyInfo
+            )
+
+    def test_load_ssh_public_key(self):
+        pub_data = _load_openssh_vector("mldsa87-p384-nopsw.key.pub")
+        nocomment_data = b" ".join(pub_data.split()[:2])
+        public_key = load_ssh_public_key(pub_data)
+        assert isinstance(public_key, MLDSA87P384PublicKey)
+        assert (
+            public_key.public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH)
+            == nocomment_data
+        )
+        # ssh-keygen -l -E sha256
+        assert ssh_key_fingerprint(public_key, hashes.SHA256()) == (
+            base64.b64decode("neual7xPt5/6qwU+LbSi18bCbYUHtBmA5MUHi2Mlq50=")
+        )
+
+    def test_load_ssh_public_key_malformed_point(self):
+        # The key is the ML-DSA-87 public key followed by a length-prefixed
+        # P-384 point, which has to be uncompressed. Check that anything else
+        # after a valid ML-DSA-87 key is rejected.
+        public_key = MLDSA87P384PublicKey(
+            mldsa.MLDSA87PrivateKey.generate().public_key(),
+            ec.generate_private_key(ec.SECP384R1()).public_key(),
+        )
+        mldsa_public = public_key._mldsa_key.public_bytes_raw()
+        point = public_key._p384_key.public_bytes(
+            Encoding.X962, PublicFormat.UncompressedPoint
+        )
+        compressed_point = public_key._p384_key.public_bytes(
+            Encoding.X962, PublicFormat.CompressedPoint
+        )
+
+        for encoded_point, message in [
+            # missing point
+            (b"", "Invalid data"),
+            # data after the point
+            (b"\x00\x00\x00\x61" + point + b"\x00", "unparsed data"),
+            # compressed point
+            (
+                b"\x00\x00\x00\x31" + compressed_point,
+                "invalid mldsa87-p384 key",
+            ),
+            # right length, but not marked as an uncompressed point
+            (
+                b"\x00\x00\x00\x61\x02" + point[1:],
+                "invalid mldsa87-p384 key",
+            ),
+            # point that is not on the curve, the message is from the backend
+            (
+                b"\x00\x00\x00\x61" + point[:-1] + bytes([point[-1] ^ 1]),
+                None,
+            ),
+        ]:
+            f_pub = ssh._FragList()
+            f_pub.put_sshstr(b"ssh-mldsa87-p384")
+            f_pub.put_sshstr(mldsa_public + encoded_point)
+            data = b"ssh-mldsa87-p384 " + base64.b64encode(f_pub.tobytes())
+            with pytest.raises(ValueError, match=message):
+                load_ssh_public_key(data)
+
+    def test_load_ssh_private_key_errors(self):
+        # The private key is the ML-DSA-87 seed followed by the P-384 private
+        # value as an mpint, which is 1 here.
+        seed = b"\x00" * 32
+        scalar = b"\x00\x00\x00\x01\x01"
+        public_key = MLDSA87P384PublicKey(
+            mldsa.MLDSA87PrivateKey.from_seed_bytes(seed).public_key(),
+            ec.derive_private_key(1, ec.SECP384R1()).public_key(),
+        )
+        public = ssh._SSHFormatMLDSA87P384()._public_bytes(public_key)
+        other_seed = b"\x01" * 32
+        other_scalar = b"\x00\x00\x00\x01\x02"
+
+        make_file = TestOpenSSHSerialization().make_file
+        data = make_file(
+            pub_type=b"ssh-mldsa87-p384",
+            pub_fields=(public,),
+            priv_fields=(public, seed + scalar),
+        )
+        key = load_ssh_private_key(data, None)
+        assert isinstance(key, MLDSA87P384PrivateKey)
+
+        for private_section_public, secrets, message in [
+            # public key in the private section differs from the public section
+            (public[:-1], seed + scalar, "field mismatch"),
+            # truncated seed, truncated private value, and trailing data
+            (public, seed[:-1], "Invalid data"),
+            (public, seed + scalar[:-1], "Invalid data"),
+            (public, seed + scalar + b"\x00", "unparsed data"),
+            # either component is from another key
+            (public, other_seed + scalar, "does not match private key"),
+            (public, seed + other_scalar, "does not match private key"),
+        ]:
+            data = make_file(
+                pub_type=b"ssh-mldsa87-p384",
+                pub_fields=(public,),
+                priv_fields=(private_section_public, secrets),
+            )
+            with pytest.raises(ValueError, match=message):
+                load_ssh_private_key(data, None)
+
+    def test_cert_signed_with_mldsa87_p384(self):
+        cert = load_ssh_public_identity(
+            _load_openssh_vector(
+                os.path.join("certs", "p256-mldsa87-p384.pub")
+            )
+        )
+        assert isinstance(cert, SSHCertificate)
+        assert isinstance(cert.public_key(), ec.EllipticCurvePublicKey)
+        ca_key = _load_openssh_vector("mldsa87-p384-nopsw.key.pub")
+        signature_key = cert.signature_key()
+        assert isinstance(signature_key, MLDSA87P384PublicKey)
+        assert signature_key.public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        ) == b" ".join(ca_key.split()[:2])
+        cert.verify_cert_signature()
+
+    def test_cert_for_mldsa87_p384(self):
+        data = _load_openssh_vector(
+            os.path.join("certs", "mldsa87-p384-ed25519.pub")
+        )
+        cert = load_ssh_public_identity(data)
+        assert isinstance(cert, SSHCertificate)
+        assert isinstance(cert.public_key(), MLDSA87P384PublicKey)
+        assert cert.type is SSHCertificateType.HOST
+        assert cert.valid_principals == [b"host1", b"host2"]
+        cert.verify_cert_signature()
+        assert cert.public_bytes() == b" ".join(data.split()[:2])
+
+    def test_invalid_signature(self):
+        private_key = MLDSA87P384PrivateKey(
+            mldsa.MLDSA87PrivateKey.generate(),
+            ec.generate_private_key(ec.SECP384R1()),
+        )
+        public_key = private_key.public_key()
+        message = b"message"
+        signature = private_key._sign(message)
+        public_key._verify(signature, message)
+
+        with pytest.raises(InvalidSignature):
+            public_key._verify(signature, b"other message")
+        # Both component signatures have to be valid.
+        other_signature = private_key._sign(b"other message")
+        for invalid in [
+            bytes([signature[0] ^ 1]) + signature[1:],
+            signature[:4627] + other_signature[4627:],
+            other_signature[:4627] + signature[4627:],
+            signature[:100],
+        ]:
+            with pytest.raises(InvalidSignature):
+                public_key._verify(invalid, message)
+        # Malformed ECDSA signatures
+        for invalid in [
+            signature[:4627],
+            signature[:-1],
+            signature + b"\x00",
+        ]:
+            with pytest.raises(ValueError):
+                public_key._verify(invalid, message)
+
+    def test_sign_cert_with_mldsa87_p384(self):
+        ca_key = MLDSA87P384PrivateKey(
+            mldsa.MLDSA87PrivateKey.generate(),
+            ec.generate_private_key(ec.SECP384R1()),
+        )
+        cert = (
+            SSHCertificateBuilder()
+            .public_key(ed25519.Ed25519PrivateKey.generate().public_key())
+            .valid_for_all_principals()
+            .valid_after(0)
+            .valid_before(2**64 - 1)
+            .type(SSHCertificateType.USER)
+            .sign(ca_key)
+        )
+        signature_key = cert.signature_key()
+        assert isinstance(signature_key, MLDSA87P384PublicKey)
+        assert signature_key.public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        ) == ca_key.public_key().public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        )
+        cert.verify_cert_signature()
+
+    def test_sign_cert_for_mldsa87_p384(self):
+        public_key = MLDSA87P384PublicKey(
+            mldsa.MLDSA87PrivateKey.generate().public_key(),
+            ec.generate_private_key(ec.SECP384R1()).public_key(),
+        )
+        cert = (
+            SSHCertificateBuilder()
+            .public_key(public_key)
+            .valid_for_all_principals()
+            .valid_after(0)
+            .valid_before(2**64 - 1)
+            .type(SSHCertificateType.USER)
+            .sign(ed25519.Ed25519PrivateKey.generate())
+        )
+        cert.verify_cert_signature()
+        cert_bytes = cert.public_bytes()
+        assert cert_bytes.startswith(b"ssh-mldsa87-p384-cert ")
+        loaded_key = load_ssh_public_key(cert_bytes)
+        assert isinstance(loaded_key, MLDSA87P384PublicKey)
+        assert loaded_key.public_bytes(
+            Encoding.OpenSSH, PublicFormat.OpenSSH
+        ) == public_key.public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH)
+
+
 class TestSSHCertificate:
     def test_loads_ssh_cert(self):
         # secp256r1 public key, ed25519 signing key
@@ -2137,6 +2438,37 @@ class TestSSHCertificateBuilder:
             (b"banana@cryptography.io", b""),
             (b"zebra@cryptography.io", b""),
         ]
+
+    def test_concurrent_sign(self):
+        # Signing must not modify the builder, or another thread can issue a
+        # certificate that is missing options.
+        private_key = ed25519.Ed25519PrivateKey.generate()
+        builder = (
+            SSHCertificateBuilder()
+            .public_key(private_key.public_key())
+            .valid_for_all_principals()
+            .valid_after(0)
+            .valid_before(2**64 - 1)
+            .type(SSHCertificateType.USER)
+            .add_critical_option(b"source-address", b"10.0.0.0/8")
+            .add_critical_option(b"force-command", b"/bin/true")
+            .add_extension(b"permit-pty", b"")
+            .add_extension(b"permit-agent-forwarding", b"")
+        )
+
+        def sign(_: int) -> SSHCertificate:
+            return builder.sign(private_key)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            for cert in pool.map(sign, range(2000)):
+                assert cert.critical_options == {
+                    b"force-command": b"/bin/true",
+                    b"source-address": b"10.0.0.0/8",
+                }
+                assert cert.extensions == {
+                    b"permit-agent-forwarding": b"",
+                    b"permit-pty": b"",
+                }
 
     def test_sign_ed25519(self):
         private_key = ed25519.Ed25519PrivateKey.generate()
