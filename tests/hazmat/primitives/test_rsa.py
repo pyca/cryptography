@@ -2457,6 +2457,13 @@ class TestRSAPartial:
         with pytest.raises(ValueError):
             rsa.rsa_recover_private_exponent(0, 1, 0)
 
+    def test_rsa_partial_not_invertible(self):
+        # 3 divides 7 - 1, so it can't be the exponent for this prime
+        with pytest.raises(ValueError):
+            rsa.rsa_recover_private_exponent(3, 7, 11)
+        with pytest.raises(ValueError):
+            rsa.rsa_crt_iqmp(11, 11)
+
 
 class TestRSAPrivateKeySerialization:
     @pytest.mark.parametrize(
