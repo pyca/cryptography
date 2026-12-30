@@ -431,6 +431,36 @@ impl BaseArgon2 {
         Ok(self.length)
     }
 
+    // The range rules for the parameters, kept in one place so that `new` and
+    // `verify_phc_encoded` can each report a violation with the exception
+    // their own API documents.
+    #[cfg(CRYPTOGRAPHY_OPENSSL_320_OR_GREATER)]
+    fn check_params(
+        salt_len: usize,
+        length: usize,
+        iterations: u32,
+        lanes: u32,
+        memory_cost: u32,
+    ) -> Result<(), &'static str> {
+        if salt_len < 8 {
+            return Err("salt must be at least 8 bytes");
+        }
+        if length < 4 {
+            return Err("length must be greater than or equal to 4.");
+        }
+        if iterations < 1 {
+            return Err("iterations must be greater than or equal to 1.");
+        }
+        if lanes < 1 {
+            return Err("lanes must be greater than or equal to 1.");
+        }
+        if memory_cost / 8 < lanes {
+            return Err("memory_cost must be an integer >= 8 * lanes.");
+        }
+
+        Ok(())
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn new(
         py: pyo3::Python<'_>,
@@ -467,42 +497,18 @@ impl BaseArgon2 {
                     ));
                 }
 
-                if salt.as_bytes(py).len() < 8 {
-                    return Err(CryptographyError::from(
-                        pyo3::exceptions::PyValueError::new_err(
-                            "salt must be at least 8 bytes"
-                        ),
-                    ));
-                }
-                if length < 4 {
-                    return Err(CryptographyError::from(
-                        pyo3::exceptions::PyValueError::new_err(
-                            "length must be greater than or equal to 4."
-                        ),
-                    ));
-                }
-                if iterations < 1 {
-                    return Err(CryptographyError::from(
-                        pyo3::exceptions::PyValueError::new_err(
-                            "iterations must be greater than or equal to 1."
-                        ),
-                    ));
-                }
-                if lanes < 1 {
-                    return Err(CryptographyError::from(
-                        pyo3::exceptions::PyValueError::new_err(
-                            "lanes must be greater than or equal to 1."
-                        ),
-                    ));
-                }
-
-                if memory_cost / 8 < lanes {
-                    return Err(CryptographyError::from(
-                        pyo3::exceptions::PyValueError::new_err(
-                            "memory_cost must be an integer >= 8 * lanes."
-                        ),
-                    ));
-                }
+                BaseArgon2::check_params(
+                    salt.as_bytes(py).len(),
+                    length,
+                    iterations,
+                    lanes,
+                    memory_cost,
+                )
+                .map_err(|message| {
+                    CryptographyError::from(
+                        pyo3::exceptions::PyValueError::new_err(message)
+                    )
+                })?;
 
                 Ok(Self{
                     salt,
@@ -675,11 +681,24 @@ impl BaseArgon2 {
             ))
         })?;
 
+        // Out of range parameters are a `ValueError` when a caller picked them,
+        // but here they come from the encoded string, so report them the way
+        // every other defect in it is reported: code verifying a password
+        // catches `InvalidKey`.
+        BaseArgon2::check_params(
+            salt_bytes.len(),
+            hash_bytes.len(),
+            iterations,
+            lanes,
+            memory_cost,
+        )
+        .map_err(|_| {
+            CryptographyError::from(exceptions::InvalidKey::new_err(
+                "Invalid parameters in PHC string.",
+            ))
+        })?;
+
         let salt = pyo3::types::PyBytes::new(py, &salt_bytes);
-        // `BaseArgon2::new` rejects out-of-range parameters with `ValueError`,
-        // which is right when a caller picked them. Here they come from the
-        // encoded string, so report them the way every other defect in it is
-        // reported: code verifying a password catches `InvalidKey`.
         let mut argon2 = BaseArgon2::new(
             py,
             salt.into(),
@@ -689,17 +708,7 @@ impl BaseArgon2 {
             memory_cost,
             None,
             secret,
-        )
-        .map_err(|e| match e {
-            CryptographyError::Py(err)
-                if err.is_instance_of::<pyo3::exceptions::PyValueError>(py) =>
-            {
-                CryptographyError::from(exceptions::InvalidKey::new_err(
-                    "Invalid parameters in PHC string.",
-                ))
-            }
-            e => e,
-        })?;
+        )?;
 
         let derived_key = argon2.derive(py, variant, key_material)?;
         let derived_bytes = derived_key.as_bytes();
