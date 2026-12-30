@@ -386,3 +386,38 @@ class TestArgon2:
                 b"password",
                 f"${variant}$v=19$m=32,t=1,p=1$c2FsdHNhbHQ$!invalid!",
             )
+
+        hash_b64 = "jFn1qYAgmfVKFWVeUGQcVK4d8RSiQJFTS7R7VII+fRk"
+
+        # Memory cost below 8 * lanes
+        with pytest.raises(InvalidKey):
+            clazz.verify_phc_encoded(
+                b"password",
+                f"${variant}$v=19$m=0,t=1,p=1$c2FsdHNhbHQ${hash_b64}",
+            )
+
+        # Zero iterations
+        with pytest.raises(InvalidKey):
+            clazz.verify_phc_encoded(
+                b"password",
+                f"${variant}$v=19$m=32,t=0,p=1$c2FsdHNhbHQ${hash_b64}",
+            )
+
+        # Zero lanes
+        with pytest.raises(InvalidKey):
+            clazz.verify_phc_encoded(
+                b"password",
+                f"${variant}$v=19$m=32,t=1,p=0$c2FsdHNhbHQ${hash_b64}",
+            )
+
+        # Salt shorter than 8 bytes
+        with pytest.raises(InvalidKey):
+            clazz.verify_phc_encoded(
+                b"password", f"${variant}$v=19$m=32,t=1,p=1$c2FsdA${hash_b64}"
+            )
+
+        # Hash shorter than 4 bytes
+        with pytest.raises(InvalidKey):
+            clazz.verify_phc_encoded(
+                b"password", f"${variant}$v=19$m=32,t=1,p=1$c2FsdHNhbHQ$aGFz"
+            )
