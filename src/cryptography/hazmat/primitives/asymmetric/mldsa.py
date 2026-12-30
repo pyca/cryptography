@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import abc
+import typing
 
 from cryptography.exceptions import UnsupportedAlgorithm, _Reasons
 from cryptography.hazmat.bindings._rust import openssl as rust_openssl
@@ -513,3 +514,15 @@ class MLDSA87PrivateKey(metaclass=abc.ABCMeta):
 if hasattr(rust_openssl, "mldsa"):
     MLDSA87PrivateKey.register(rust_openssl.mldsa.MLDSA87PrivateKey)
     MLDSAMuHasher = rust_openssl.mldsa.MLDSAMuHasher
+
+
+MLDSAPrivateKeyTypes = typing.Union[
+    MLDSA44PrivateKey,
+    MLDSA65PrivateKey,
+    MLDSA87PrivateKey,
+]
+MLDSAPublicKeyTypes = typing.Union[
+    MLDSA44PublicKey,
+    MLDSA65PublicKey,
+    MLDSA87PublicKey,
+]

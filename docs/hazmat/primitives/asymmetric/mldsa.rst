@@ -76,6 +76,26 @@ Checking for support
 Key interfaces
 ~~~~~~~~~~~~~~
 
+.. data:: MLDSAPrivateKeyTypes
+
+    .. versionadded:: 52.0.0
+
+    Type alias: A union of all ML-DSA private key types:
+    :class:`MLDSA44PrivateKey`,
+    :class:`MLDSA65PrivateKey` or
+    :class:`MLDSA87PrivateKey`. On Python 3.10 and newer it can also be
+    used with :func:`isinstance`.
+
+.. data:: MLDSAPublicKeyTypes
+
+    .. versionadded:: 52.0.0
+
+    Type alias: A union of all ML-DSA public key types:
+    :class:`MLDSA44PublicKey`,
+    :class:`MLDSA65PublicKey` or
+    :class:`MLDSA87PublicKey`. On Python 3.10 and newer it can also be
+    used with :func:`isinstance`.
+
 .. class:: MLDSA44PrivateKey
 
     .. versionadded:: 47.0.0
@@ -745,7 +765,7 @@ Key interfaces
     incrementally with :meth:`update`, so it need not be buffered in memory.
 
     :param public_key: The ML-DSA public key the ``mu`` is bound to.
-    :type public_key: An ML-DSA public key, e.g. :class:`MLDSA65PublicKey`.
+    :type public_key: :data:`MLDSAPublicKeyTypes`
 
     :param context: An optional context string (up to 255 bytes). It must
         match the context later passed to :meth:`MLDSA65PublicKey.verify`.
