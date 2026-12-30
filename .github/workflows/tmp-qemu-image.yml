@@ -40,34 +40,6 @@ jobs:
       - name: Run 32-bit code
         run: |
           dpkg --configure -a
+          apt-get install -qq -y --no-install-recommends python3-minimal:armhf >/dev/null
           python3 -c 'import sys; assert sys.maxsize < 2**32; print("AFTER: 32-bit python runs")'
           cat /proc/sys/fs/binfmt_misc/qemu-arm || true
-
-  image:
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        N: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-    steps:
-      - id: cpu
-        run: |
-          grep -m1 'CPU part' /proc/cpuinfo
-          if setarch linux32 true; then echo "NATIVE: skipping"; else echo "v3=1" >> "$GITHUB_OUTPUT"; fi
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
-        if: steps.cpu.outputs.v3
-        with:
-          platforms: arm
-      - name: Build the image, and start it as GitHub starts a job container
-        if: steps.cpu.outputs.v3
-        run: |
-          docker build -q --platform linux/arm/v7 --build-arg RELEASE=rolling -t img "https://github.com/pyca/infra.git#$INFRA:runners/ubuntu"
-          echo -1 | sudo tee /proc/sys/fs/binfmt_misc/qemu-arm
-          docker run --rm --entrypoint tail ghcr.io/pyca/cryptography-runner-ubuntu-rolling:armv7l --version && exit 1 || echo "OLD IMAGE: does not start"
-          docker create --name c --privileged --entrypoint tail img -f /dev/null
-          docker start c
-          docker ps --filter name=c
-          docker exec c sh -c true && exit 1 || echo "BEFORE: 32-bit sh does not run"
-          docker exec c busybox-static sh -ec register-qemu-arm
-          docker exec c sh -ec 'python3 -c "import sys; assert sys.maxsize < 2**32"; rustc -vV; gcc --version; cargo init -q /tmp/x; cd /tmp/x; cargo run -q; echo "AFTER: works"'
