@@ -1558,6 +1558,26 @@ X.509 CSR (Certificate Signing Request) Builder Object
         :returns: A new
             :class:`~cryptography.x509.CertificateSigningRequestBuilder`.
 
+    .. method:: public_key(public_key)
+
+        .. versionadded:: 51.0.0
+
+        Sets the public key that will be stored in the request's
+        ``subjectPublicKeyInfo``. If no public key is set, the public key of
+        the private key passed to
+        :meth:`~cryptography.x509.CertificateSigningRequestBuilder.sign`
+        is used. Setting an explicit public key allows creating a request for
+        an encryption-only public key (such as an ML-KEM or X25519 key) that
+        is signed with a different, signature-capable private key, as
+        described in :rfc:`9883`.
+
+        :param public_key: The subject's public key. This can be one of
+            :data:`~cryptography.hazmat.primitives.asymmetric.types.CertificatePublicKeyTypes`.
+
+        :return: A new
+            :class:`~cryptography.x509.CertificateSigningRequestBuilder`
+            with the updated public key.
+
     .. method:: sign(private_key, algorithm, *, rsa_padding=None, ecdsa_deterministic=None)
 
         :param private_key: The private key
@@ -3728,6 +3748,22 @@ instances. The following common OIDs are available as constants.
 
         Corresponds to the dotted string ``"2.5.4.17"``.
 
+    .. attribute:: INNLE
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.4"``.
+        Identifies the Russian taxpayer number of a legal entity
+        (:rfc:`9215`, section 5.1).
+
+    .. attribute:: OGRNIP
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.5"``.
+        Identifies the Russian state registration number of a sole proprietor
+        (:rfc:`9215`, section 5.1).
+
     .. attribute:: UNSIGNED
 
         .. versionadded:: 50.0.0
@@ -4081,6 +4117,15 @@ instances. The following common OIDs are available as constants.
         The Other Name value is encoded as IA5 text.
         For more information see :rfc:`9171` and :rfc:`9174`.
 
+    .. attribute:: USER_PRINCIPAL_NAME
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.3.6.1.4.1.311.20.2.3"``.
+        This identifies a Microsoft user principal name (UPN).
+        The Other Name value is encoded as an ASN.1 ``UTF8String``.
+        For more information see `MS-WCCE section 2.2.2.7.5`_.
+
 
 .. class:: AuthorityInformationAccessOID
     :canonical: cryptography.hazmat._oid.AuthorityInformationAccessOID
@@ -4290,6 +4335,24 @@ instances. The following common OIDs are available as constants.
 
         Corresponds to the dotted string ``"1.3.36.8.3.3"``.
 
+    .. attribute:: SUBJECT_SIGN_TOOL
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.111"``.
+        Identifies the token or software used by the certificate subject
+        (:rfc:`9215`, section 5.3). The extension is represented as an
+        :class:`~cryptography.x509.UnrecognizedExtension`.
+
+    .. attribute:: ISSUER_SIGN_TOOL
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.100.112"``.
+        Identifies the tools used for key generation and certificate signing
+        (:rfc:`9215`, section 5.4). The extension is represented as an
+        :class:`~cryptography.x509.UnrecognizedExtension`.
+
 
 .. class:: CRLEntryExtensionOID
     :canonical: cryptography.hazmat._oid.CRLEntryExtensionOID
@@ -4420,6 +4483,22 @@ instances. The following common OIDs are available as constants.
         a :class:`~cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey`
         public key.
 
+    .. attribute:: GOSTR3410_2012_256
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.7.1.1.1.1"``.
+        Identifies a 256-bit GOST R 34.10-2012 public key (:rfc:`9215`,
+        section 4.1). This constant does not imply support for the algorithm.
+
+    .. attribute:: GOSTR3410_2012_512
+
+        .. versionadded:: 52.0.0
+
+        Corresponds to the dotted string ``"1.2.643.7.1.1.1.2"``.
+        Identifies a 512-bit GOST R 34.10-2012 public key (:rfc:`9215`,
+        section 4.1). This constant does not imply support for the algorithm.
+
 
 Helper Functions
 ~~~~~~~~~~~~~~~~
@@ -4501,3 +4580,4 @@ Exceptions
 
 .. _`CABForum Guidelines`: https://cabforum.org/baseline-requirements-documents/
 .. _`Common PKI v2`: https://www.elektronische-vertrauensdienste.de/EVD/SharedDocuments/Downloads/QES/Common_PKI_v2.0_02.pdf
+.. _`MS-WCCE section 2.2.2.7.5`: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wcce/ea9ef420-4cbf-44bc-b093-c4175139f90f

@@ -51,8 +51,8 @@ jobs:
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "boringssl", VERSION: "f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3"}}
           # Latest tag of AWS-LC main branch, as of Dec 22, 2026.
           - {VERSION: "3.15", NOXSESSION: "rust,tests", OPENSSL: {TYPE: "aws-lc", VERSION: "v5.19.0"}}
-          # Latest commit on the OpenSSL master branch, as of Dec 24, 2026.
-          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "7c7d4fdd966d4b73fb65ca769f433797120854b3"}}
+          # Latest commit on the OpenSSL master branch, as of Dec 29, 2026.
+          - {VERSION: "3.15", NOXSESSION: "tests", OPENSSL: {TYPE: "openssl", VERSION: "cc59d184b7afbaf6c19afa975d33222b668a69e7"}}
           # Builds with various Rust versions. Includes MSRV and next
           # potential future MSRV.
           # - 1.95: cfg_select
@@ -140,7 +140,10 @@ jobs:
 
   distros:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
-    container: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
+    container:
+      image: ghcr.io/pyca/cryptography-runner-${{ matrix.IMAGE.IMAGE }}
+      # register-qemu-arm needs this
+      options: ${{ endsWith(matrix.IMAGE.IMAGE, ':armv7l') && '--privileged' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -163,38 +166,19 @@ jobs:
     env:
       RUSTUP_HOME: /root/.rustup
     steps:
+      - name: Run 32-bit ARM code under QEMU if the CPU can't
+        run: register-qemu-arm
+        shell: busybox-static sh -e {0}
+        if: endsWith(matrix.IMAGE.IMAGE, ':armv7l')
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
+      - uses: ./.github/actions/container-tests
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - uses: ./.github/actions/upload-coverage
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   alpine:
     runs-on: ${{ matrix.IMAGE.RUNNER }}
@@ -229,34 +213,11 @@ jobs:
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Cache rust and pip
-        uses: ./.github/actions/cache
-        timeout-minutes: 2
+      - uses: ./.github/actions/container-tests
         with:
-          key: ${{ matrix.IMAGE.IMAGE }}
-      - name: Clone test vectors
-        timeout-minutes: 2
-        uses: ./.github/actions/fetch-vectors
-      # When run in a docker container the home directory doesn't have the same owner as the
-      # apparent user so pip refuses to create a cache dir
-      - name: create pip cache dir
-        run: mkdir -p "${HOME}/.cache/pip"
-      - run: |
-          echo "OPENSSL_FORCE_FIPS_MODE=1" >> $GITHUB_ENV
-        if: matrix.IMAGE.FIPS
-      - run: /venv/bin/python -m pip install -c ci-constraints-requirements.txt 'nox[uv]' 'tomli; python_version < "3.11"'
-      - run: '/venv/bin/nox -v --install-only'
-        env:
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - run: '/venv/bin/nox --no-install --  --color=yes --wycheproof-root="wycheproof" --x509-limbo-root="x509-limbo"'
-        env:
-          COLUMNS: 80
-          # OPENSSL_ENABLE_SHA1_SIGNATURES is for CentOS 9 Stream
-          OPENSSL_ENABLE_SHA1_SIGNATURES: 1
-          NOXSESSION: ${{ matrix.IMAGE.NOXSESSION }}
-      - uses: ./.github/actions/upload-coverage
+          image: ${{ matrix.IMAGE.IMAGE }}
+          nox-session: ${{ matrix.IMAGE.NOXSESSION }}
+          fips: ${{ matrix.IMAGE.FIPS }}
 
   macos:
     runs-on: macos-26
@@ -410,8 +371,8 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 19, 2026.
-            REF: 484d8a5b4f1354834435fcb6cb57e81d542a9e98
+            # Latest commit on the mitmproxy main branch, as of Dec 29, 2026.
+            REF: d9d086669234c2baa7f534d85f067fd4dbeded44
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
@@ -420,8 +381,8 @@ jobs:
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 23, 2026.
-            REF: 26dfcbc8f7a98f578170d9307cdc08ec7e248e7d
+            # Latest commit on the sigstore-python main branch, as of Dec 28, 2026.
+            REF: af116a22b502e7d03cf1c33c95e90265fa10ba19
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15

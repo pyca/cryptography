@@ -14,12 +14,6 @@ on:
 
 permissions: {}
 
-# Each run checks every open pull request against the latest main, so a newer
-# merge supersedes a run still waiting for GitHub to work out mergeability.
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: true
-
 jobs:
   comment:
     if: github.repository_owner == 'pyca'
