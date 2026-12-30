@@ -46,7 +46,7 @@ runs:
     - name: Cache workspace crates
       id: workspace-save
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      if: github.ref == 'refs/heads/main'
+      if: always()
       with:
         path: |
           target/*/build/cryptography-*
@@ -56,7 +56,7 @@ runs:
     - name: Restore workspace crates
       id: workspace-restore
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      if: github.ref != 'refs/heads/main'
+      if: false
       with:
         path: |
           target/*/build/cryptography-*
