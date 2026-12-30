@@ -92,6 +92,10 @@ Changelog
   those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
   certificate's name constraints to subsequent certificates in the path, not
   to its own names.
+* Path validation now rejects an end entity certificate whose ``keyUsage``
+  extension asserts no bits at all. :rfc:`5280` 4.2.1.3 requires at least one
+  bit to be set, and such a key is authorized for nothing, so it cannot be
+  used for server or client authentication.
 
 .. _v51-0-1:
 
