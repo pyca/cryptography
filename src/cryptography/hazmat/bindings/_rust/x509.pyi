@@ -191,6 +191,8 @@ class CertificateSigningRequest:
     def __hash__(self) -> int: ...
     def public_key(self) -> CertificatePublicKeyTypes: ...
     @property
+    def public_key_algorithm_oid(self) -> x509.ObjectIdentifier: ...
+    @property
     def subject(self) -> x509.Name: ...
     @property
     def signature_hash_algorithm(
@@ -273,13 +275,13 @@ class ExtensionPolicy:
         self,
         extension_type: type[T],
         criticality: Criticality,
-        validator: MaybeExtensionValidatorCallback[T] | None,
+        validator_cb: MaybeExtensionValidatorCallback[T] | None,
     ) -> ExtensionPolicy: ...
     def require_present(
         self,
         extension_type: type[T],
         criticality: Criticality,
-        validator: PresentExtensionValidatorCallback[T] | None,
+        validator_cb: PresentExtensionValidatorCallback[T] | None,
     ) -> ExtensionPolicy: ...
 
 class VerifiedClient:
