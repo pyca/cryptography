@@ -341,8 +341,8 @@ jobs:
             PATH: paramiko
           - DOWNSTREAM: pyopenssl
             REPO: pyca/pyopenssl
-            # Latest commit on the pyopenssl main branch, as of Dec 30, 2026.
-            REF: f17caa5b8b79a74d1c61088a991e57727ccb2644
+            # Latest commit on the pyopenssl main branch, as of Dec 31, 2026.
+            REF: bb135c7497c5c038698901d7fc7a4c77c536a045
             PATH: pyopenssl
           - DOWNSTREAM: pyopenssl-release
             REPO: pyca/pyopenssl
@@ -351,8 +351,8 @@ jobs:
             PATH: pyopenssl
           - DOWNSTREAM: twisted
             REPO: twisted/twisted
-            # Latest commit on the twisted trunk branch, as of Dec 30, 2026.
-            REF: 2b3b29e1b9498a49caeb0e22089eaa85f4225fa6
+            # Latest commit on the twisted trunk branch, as of Dec 31, 2026.
+            REF: 5bcdbaedbde4bf3fac44ea34c9032e8d03357441
             PATH: twisted
           - DOWNSTREAM: aws-encryption-sdk-python
             REPO: awslabs/aws-encryption-sdk-python
@@ -371,18 +371,18 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 30, 2026.
-            REF: aea06609107f978d872edd366a91045879c50e24
+            # Latest commit on the mitmproxy main branch, as of Dec 31, 2026.
+            REF: abf5ac41a50f1e043e03b56ed019df5a8e283c11
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 30, 2026.
-            REF: fdd8faf2aa10dae3782d9209e2be850cca08e537
+            # Latest commit on the scapy master branch, as of Dec 31, 2026.
+            REF: 95114dfe7e596177d043aeb6329e78a9434279fc
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
-            # Latest commit on the sigstore-python main branch, as of Dec 28, 2026.
-            REF: af116a22b502e7d03cf1c33c95e90265fa10ba19
+            # Latest commit on the sigstore-python main branch, as of Dec 31, 2026.
+            REF: 1f2754f24b6cef94958399eae1e6a70891410984
             PATH: sigstore-python
     name: "Downstream tests for ${{ matrix.DOWNSTREAM }}"
     timeout-minutes: 15
