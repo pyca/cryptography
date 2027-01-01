@@ -1103,6 +1103,44 @@ class TestSequence:
         ):
             asn1.encode_der(Example(foo=asn1.Variant([1, 2, 3], "IntList")))
 
+    def test_sequence_with_choice_variants_of_annotated_types(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            foo: typing.Union[
+                Annotated[
+                    asn1.Variant[
+                        Annotated[bytes, asn1.Implicit(0)],
+                        typing.Literal["BytesA"],
+                    ],
+                    asn1.Size(min=1, max=2),
+                ],
+                asn1.Variant[
+                    Annotated[int, asn1.Implicit(1)], typing.Literal["IntB"]
+                ],
+            ]
+
+        assert_roundtrips(
+            [
+                (
+                    Example(foo=asn1.Variant(b"hi", "BytesA")),
+                    b"\x30\x04\x80\x02hi",
+                ),
+                (
+                    Example(foo=asn1.Variant(9, "IntB")),
+                    b"\x30\x03\x81\x01\x09",
+                ),
+            ]
+        )
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "OCTET STRING has size 3, expected size in [1, 2]"
+            ),
+        ):
+            asn1.encode_der(Example(foo=asn1.Variant(b"hey", "BytesA")))
+
     def test_sequence_with_tlv_with_explicit_annotation(
         self,
     ) -> None:

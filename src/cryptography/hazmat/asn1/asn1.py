@@ -166,9 +166,7 @@ def _extract_annotation(
 
 
 def _normalize_field_type(
-    field_type: typing.Any,
-    field_name: str,
-    annotation: declarative_asn1.Annotation | None = None,
+    field_type: typing.Any, field_name: str
 ) -> declarative_asn1.AnnotatedType:
     field_type = _resolve_type_aliases(field_type)
 
@@ -177,7 +175,7 @@ def _normalize_field_type(
     if typing.get_origin(field_type) is typing.Annotated:
         annotation = _extract_annotation(field_type.__metadata__, field_name)
         field_type, *_ = typing.get_args(field_type)
-    elif annotation is None:
+    else:
         annotation = declarative_asn1.Annotation()
 
     if annotation.size is not None and (
@@ -363,12 +361,19 @@ def _type_to_variant(
             )
         tag_name = typing.get_args(tag_literal)[0]
 
-        annotation = (
-            _extract_annotation(t.__metadata__, field_name)
-            if is_annotated
-            else None
-        )
-        ann_type = _normalize_field_type(value_type, field_name, annotation)
+        # Annotations on the `Variant` apply to its value type. Like with
+        # nested `Annotated` types, they are merged with the annotations
+        # of the value type itself, so that conflicting ones are rejected.
+        if is_annotated:
+            value_type = typing.Annotated[(value_type, *t.__metadata__)]
+        ann_type = _normalize_field_type(value_type, field_name)
+
+        # The alternatives of a CHOICE cannot be OPTIONAL.
+        if isinstance(ann_type.inner, declarative_asn1.Type.Option):
+            raise TypeError(
+                f"field '{field_name}': the type of an `asn1.Variant` "
+                "cannot be optional (`X | None`)"
+            )
 
         return declarative_asn1.Variant(Variant, ann_type, tag_name)
     else:

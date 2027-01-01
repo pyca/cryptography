@@ -573,6 +573,44 @@ class TestSequenceAPI:
                     asn1.Variant[int, typing.Literal["IntB"]],
                 ]
 
+    def test_fail_variant_with_conflicting_annotations(self) -> None:
+        with pytest.raises(
+            TypeError,
+            match="multiple IMPLICIT/EXPLICIT annotations found in field "
+            "'foo'",
+        ):
+
+            @asn1.sequence
+            class Example:
+                foo: typing.Union[
+                    Annotated[
+                        asn1.Variant[
+                            Annotated[int, asn1.Implicit(5)],
+                            typing.Literal["IntA"],
+                        ],
+                        asn1.Implicit(0),
+                    ],
+                    asn1.Variant[bool, typing.Literal["BoolB"]],
+                ]
+
+    def test_fail_variant_of_optional_type(self) -> None:
+        with pytest.raises(
+            TypeError,
+            match=re.escape(
+                "field 'foo': the type of an `asn1.Variant` cannot be "
+                "optional (`X | None`)"
+            ),
+        ):
+
+            @asn1.sequence
+            class Example:
+                foo: typing.Union[
+                    asn1.Variant[
+                        typing.Union[int, None], typing.Literal["IntA"]
+                    ],
+                    asn1.Variant[bool, typing.Literal["BoolB"]],
+                ]
+
     def test_fail_tlv_with_implicit_encoding(self) -> None:
         with pytest.raises(
             TypeError,
