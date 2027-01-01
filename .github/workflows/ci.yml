@@ -351,8 +351,8 @@ jobs:
             PATH: pyopenssl
           - DOWNSTREAM: twisted
             REPO: twisted/twisted
-            # Latest commit on the twisted trunk branch, as of Dec 31, 2026.
-            REF: 5bcdbaedbde4bf3fac44ea34c9032e8d03357441
+            # Latest commit on the twisted trunk branch, as of Jan 01, 2027.
+            REF: ddf1f0b1b686a0b5b4ae3fce9a7ac559bbee7354
             PATH: twisted
           - DOWNSTREAM: aws-encryption-sdk-python
             REPO: awslabs/aws-encryption-sdk-python
