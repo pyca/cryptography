@@ -1141,6 +1141,34 @@ class TestSequence:
         ):
             asn1.encode_der(Example(foo=asn1.Variant(b"hey", "BytesA")))
 
+    def test_sequence_with_choice_variants_of_same_collection(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            foo: typing.Union[
+                Annotated[
+                    asn1.Variant[list[str], typing.Literal["StrList"]],
+                    asn1.Implicit(0),
+                ],
+                Annotated[
+                    asn1.Variant[list[int], typing.Literal["IntList"]],
+                    asn1.Implicit(1),
+                ],
+            ]
+
+        assert_roundtrips(
+            [
+                (
+                    Example(foo=asn1.Variant(["a"], "StrList")),
+                    b"\x30\x05\xa0\x03\x0c\x01a",
+                ),
+                (
+                    Example(foo=asn1.Variant([1], "IntList")),
+                    b"\x30\x05\xa1\x03\x02\x01\x01",
+                ),
+            ]
+        )
+
     def test_sequence_with_tlv_with_explicit_annotation(
         self,
     ) -> None:

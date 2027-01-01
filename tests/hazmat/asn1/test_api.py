@@ -611,6 +611,37 @@ class TestSequenceAPI:
                     asn1.Variant[bool, typing.Literal["BoolB"]],
                 ]
 
+    def test_fail_choice_with_multiple_collections_of_same_kind(
+        self,
+    ) -> None:
+        msg = re.escape(
+            "When using multiple `list` or multiple `asn1.SetOf` types in "
+            "a union, they must be wrapped in `asn1.Variant`"
+        )
+
+        with pytest.raises(TypeError, match=msg):
+
+            @asn1.sequence
+            class ExampleLists:
+                foo: typing.Union[list[str], list[int]]
+
+        with pytest.raises(TypeError, match=msg):
+
+            @asn1.sequence
+            class ExampleSets:
+                foo: typing.Union[asn1.SetOf[str], asn1.SetOf[int]]
+
+        # Tags are not enough: without `asn1.Variant`, the alternative
+        # to encode is picked from the Python class of the value.
+        with pytest.raises(TypeError, match=msg):
+
+            @asn1.sequence
+            class ExampleTaggedLists:
+                foo: typing.Union[
+                    Annotated[list[str], asn1.Implicit(0)],
+                    Annotated[list[int], asn1.Implicit(1)],
+                ]
+
     def test_fail_tlv_with_implicit_encoding(self) -> None:
         with pytest.raises(
             TypeError,

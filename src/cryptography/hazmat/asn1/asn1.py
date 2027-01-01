@@ -291,6 +291,17 @@ def _normalize_field_type(
                         "When using `asn1.Variant` in a union, the tags used "
                         "must be unique"
                     )
+            else:
+                # Untagged alternatives are told apart by their Python
+                # class when encoding, and that class is the same for all
+                # `list` (or all `SetOf`) types, whatever their elements.
+                classes = [v.python_class for v in variants]
+                if any(classes.count(c) > 1 for c in (builtins.list, SetOf)):
+                    raise TypeError(
+                        "When using multiple `list` or multiple "
+                        "`asn1.SetOf` types in a union, they must be wrapped "
+                        "in `asn1.Variant`"
+                    )
 
             rust_choice_type = declarative_asn1.Type.Choice(variants)
             # If None is part of the union types, this is an OPTIONAL CHOICE
