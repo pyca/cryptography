@@ -440,7 +440,12 @@ the root of trust:
 
     .. attribute:: minimum_rsa_modulus
 
-        The minimum RSA modulus size required by the policy.
+        The minimum RSA modulus size, in bits, that the policy requires for
+        the keys of issuing (CA) certificates. This is not enforced for the
+        key in the leaf certificate, since that key is not used to verify any
+        signatures in the chain. Applications that want to restrict leaf keys
+        should check :meth:`Certificate.public_key()
+        <cryptography.x509.Certificate.public_key>` themselves.
 
         :type: int
 
