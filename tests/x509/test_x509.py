@@ -801,6 +801,25 @@ class TestRevokedCertificate:
         assert crl[2:4][0].serial_number == crl[2].serial_number
         assert crl[2:4][1].serial_number == crl[3].serial_number
 
+    @pytest.mark.parametrize(
+        "idx",
+        [
+            slice(None, None, -1),
+            slice(10, 2, -3),
+            slice(-1, None, -12),
+            slice(1, None, 4),
+            slice(2, 9, -1),
+        ],
+    )
+    def test_slicing_with_step(self, idx):
+        crl = _load_cert(
+            os.path.join("x509", "custom", "crl_all_reasons.pem"),
+            x509.load_pem_x509_crl,
+        )
+
+        serials = [revoked.serial_number for revoked in crl]
+        assert [r.serial_number for r in crl[idx]] == serials[idx]
+
     def test_get_revoked_certificate_doesnt_reorder(
         self, rsa_key_2048: rsa.RSAPrivateKey
     ):
