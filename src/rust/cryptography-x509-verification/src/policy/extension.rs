@@ -635,6 +635,16 @@ mod ee {
         if let Some(extn) = extn {
             let key_usage: KeyUsage<'_> = extn.value()?;
 
+            // 5280 4.2.1.3: "When the keyUsage extension appears in a
+            // certificate, at least one of the bits MUST be set to 1."
+            // An empty keyUsage authorizes the key for nothing, which is
+            // not the same as omitting the extension entirely.
+            if key_usage.is_zeroed() {
+                return Err(ValidationError::new(ValidationErrorKind::Other(
+                    "EE keyUsage must assert at least one usage".to_string(),
+                )));
+            }
+
             if key_usage.key_cert_sign() {
                 return Err(ValidationError::new(ValidationErrorKind::Other(
                     "EE keyUsage must not assert keyCertSign".to_string(),
@@ -798,7 +808,7 @@ mod tests {
 
     use asn1::{ObjectIdentifier, SimpleAsn1Writable};
     use cryptography_x509::extensions::{BasicConstraints, Extension};
-    use cryptography_x509::oid::BASIC_CONSTRAINTS_OID;
+    use cryptography_x509::oid::{BASIC_CONSTRAINTS_OID, KEY_USAGE_OID};
 
     use super::{Criticality, ExtensionValidator};
     use crate::certificate::tests::PublicKeyErrorOps;
@@ -1055,5 +1065,44 @@ mod tests {
                 Some(&raw_ext)
             )
             .is_err());
+    }
+
+    #[test]
+    fn test_ee_key_usage_must_assert_a_usage() {
+        // The certificate doesn't get used for this validator, so the certificate we use isn't important.
+        let cert_pem = v1_cert_pem();
+        let cert = cert(&cert_pem);
+        let verification_cert = VerificationCertificate::new(&cert, ());
+        let ops = PublicKeyErrorOps {};
+        let policy_def = PolicyDefinition::server(
+            ops,
+            Subject::DNS(DNSName::new("example.com").unwrap()),
+            epoch(),
+            None,
+            None,
+            None,
+        )
+        .expect("failed to create policy definition");
+        let policy = Policy::new(&policy_def, ());
+
+        // digitalSignature on its own is a usage, so this is permitted.
+        let der_ext = create_encoded_extension(
+            KEY_USAGE_OID,
+            true,
+            &asn1::BitString::new(&[0x80], 7).unwrap(),
+        );
+        let raw_ext = asn1::parse_single(&der_ext).unwrap();
+        assert!(super::ee::key_usage(&policy, &verification_cert, Some(&raw_ext)).is_ok());
+
+        // A keyUsage with no bits set, both as an empty BIT STRING and as a
+        // BIT STRING of zeroes.
+        for bits in [
+            asn1::BitString::new(&[], 0).unwrap(),
+            asn1::BitString::new(&[0x00], 0).unwrap(),
+        ] {
+            let der_ext = create_encoded_extension(KEY_USAGE_OID, true, &bits);
+            let raw_ext = asn1::parse_single(&der_ext).unwrap();
+            assert!(super::ee::key_usage(&policy, &verification_cert, Some(&raw_ext)).is_err());
+        }
     }
 }
