@@ -132,6 +132,7 @@ fn private_key_from_pkey<'p>(
 ) -> CryptographyResult<pyo3::Bound<'p, pyo3::PyAny>> {
     match pkey.id() {
         openssl::pkey::Id::RSA => Ok(crate::backend::rsa::private_key_from_pkey(
+            py,
             pkey,
             unsafe_skip_rsa_key_validation,
         )?

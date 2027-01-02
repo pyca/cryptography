@@ -32,10 +32,13 @@ pub(crate) struct RsaPublicKey {
 }
 
 fn check_rsa_private_key(
+    py: pyo3::Python<'_>,
     rsa: &openssl::rsa::Rsa<openssl::pkey::Private>,
 ) -> CryptographyResult<()> {
-    if !rsa.check_key().unwrap_or(false) || rsa.p().unwrap().is_even() || rsa.q().unwrap().is_even()
-    {
+    // OpenSSL tests p and q for primality here, which can take a while, so
+    // don't hold the GIL.
+    let valid = py.detach(|| rsa.check_key().unwrap_or(false));
+    if !valid || rsa.p().unwrap().is_even() || rsa.q().unwrap().is_even() {
         return Err(CryptographyError::from(
             pyo3::exceptions::PyValueError::new_err("Invalid private key"),
         ));
@@ -44,11 +47,12 @@ fn check_rsa_private_key(
 }
 
 pub(crate) fn private_key_from_pkey(
+    py: pyo3::Python<'_>,
     pkey: &openssl::pkey::PKeyRef<openssl::pkey::Private>,
     unsafe_skip_rsa_key_validation: bool,
 ) -> CryptographyResult<RsaPrivateKey> {
     if !unsafe_skip_rsa_key_validation {
-        check_rsa_private_key(&pkey.rsa().unwrap())?;
+        check_rsa_private_key(py, &pkey.rsa().unwrap())?;
     }
     Ok(RsaPrivateKey {
         pkey: pkey.to_owned(),
@@ -781,7 +785,7 @@ impl RsaPrivateNumbers {
         )
         .unwrap();
         if !unsafe_skip_rsa_key_validation {
-            check_rsa_private_key(&rsa)?;
+            check_rsa_private_key(py, &rsa)?;
         }
         let pkey = openssl::pkey::PKey::from_rsa(rsa)?;
         Ok(RsaPrivateKey { pkey })
