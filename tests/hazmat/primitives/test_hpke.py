@@ -195,6 +195,15 @@ class TestHPKE:
 
         assert plaintext == b"Hello, HPKE!"
 
+        enc, encryptor = suite.setup_encryptor(pk_r, info=b"test")
+        assert len(enc) == kem.enc_length()
+        decryptor = suite.setup_decryptor(enc, sk_r, info=b"test")
+        for i in range(3):
+            message = f"message {i}".encode()
+            aad = f"aad {i}".encode()
+            ct = encryptor.encrypt(message, aad=aad)
+            assert decryptor.decrypt(ct, aad=aad) == message
+
     @pytest.mark.parametrize("kem,kdf,aead", SUPPORTED_SUITES)
     def test_roundtrip_no_info(self, backend, kem, kdf, aead):
         if kdf == KDF.SHAKE128 and not backend.hash_supported(
@@ -419,6 +428,123 @@ class TestHPKE:
 
         with pytest.raises(InvalidTag):
             suite.decrypt(ciphertext, sk_r, info=b"different info")
+
+    def test_context_matches_single_shot(self):
+        suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+
+        sk_r = x25519.X25519PrivateKey.generate()
+        pk_r = sk_r.public_key()
+
+        # The first message of a context is the single-shot ciphertext.
+        enc, encryptor = suite.setup_encryptor(pk_r, info=b"info")
+        ct = encryptor.encrypt(b"from a context")
+        assert suite.decrypt(enc + ct, sk_r, info=b"info") == b"from a context"
+
+        ciphertext = suite.encrypt(b"single-shot", pk_r, info=b"info")
+        enc, ct = (
+            ciphertext[:X25519_ENC_LENGTH],
+            ciphertext[X25519_ENC_LENGTH:],
+        )
+        decryptor = suite.setup_decryptor(enc, sk_r, info=b"info")
+        assert decryptor.decrypt(ct) == b"single-shot"
+
+    def test_context_sequence(self):
+        suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+
+        sk_r = x25519.X25519PrivateKey.generate()
+        pk_r = sk_r.public_key()
+
+        enc, encryptor = suite.setup_encryptor(pk_r)
+        ct0 = encryptor.encrypt(b"first")
+        ct1 = encryptor.encrypt(b"second")
+        assert ct0 != encryptor.encrypt(b"first")
+
+        decryptor = suite.setup_decryptor(enc, sk_r)
+        # Messages must be decrypted in the order they were encrypted.
+        with pytest.raises(InvalidTag):
+            decryptor.decrypt(ct1)
+        # A failed decryption does not advance the sequence number.
+        assert decryptor.decrypt(ct0) == b"first"
+        assert decryptor.decrypt(ct1) == b"second"
+
+    def test_context_wrong_aad_fails(self):
+        suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+
+        sk_r = x25519.X25519PrivateKey.generate()
+        pk_r = sk_r.public_key()
+
+        enc, encryptor = suite.setup_encryptor(pk_r)
+        ct = encryptor.encrypt(b"Secret message", aad=b"correct aad")
+
+        decryptor = suite.setup_decryptor(enc, sk_r)
+        with pytest.raises(InvalidTag):
+            decryptor.decrypt(ct, aad=b"wrong aad")
+        with pytest.raises(InvalidTag):
+            decryptor.decrypt(ct)
+        with pytest.raises(InvalidTag):
+            decryptor.decrypt(b"\x00")
+        assert decryptor.decrypt(ct, aad=b"correct aad") == b"Secret message"
+
+    def test_context_wrong_info_fails(self):
+        suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+
+        sk_r = x25519.X25519PrivateKey.generate()
+        pk_r = sk_r.public_key()
+
+        enc, encryptor = suite.setup_encryptor(pk_r, info=b"sender info")
+        ct = encryptor.encrypt(b"Secret")
+
+        decryptor = suite.setup_decryptor(enc, sk_r, info=b"different info")
+        with pytest.raises(InvalidTag):
+            decryptor.decrypt(ct)
+
+    def test_context_wrong_key_type(self):
+        suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+
+        sk_r = x25519.X25519PrivateKey.generate()
+        p256_sk = ec.generate_private_key(ec.SECP256R1())
+
+        with pytest.raises(TypeError):
+            suite.setup_encryptor(
+                typing.cast(typing.Any, p256_sk.public_key())
+            )
+
+        enc, _ = suite.setup_encryptor(sk_r.public_key())
+        with pytest.raises(TypeError):
+            suite.setup_decryptor(enc, typing.cast(typing.Any, p256_sk))
+
+    @pytest.mark.parametrize(
+        "length", [0, X25519_ENC_LENGTH - 1, X25519_ENC_LENGTH + 1]
+    )
+    def test_setup_decryptor_wrong_enc_length(self, length):
+        suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+        sk_r = x25519.X25519PrivateKey.generate()
+
+        with pytest.raises(InvalidTag):
+            suite.setup_decryptor(b"\x01" * length, sk_r)
+
+    def test_setup_decryptor_wrong_enc_length_hybrid(self, backend):
+        if not backend.mlkem_supported():
+            pytest.skip("ML-KEM not supported")
+        if not backend.hash_supported(hashes.SHA3_256()):
+            pytest.skip("SHA3-256 not supported")
+        suite = Suite(KEM.MLKEM768_X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+        sk_r = MLKEM768X25519PrivateKey(
+            mlkem.MLKEM768PrivateKey.generate(),
+            x25519.X25519PrivateKey.generate(),
+        )
+
+        # The hybrid KEM splits enc at a fixed offset, so a short enc must
+        # be refused before it is decapsulated.
+        with pytest.raises(InvalidTag):
+            suite.setup_decryptor(b"\x01" * 100, sk_r)
+
+    def test_setup_decryptor_small_order_enc(self):
+        suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
+        sk_r = x25519.X25519PrivateKey.generate()
+
+        with pytest.raises(InvalidTag):
+            suite.setup_decryptor(bytes(X25519_ENC_LENGTH), sk_r)
 
     def test_ciphertext_format(self):
         suite = Suite(KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM)
@@ -1061,3 +1187,12 @@ class TestHPKE:
                     suite, ciphertext, sk_r, info=info, aad=aad
                 )
                 assert pt == pt_expected
+
+                # A context decrypts every encryption in sequence.
+                decryptor = suite.setup_decryptor(enc, sk_r, info=info)
+                for encryption in vector["encryptions"]:
+                    pt = decryptor.decrypt(
+                        bytes.fromhex(encryption["ct"]),
+                        aad=bytes.fromhex(encryption["aad"]),
+                    )
+                    assert pt == bytes.fromhex(encryption["pt"])

@@ -92,6 +92,11 @@ Changelog
   those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
   certificate's name constraints to subsequent certificates in the path, not
   to its own names.
+* Added :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_encryptor` and
+  :meth:`~cryptography.hazmat.primitives.hpke.Suite.setup_decryptor` to
+  :doc:`/hazmat/primitives/hpke`, which return contexts for encrypting and
+  decrypting several messages, each with its own associated data, after a
+  single key encapsulation.
 
 .. _v51-0-1:
 
