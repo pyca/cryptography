@@ -20,6 +20,73 @@ runs:
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
       with:
         key: ${{ steps.normalized-key.outputs.key }}-5
+    # rust-cache doesn't cache our own crates, but most changes don't touch
+    # them, and compiling them is the slowest step in most jobs. Cache them
+    # too, under a key that names everything they're built from. pyo3 and
+    # maturin's config file for it are included because our crates are only
+    # current relative to the exact copies they were built with.
+    #
+    # The week is in the key because the build uses the latest maturin, cffi,
+    # and setuptools, which aren't pinned.
+    #
+    # This must come after rust-cache: post steps run in reverse order, so
+    # this one saves before rust-cache's cleanup deletes our crates.
+    - name: Compute workspace cache key
+      id: workspace-key
+      run: |
+        TOOLCHAIN=$(
+          {
+            rustc -vV
+            cc --version || true
+            openssl version || true
+            /venv/bin/python -VV || true
+          } 2>/dev/null | git hash-object --stdin
+        )
+        echo "key=workspace-${GITHUB_JOB}-${KEY}-${TOOLCHAIN}-${SOURCES}-$(date -u +%G-%V)-0" >> $GITHUB_OUTPUT
+      shell: bash
+      env:
+        KEY: ${{ steps.normalized-key.outputs.key }}
+        SOURCES: ${{ hashFiles('src/rust/**', 'src/_cffi_src/**', 'src/cryptography/__about__.py', 'Cargo.toml', 'Cargo.lock', 'pyproject.toml', 'noxfile.py') }}
+    # Only main saves, so that pull requests that change these crates don't
+    # push other caches out of the repository's limited cache space.
+    - name: Cache workspace crates
+      id: workspace-save
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: always()
+      with:
+        path: |
+          target/maturin
+          target/*/build/cryptography-*
+          target/*/build/pyo3*
+          target/*/.fingerprint/cryptography-*
+          target/*/.fingerprint/pyo3*
+          target/*/deps/*cryptography*
+          target/*/deps/*pyo3*
+        key: ${{ steps.workspace-key.outputs.key }}
+    - name: Restore workspace crates
+      id: workspace-restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: false
+      with:
+        path: |
+          target/maturin
+          target/*/build/cryptography-*
+          target/*/build/pyo3*
+          target/*/.fingerprint/cryptography-*
+          target/*/.fingerprint/pyo3*
+          target/*/deps/*cryptography*
+          target/*/deps/*pyo3*
+        key: ${{ steps.workspace-key.outputs.key }}
+    # Cargo decides whether a crate is stale by comparing mtimes, and a
+    # fresh checkout is newer than any cached build. The key matched, so
+    # the build is current: mark it as newer than the checkout. If the key
+    # didn't match this must not run, or cargo would miss real changes.
+    - name: Mark cached build as current
+      if: steps.workspace-save.outputs.cache-hit == 'true' || steps.workspace-restore.outputs.cache-hit == 'true'
+      run: |
+        touch "$RUNNER_TEMP/build-time"
+        find target -type f -exec touch -r "$RUNNER_TEMP/build-time" {} +
+      shell: bash
     # maturin writes the pyo3 config file to target/maturin/, and pyo3-ffi's
     # build script registers cargo:rerun-if-changed on it. rust-cache's
     # cleanup deletes target/maturin/ before saving, so the file was
@@ -28,6 +95,7 @@ runs:
     # come after rust-cache: post steps run in reverse order, so this one
     # saves before rust-cache's cleanup deletes the directory.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: steps.workspace-save.outputs.cache-hit != 'true' && steps.workspace-restore.outputs.cache-hit != 'true'
       with:
         path: target/maturin
         key: "maturin-pyo3-config-${{ steps.normalized-key.outputs.key }}-0"
@@ -38,6 +106,7 @@ runs:
     # stale (e.g. new Python version), maturin rewrites it and the build
     # correctly reruns.
     - name: Pin maturin config mtimes
+      if: steps.workspace-save.outputs.cache-hit != 'true' && steps.workspace-restore.outputs.cache-hit != 'true'
       run: |
         if [ -d target/maturin ]; then
           find target/maturin -type f -exec touch -t 200101010000 {} +
