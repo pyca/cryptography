@@ -189,7 +189,7 @@ fn setup_signature_ctx(
     ctx: &mut openssl::pkey_ctx::PkeyCtx<impl openssl::pkey::HasPublic>,
     padding: &pyo3::Bound<'_, pyo3::PyAny>,
     algorithm: &pyo3::Bound<'_, pyo3::PyAny>,
-    key_size: usize,
+    key_bits: u32,
     is_signing: bool,
 ) -> CryptographyResult<()> {
     if !padding.is_instance(&types::ASYMMETRIC_PADDING.get(py)?)? {
@@ -200,6 +200,7 @@ fn setup_signature_ctx(
         ));
     }
 
+    let mut max_salt_length = 0;
     let padding_enum = if padding.is_instance(&types::PKCS1V15.get(py)?)? {
         openssl::rsa::Padding::PKCS1
     } else if padding.is_instance(&types::PSS.get(py)?)? {
@@ -224,18 +225,19 @@ fn setup_signature_ctx(
             ));
         }
 
-        if algorithm
+        // RFC 8017 9.1.1: the encoded message is ceil((modBits - 1) / 8) bytes
+        // long, and holds the digest, the salt, and two more bytes.
+        let digest_size = algorithm
             .getattr(pyo3::intern!(py, "digest_size"))?
-            .extract::<usize>()?
-            + 2
-            > key_size
-        {
-            return Err(CryptographyError::from(
+            .extract::<u32>()?;
+        max_salt_length = (key_bits - 1)
+            .div_ceil(8)
+            .checked_sub(digest_size + 2)
+            .ok_or_else(|| {
                 pyo3::exceptions::PyValueError::new_err(
                     "Digest too large for key size. Use a larger key or different digest.",
-                ),
-            ));
-        }
+                )
+            })?;
 
         openssl::rsa::Padding::PKCS1_PSS
     } else {
@@ -278,7 +280,11 @@ fn setup_signature_ctx(
     if padding_enum == openssl::rsa::Padding::PKCS1_PSS {
         let salt = padding.getattr(pyo3::intern!(py, "_salt_length"))?;
         if salt.is_instance(&types::PADDING_MAX_LENGTH.get(py)?)? {
-            ctx.set_rsa_pss_saltlen(openssl::sign::RsaPssSaltlen::MAXIMUM_LENGTH)?;
+            // When verifying, OpenSSL's MAXIMUM_LENGTH accepts a salt of any
+            // length, so pass the length explicitly.
+            ctx.set_rsa_pss_saltlen(openssl::sign::RsaPssSaltlen::custom(
+                max_salt_length.try_into().unwrap(),
+            ))?;
         } else if salt.is_instance(&types::PADDING_DIGEST_LENGTH.get(py)?)? {
             ctx.set_rsa_pss_saltlen(openssl::sign::RsaPssSaltlen::DIGEST_LENGTH)?;
         } else if salt.is_instance(&types::PADDING_AUTO.get(py)?)? {
@@ -333,7 +339,7 @@ impl RsaPrivateKey {
         ctx.sign_init().map_err(|_| {
             pyo3::exceptions::PyValueError::new_err("Unable to sign/verify with this key")
         })?;
-        setup_signature_ctx(py, &mut ctx, padding, &algorithm, self.pkey.size(), true)?;
+        setup_signature_ctx(py, &mut ctx, padding, &algorithm, self.pkey.bits(), true)?;
 
         let data_bytes = data.as_bytes();
         let length = ctx.sign(data_bytes, None)?;
@@ -496,7 +502,7 @@ impl RsaPublicKey {
 
         let mut ctx = openssl::pkey_ctx::PkeyCtx::new(&self.pkey)?;
         ctx.verify_init()?;
-        setup_signature_ctx(py, &mut ctx, padding, &algorithm, self.pkey.size(), false)?;
+        setup_signature_ctx(py, &mut ctx, padding, &algorithm, self.pkey.bits(), false)?;
 
         let data_bytes = data.as_bytes();
         let sig_bytes = signature.as_bytes();
@@ -553,7 +559,7 @@ impl RsaPublicKey {
 
         let mut ctx = openssl::pkey_ctx::PkeyCtx::new(&self.pkey)?;
         ctx.verify_recover_init()?;
-        setup_signature_ctx(py, &mut ctx, padding, algorithm, self.pkey.size(), false)?;
+        setup_signature_ctx(py, &mut ctx, padding, algorithm, self.pkey.bits(), false)?;
 
         let length = ctx.verify_recover(signature, None)?;
         let mut buf = vec![0u8; length];
