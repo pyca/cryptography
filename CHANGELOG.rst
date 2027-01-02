@@ -92,6 +92,12 @@ Changelog
   those constraints do not permit. :rfc:`5280` 4.2.1.10 applies a
   certificate's name constraints to subsequent certificates in the path, not
   to its own names.
+* :class:`~cryptography.x509.NameAttribute` values typed as
+  ``PrintableString`` or ``NumericString`` now raise ``ValueError`` when they
+  contain characters outside those types' character sets. Previously
+  :meth:`~cryptography.x509.Name.public_bytes` emitted DER that
+  ``cryptography`` itself rejects, and the certificate, CSR and CRL builders
+  signed the certificate before failing. Parsing is unaffected.
 
 .. _v51-0-1:
 
