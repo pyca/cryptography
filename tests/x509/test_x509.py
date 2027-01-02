@@ -956,6 +956,30 @@ class TestRSAPSSCertificate:
         with pytest.raises(UnsupportedAlgorithm):
             cert.signature_algorithm_parameters
 
+    def test_explicit_trailer_field(self):
+        cert = _load_cert(
+            os.path.join(
+                "x509", "custom", "rsa_pss_cert_explicit_trailer_field.der"
+            ),
+            x509.load_der_x509_certificate,
+        )
+        pss = cert.signature_algorithm_parameters
+        assert isinstance(pss, padding.PSS)
+        assert isinstance(pss._mgf, padding.MGF1)
+        assert isinstance(pss._mgf._algorithm, hashes.SHA256)
+        assert pss._salt_length == 32
+        assert isinstance(cert.signature_hash_algorithm, hashes.SHA256)
+        cert.verify_directly_issued_by(cert)
+
+    def test_invalid_trailer_field(self):
+        with pytest.raises(ValueError):
+            _load_cert(
+                os.path.join(
+                    "x509", "custom", "rsa_pss_cert_invalid_trailer_field.der"
+                ),
+                x509.load_der_x509_certificate,
+            )
+
     def test_no_sig_params(self):
         cert = _load_cert(
             os.path.join("x509", "custom", "rsa_pss_cert_no_sig_params.der"),

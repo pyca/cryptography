@@ -567,6 +567,36 @@ pub struct Curve<'a> {
     pub seed: Option<asn1::BitString<'a>>,
 }
 
+/// The RSASSA-PSS `trailerField`. RFC 4055 section 3.1 defines only the value
+/// 1, which represents the trailer byte `0xBC`, so any other value is rejected
+/// while parsing.
+#[derive(Hash, Clone, PartialEq, Eq, Debug)]
+pub struct RsaPssTrailerField(u8);
+
+impl asn1::SimpleAsn1Readable<'_> for RsaPssTrailerField {
+    const TAG: asn1::Tag = <u8 as asn1::SimpleAsn1Readable<'_>>::TAG;
+
+    fn parse_data(data: &[u8], depth: asn1::Depth) -> asn1::ParseResult<Self> {
+        match <u8 as asn1::SimpleAsn1Readable<'_>>::parse_data(data, depth)? {
+            1 => Ok(RsaPssTrailerField(1)),
+            _ => Err(asn1::ParseError::new(asn1::ParseErrorKind::InvalidValue)),
+        }
+    }
+}
+
+impl asn1::SimpleAsn1Writable for RsaPssTrailerField {
+    type Error = asn1::WriteError;
+    const TAG: asn1::Tag = <u8 as asn1::SimpleAsn1Writable>::TAG;
+
+    fn write_data(&self, dest: &mut asn1::WriteBuf) -> asn1::WriteResult {
+        self.0.write_data(dest)
+    }
+
+    fn data_length(&self) -> Option<usize> {
+        self.0.data_length()
+    }
+}
+
 // From RFC 4055 section 3.1:
 // RSASSA-PSS-params  ::=  SEQUENCE  {
 //     hashAlgorithm      [0] HashAlgorithm DEFAULT
@@ -594,12 +624,10 @@ pub struct RsaPssParameters<'a> {
     // encoded. Thus we just treat this as an optional field.
     //
     // Users of this struct should supply `None` to indicate the DEFAULT value
-    // of 1, or `Some` to indicate a different value. Note that if you supply
-    // `Some(1)` this will result in encoding a violation of the DER rules,
-    // thus this should never be done except to round-trip an existing
-    // structure.
+    // of 1. `Some` only exists to round-trip an existing structure that
+    // encodes the value explicitly, which is a violation of the DER rules.
     #[explicit(3)]
-    pub _trailer_field: Option<u8>,
+    pub _trailer_field: Option<RsaPssTrailerField>,
 }
 
 // https://datatracker.ietf.org/doc/html/rfc3279#section-2.3.2
