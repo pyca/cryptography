@@ -358,16 +358,27 @@ pub fn parse_encrypted_private_key(
         Some(p) => p,
     };
 
-    let plaintext = match epki.encryption_algorithm.params {
+    let plaintext = pbe_decrypt(epki.encryption_algorithm, epki.encrypted_data, password)?;
+    parse_private_key(&plaintext)
+}
+
+/// Decrypts `data`, encrypted with the PKCS#5 or PKCS#12 password-based
+/// encryption scheme identified by `algorithm`.
+pub fn pbe_decrypt(
+    algorithm: AlgorithmIdentifier<'_>,
+    data: &[u8],
+    password: &[u8],
+) -> KeyParsingResult<Vec<u8>> {
+    let plaintext = match algorithm.params {
         AlgorithmParameters::PbeWithMd5AndDesCbc(params) => pkcs5_pbe_decrypt(
-            epki.encrypted_data,
+            data,
             password,
             openssl::symm::Cipher::des_cbc(),
             openssl::hash::MessageDigest::md5(),
             &params,
         )?,
         AlgorithmParameters::PbeWithShaAnd3KeyTripleDesCbc(params) => pkcs12_pbe_decrypt(
-            epki.encrypted_data,
+            data,
             password,
             openssl::symm::Cipher::des_ede3_cbc(),
             openssl::hash::MessageDigest::sha1(),
@@ -375,7 +386,7 @@ pub fn parse_encrypted_private_key(
         )?,
         #[cfg(not(CRYPTOGRAPHY_OSSLCONF = "OPENSSL_NO_RC2"))]
         AlgorithmParameters::PbeWithShaAnd40BitRc2Cbc(params) => pkcs12_pbe_decrypt(
-            epki.encrypted_data,
+            data,
             password,
             openssl::symm::Cipher::rc2_40_cbc(),
             openssl::hash::MessageDigest::sha1(),
@@ -383,7 +394,7 @@ pub fn parse_encrypted_private_key(
         )?,
         #[cfg(not(CRYPTOGRAPHY_OSSLCONF = "OPENSSL_NO_RC4"))]
         AlgorithmParameters::PbeWithShaAnd128BitRc4(params) => pkcs12_pbe_decrypt(
-            epki.encrypted_data,
+            data,
             password,
             openssl::symm::Cipher::rc4(),
             openssl::hash::MessageDigest::sha1(),
@@ -484,17 +495,17 @@ pub fn parse_encrypted_private_key(
                 }
             };
 
-            openssl::symm::decrypt(cipher, &key, Some(iv), epki.encrypted_data)
+            openssl::symm::decrypt(cipher, &key, Some(iv), data)
                 .map_err(|_| KeyParsingError::IncorrectPassword)?
         }
         _ => {
             return Err(KeyParsingError::UnsupportedEncryptionAlgorithm(
-                epki.encryption_algorithm.oid().clone(),
+                algorithm.oid().clone(),
             ))
         }
     };
 
-    parse_private_key(&plaintext)
+    Ok(plaintext)
 }
 
 pub fn serialize_private_key(key: &ParsedPrivateKey) -> crate::KeySerializationResult<Vec<u8>> {

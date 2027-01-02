@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.asymmetric import (
     ec,
     ed448,
     ed25519,
+    mldsa,
     rsa,
 )
 from cryptography.hazmat.primitives.ciphers.modes import CBC
@@ -26,6 +27,7 @@ from cryptography.hazmat.primitives.serialization import (
     Encoding,
     PrivateFormat,
     PublicFormat,
+    load_der_private_key,
     load_pem_private_key,
 )
 from cryptography.hazmat.primitives.serialization.pkcs12 import (
@@ -155,6 +157,65 @@ class TestPKCS12Loading:
         assert p12.key.private_numbers() == key.private_numbers()
         assert p12.cert is None
         assert p12.additional_certs == []
+
+    @pytest.mark.supported(
+        only_if=lambda backend: backend.mldsa_supported(),
+        skip_message="Requires a backend with ML-DSA support",
+    )
+    @pytest.mark.parametrize(
+        "load_key",
+        [
+            pytest.param(
+                lambda data, password: load_key_and_certificates(
+                    data, password
+                )[0],
+                id="load_key_and_certificates",
+            ),
+            pytest.param(
+                lambda data, password: load_pkcs12(data, password).key,
+                id="load_pkcs12",
+            ),
+        ],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        [
+            "mldsa65-key-no-seed.p12",
+            "mldsa44-key-seed-and-expanded.p12",
+            "mldsa44-key-nested-safecontents.p12",
+        ],
+    )
+    def test_load_mldsa_key_not_seed_only(self, load_key, filename):
+        data = load_vectors_from_file(
+            os.path.join("pkcs12", filename),
+            lambda derfile: derfile.read(),
+            mode="rb",
+        )
+        with pytest.raises(ValueError):
+            load_key(data, b"cryptography")
+
+    @pytest.mark.supported(
+        only_if=lambda backend: backend.mldsa_supported(),
+        skip_message="Requires a backend with ML-DSA support",
+    )
+    def test_load_mldsa_key_in_encrypted_data(self):
+        key, cert, additional_certs = load_vectors_from_file(
+            os.path.join("pkcs12", "mldsa44-key-in-encrypted-data.p12"),
+            lambda derfile: load_key_and_certificates(
+                derfile.read(), b"cryptography"
+            ),
+            mode="rb",
+        )
+        expected = load_vectors_from_file(
+            os.path.join("asymmetric", "MLDSA", "mldsa44_priv.der"),
+            lambda derfile: load_der_private_key(derfile.read(), None),
+            mode="rb",
+        )
+        assert isinstance(key, mldsa.MLDSA44PrivateKey)
+        assert isinstance(expected, mldsa.MLDSA44PrivateKey)
+        assert key.private_bytes_raw() == expected.private_bytes_raw()
+        assert cert is None
+        assert additional_certs == []
 
     def test_non_bytes(self):
         with pytest.raises(TypeError):
@@ -336,6 +397,22 @@ class TestPKCS12Creation:
                 ec.generate_private_key, ec.EllipticCurvePrivateKey, [curve]
             )
             for curve in ec._CURVE_TYPES.values()
+        ]
+        + [
+            pytest.param(
+                ktype.generate,
+                ktype,
+                [],
+                marks=pytest.mark.supported(
+                    only_if=lambda backend: backend.mldsa_supported(),
+                    skip_message="Requires a backend with ML-DSA support",
+                ),
+            )
+            for ktype in (
+                mldsa.MLDSA44PrivateKey,
+                mldsa.MLDSA65PrivateKey,
+                mldsa.MLDSA87PrivateKey,
+            )
         ],
     )
     @pytest.mark.parametrize("name", [None, b"name"])
@@ -474,7 +551,7 @@ class TestPKCS12Creation:
                 b"name", cert, cert, None, encryption
             )
         assert str(exc.value) == (
-            "Key must be RSA, DSA, EllipticCurve, ED25519, or ED448"
+            "Key must be RSA, DSA, EllipticCurve, ED25519, ED448, or ML-DSA"
             " private key, or None."
         )
         with pytest.raises(TypeError) as exc:
