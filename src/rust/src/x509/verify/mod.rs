@@ -458,6 +458,50 @@ fn build_subject_owner(
     }
 }
 
+/// Whether `s` is an IPv4 address in one of the non-canonical forms that
+/// `inet_aton` (and therefore `getaddrinfo`) accepts: 1-4 dot-separated
+/// parts, each decimal, octal (leading `0`), or hex (`0x` prefix), where
+/// the last part fills the remaining bytes (e.g. `192.513`, `0xc0.0.2.1`,
+/// `3221225985` are all 192.0.2.1). A caller resolving such a name reaches
+/// that address, so it must not be matched as a DNS name either.
+fn is_inet_aton_ipv4(s: &str) -> bool {
+    fn parse_part(part: &str) -> Option<u64> {
+        let (digits, radix) = if let Some(hex) = part
+            .strip_prefix("0x")
+            .or_else(|| part.strip_prefix("0X"))
+        {
+            (hex, 16)
+        } else if part.len() > 1 && part.starts_with('0') {
+            (part, 8)
+        } else {
+            (part, 10)
+        };
+        if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
+            return None;
+        }
+        u64::from_str_radix(digits, radix).ok()
+    }
+
+    let parts: Vec<&str> = s.split('.').collect();
+    if parts.len() > 4 {
+        return false;
+    }
+    let mut values = Vec::with_capacity(parts.len());
+    for part in &parts {
+        match parse_part(part) {
+            Some(v) => values.push(v),
+            None => return false,
+        }
+    }
+    // All but the last part are single bytes; the last part fills the
+    // remaining bytes.
+    let (last, head) = values.split_last().unwrap();
+    if head.iter().any(|&v| v > 0xff) {
+        return false;
+    }
+    *last < (1u64 << (8 * (5 - values.len())))
+}
+
 fn build_subject<'a>(
     py: pyo3::Python<'_>,
     subject: &'a SubjectOwner,
@@ -466,8 +510,10 @@ fn build_subject<'a>(
         SubjectOwner::DNSName(dns_name) => {
             // An IP address literal is not a host name (RFC 1123 2.1). Matching
             // one against DNS SANs would let e.g. `*.0.2.1` match `192.0.2.1`,
-            // and DNS SANs are not checked against IP name constraints.
-            if IPAddress::from_str(dns_name).is_some() {
+            // and DNS SANs are not checked against IP name constraints. The
+            // same applies to non-canonical IPv4 forms (e.g. `0xc0.0.2.1`)
+            // that resolvers still read as an address.
+            if IPAddress::from_str(dns_name).is_some() || is_inet_aton_ipv4(dns_name) {
                 return Err(pyo3::exceptions::PyValueError::new_err(
                     "IP addresses must be passed as an IPAddress subject, not a DNSName",
                 ));
@@ -542,7 +588,39 @@ impl PyStore {
 
 #[cfg(test)]
 mod tests {
-    use super::PyCryptoOps;
+    use super::{is_inet_aton_ipv4, PyCryptoOps};
+
+    #[test]
+    fn test_is_inet_aton_ipv4() {
+        for s in [
+            "192.0.2.1",
+            "192.0.2.01",
+            "0xc0.0.2.1",
+            "0300.0.2.1",
+            "192.513",
+            "192.0.513",
+            "3221225985",
+            "0xc0000201",
+            "127.1",
+            "0",
+        ] {
+            assert!(is_inet_aton_ipv4(s), "{s}");
+        }
+        for s in [
+            "cryptography.io",
+            "192.0.2.256",
+            "192.65536",
+            "4294967296",
+            "08.0.0.1",
+            "1.2.3.4.5",
+            "1..2.3",
+            "0x",
+            "123.example",
+            "",
+        ] {
+            assert!(!is_inet_aton_ipv4(s), "{s}");
+        }
+    }
 
     #[test]
     fn test_crypto_ops_clone() {
