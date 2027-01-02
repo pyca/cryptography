@@ -129,12 +129,15 @@ impl MlKem768PrivateKey {
         Ok(pyo3::types::PyBytes::new(py, &seed))
     }
 
+    #[pyo3(signature = (encoding, format, encryption_algorithm, *, comment = None))]
+    #[allow(unused_variables)]
     fn private_bytes<'p>(
         slf: &pyo3::Bound<'p, Self>,
         py: pyo3::Python<'p>,
         encoding: crate::serialization::Encoding,
         format: crate::serialization::PrivateFormat,
         encryption_algorithm: &pyo3::Bound<'p, pyo3::PyAny>,
+        comment: Option<&pyo3::Bound<'p, pyo3::types::PyBytes>>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
         // Intercept Raw/Raw/NoEncryption so we return the seed.
         // The generic pkey_private_bytes raw path calls raw_private_key()
@@ -145,6 +148,7 @@ impl MlKem768PrivateKey {
         {
             return slf.borrow().private_bytes_raw(py);
         }
+
         utils::pkey_private_bytes(
             py,
             slf,
@@ -152,8 +156,9 @@ impl MlKem768PrivateKey {
             encoding,
             format,
             encryption_algorithm,
-            true,
             false,
+            false,
+            None,
         )
     }
 
@@ -281,12 +286,15 @@ impl MlKem1024PrivateKey {
         Ok(pyo3::types::PyBytes::new(py, &seed))
     }
 
+    #[pyo3(signature = (encoding, format, encryption_algorithm, *, comment = None))]
+    #[allow(unused_variables)]
     fn private_bytes<'p>(
         slf: &pyo3::Bound<'p, Self>,
         py: pyo3::Python<'p>,
         encoding: crate::serialization::Encoding,
         format: crate::serialization::PrivateFormat,
         encryption_algorithm: &pyo3::Bound<'p, pyo3::PyAny>,
+        comment: Option<&pyo3::Bound<'p, pyo3::types::PyBytes>>,
     ) -> CryptographyResult<pyo3::Bound<'p, pyo3::types::PyBytes>> {
         // Intercept Raw/Raw/NoEncryption so we return the seed.
         // The generic pkey_private_bytes raw path calls raw_private_key()
@@ -297,6 +305,7 @@ impl MlKem1024PrivateKey {
         {
             return slf.borrow().private_bytes_raw(py);
         }
+
         utils::pkey_private_bytes(
             py,
             slf,
@@ -304,8 +313,9 @@ impl MlKem1024PrivateKey {
             encoding,
             format,
             encryption_algorithm,
-            true,
             false,
+            false,
+            None,
         )
     }
 
