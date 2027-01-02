@@ -25,7 +25,8 @@ def _generate_uri(
 ) -> str:
     parameters = [
         ("digits", hotp._length),
-        ("secret", base64.b32encode(hotp._key)),
+        # The Key URI format says to leave out the base32 padding.
+        ("secret", base64.b32encode(hotp._key).rstrip(b"=")),
         ("algorithm", hotp._algorithm.name.upper()),
     ]
 
