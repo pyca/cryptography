@@ -538,6 +538,110 @@ class TestSequenceAPI:
                     ],
                 ]
 
+    def test_fail_variant_invalid_annotations(self) -> None:
+        with pytest.raises(
+            TypeError,
+            match="field 'foo' has a SIZE annotation, but SIZE "
+            "annotations are only supported for fields of types: ",
+        ):
+
+            @asn1.sequence
+            class ExampleBadSize:
+                foo: typing.Union[
+                    Annotated[
+                        asn1.Variant[int, typing.Literal["IntA"]],
+                        asn1.Size(min=1, max=3),
+                    ],
+                    asn1.Variant[bool, typing.Literal["BoolB"]],
+                ]
+
+        with pytest.raises(
+            TypeError,
+            match=re.escape(
+                "field 'foo' has an IMPLICIT annotation, but IMPLICIT "
+                "annotations are not supported for TLV types."
+            ),
+        ):
+
+            @asn1.sequence
+            class ExampleBadTlv:
+                foo: typing.Union[
+                    Annotated[
+                        asn1.Variant[asn1.TLV, typing.Literal["TlvA"]],
+                        asn1.Implicit(0),
+                    ],
+                    asn1.Variant[int, typing.Literal["IntB"]],
+                ]
+
+    def test_fail_variant_with_conflicting_annotations(self) -> None:
+        with pytest.raises(
+            TypeError,
+            match="multiple IMPLICIT/EXPLICIT annotations found in field "
+            "'foo'",
+        ):
+
+            @asn1.sequence
+            class Example:
+                foo: typing.Union[
+                    Annotated[
+                        asn1.Variant[
+                            Annotated[int, asn1.Implicit(5)],
+                            typing.Literal["IntA"],
+                        ],
+                        asn1.Implicit(0),
+                    ],
+                    asn1.Variant[bool, typing.Literal["BoolB"]],
+                ]
+
+    def test_fail_variant_of_optional_type(self) -> None:
+        with pytest.raises(
+            TypeError,
+            match=re.escape(
+                "field 'foo': the type of an `asn1.Variant` cannot be "
+                "optional (`X | None`)"
+            ),
+        ):
+
+            @asn1.sequence
+            class Example:
+                foo: typing.Union[
+                    asn1.Variant[
+                        typing.Union[int, None], typing.Literal["IntA"]
+                    ],
+                    asn1.Variant[bool, typing.Literal["BoolB"]],
+                ]
+
+    def test_fail_choice_with_multiple_collections_of_same_kind(
+        self,
+    ) -> None:
+        msg = re.escape(
+            "When using multiple `list` or multiple `asn1.SetOf` types in "
+            "a union, they must be wrapped in `asn1.Variant`"
+        )
+
+        with pytest.raises(TypeError, match=msg):
+
+            @asn1.sequence
+            class ExampleLists:
+                foo: typing.Union[list[str], list[int]]
+
+        with pytest.raises(TypeError, match=msg):
+
+            @asn1.sequence
+            class ExampleSets:
+                foo: typing.Union[asn1.SetOf[str], asn1.SetOf[int]]
+
+        # Tags are not enough: without `asn1.Variant`, the alternative
+        # to encode is picked from the Python class of the value.
+        with pytest.raises(TypeError, match=msg):
+
+            @asn1.sequence
+            class ExampleTaggedLists:
+                foo: typing.Union[
+                    Annotated[list[str], asn1.Implicit(0)],
+                    Annotated[list[int], asn1.Implicit(1)],
+                ]
+
     def test_fail_tlv_with_implicit_encoding(self) -> None:
         with pytest.raises(
             TypeError,

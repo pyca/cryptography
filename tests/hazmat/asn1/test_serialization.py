@@ -1045,6 +1045,130 @@ class TestSequence:
             ]
         )
 
+    def test_sequence_with_choice_collection_variants(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            foo: typing.Union[list[int], asn1.SetOf[int], str]
+
+        assert_roundtrips(
+            [
+                (
+                    Example(foo=[1, 2]),
+                    b"\x30\x08\x30\x06\x02\x01\x01\x02\x01\x02",
+                ),
+                (
+                    Example(foo=asn1.SetOf([3])),
+                    b"\x30\x05\x31\x03\x02\x01\x03",
+                ),
+                (
+                    Example(foo="hi"),
+                    b"\x30\x04\x0c\x02hi",
+                ),
+            ]
+        )
+
+    def test_sequence_with_choice_tagged_collection_variants(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            foo: typing.Union[
+                Annotated[
+                    asn1.Variant[list[int], typing.Literal["IntList"]],
+                    asn1.Implicit(0),
+                    asn1.Size(min=1, max=2),
+                ],
+                Annotated[
+                    asn1.Variant[asn1.SetOf[int], typing.Literal["IntSet"]],
+                    asn1.Implicit(1),
+                ],
+            ]
+
+        assert_roundtrips(
+            [
+                (
+                    Example(foo=asn1.Variant([1, 2], "IntList")),
+                    b"\x30\x08\xa0\x06\x02\x01\x01\x02\x01\x02",
+                ),
+                (
+                    Example(foo=asn1.Variant(asn1.SetOf([3]), "IntSet")),
+                    b"\x30\x05\xa1\x03\x02\x01\x03",
+                ),
+            ]
+        )
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape("SEQUENCE OF has size 3, expected size in [1, 2]"),
+        ):
+            asn1.encode_der(Example(foo=asn1.Variant([1, 2, 3], "IntList")))
+
+    def test_sequence_with_choice_variants_of_annotated_types(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            foo: typing.Union[
+                Annotated[
+                    asn1.Variant[
+                        Annotated[bytes, asn1.Implicit(0)],
+                        typing.Literal["BytesA"],
+                    ],
+                    asn1.Size(min=1, max=2),
+                ],
+                asn1.Variant[
+                    Annotated[int, asn1.Implicit(1)], typing.Literal["IntB"]
+                ],
+            ]
+
+        assert_roundtrips(
+            [
+                (
+                    Example(foo=asn1.Variant(b"hi", "BytesA")),
+                    b"\x30\x04\x80\x02hi",
+                ),
+                (
+                    Example(foo=asn1.Variant(9, "IntB")),
+                    b"\x30\x03\x81\x01\x09",
+                ),
+            ]
+        )
+
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "OCTET STRING has size 3, expected size in [1, 2]"
+            ),
+        ):
+            asn1.encode_der(Example(foo=asn1.Variant(b"hey", "BytesA")))
+
+    def test_sequence_with_choice_variants_of_same_collection(self) -> None:
+        @asn1.sequence
+        @_comparable_dataclass
+        class Example:
+            foo: typing.Union[
+                Annotated[
+                    asn1.Variant[list[str], typing.Literal["StrList"]],
+                    asn1.Implicit(0),
+                ],
+                Annotated[
+                    asn1.Variant[list[int], typing.Literal["IntList"]],
+                    asn1.Implicit(1),
+                ],
+            ]
+
+        assert_roundtrips(
+            [
+                (
+                    Example(foo=asn1.Variant(["a"], "StrList")),
+                    b"\x30\x05\xa0\x03\x0c\x01a",
+                ),
+                (
+                    Example(foo=asn1.Variant([1], "IntList")),
+                    b"\x30\x05\xa1\x03\x02\x01\x01",
+                ),
+            ]
+        )
+
     def test_sequence_with_tlv_with_explicit_annotation(
         self,
     ) -> None:

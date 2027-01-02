@@ -291,6 +291,17 @@ def _normalize_field_type(
                         "When using `asn1.Variant` in a union, the tags used "
                         "must be unique"
                     )
+            else:
+                # Untagged alternatives are told apart by their Python
+                # class when encoding, and that class is the same for all
+                # `list` (or all `SetOf`) types, whatever their elements.
+                classes = [v.python_class for v in variants]
+                if any(classes.count(c) > 1 for c in (builtins.list, SetOf)):
+                    raise TypeError(
+                        "When using multiple `list` or multiple "
+                        "`asn1.SetOf` types in a union, they must be wrapped "
+                        "in `asn1.Variant`"
+                    )
 
             rust_choice_type = declarative_asn1.Type.Choice(variants)
             # If None is part of the union types, this is an OPTIONAL CHOICE
@@ -361,27 +372,29 @@ def _type_to_variant(
             )
         tag_name = typing.get_args(tag_literal)[0]
 
-        if hasattr(value_type, "__asn1_root__"):
-            rust_type = value_type.__asn1_root__
-        else:
-            rust_type = declarative_asn1.non_root_python_to_rust(value_type)
-
+        # Annotations on the `Variant` apply to its value type. Like with
+        # nested `Annotated` types, they are merged with the annotations
+        # of the value type itself, so that conflicting ones are rejected.
         if is_annotated:
-            ann_type = declarative_asn1.AnnotatedType(
-                rust_type,
-                _extract_annotation(t.__metadata__, field_name),
-            )
-        else:
-            ann_type = declarative_asn1.AnnotatedType(
-                rust_type,
-                declarative_asn1.Annotation(),
+            value_type = typing.Annotated[(value_type, *t.__metadata__)]
+        ann_type = _normalize_field_type(value_type, field_name)
+
+        # The alternatives of a CHOICE cannot be OPTIONAL.
+        if isinstance(ann_type.inner, declarative_asn1.Type.Option):
+            raise TypeError(
+                f"field '{field_name}': the type of an `asn1.Variant` "
+                "cannot be optional (`X | None`)"
             )
 
         return declarative_asn1.Variant(Variant, ann_type, tag_name)
     else:
         # Plain type (not a tagged Variant)
+        origin = typing.get_origin(inner_type)
+        python_class = (
+            origin if origin in (builtins.list, SetOf) else inner_type
+        )
         return declarative_asn1.Variant(
-            inner_type,
+            python_class,
             _normalize_field_type(t, field_name),
             None,
         )
