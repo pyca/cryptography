@@ -351,8 +351,8 @@ jobs:
             PATH: pyopenssl
           - DOWNSTREAM: twisted
             REPO: twisted/twisted
-            # Latest commit on the twisted trunk branch, as of Jan 01, 2027.
-            REF: ddf1f0b1b686a0b5b4ae3fce9a7ac559bbee7354
+            # Latest commit on the twisted trunk branch, as of Jan 02, 2027.
+            REF: f3d877b63250acb594e9d74016475d12e5ac7ca6
             PATH: twisted
           - DOWNSTREAM: aws-encryption-sdk-python
             REPO: awslabs/aws-encryption-sdk-python
@@ -371,13 +371,13 @@ jobs:
             PATH: josepy
           - DOWNSTREAM: mitmproxy
             REPO: mitmproxy/mitmproxy
-            # Latest commit on the mitmproxy main branch, as of Dec 31, 2026.
-            REF: abf5ac41a50f1e043e03b56ed019df5a8e283c11
+            # Latest commit on the mitmproxy main branch, as of Jan 02, 2027.
+            REF: 6bcc80a87d61246ff9546e6fce2592adae9d7343
             PATH: mitmproxy
           - DOWNSTREAM: scapy
             REPO: secdev/scapy
-            # Latest commit on the scapy master branch, as of Dec 31, 2026.
-            REF: 95114dfe7e596177d043aeb6329e78a9434279fc
+            # Latest commit on the scapy master branch, as of Jan 02, 2027.
+            REF: f147608b462a5541e6b4e18cf62abe68139e9054
             PATH: scapy
           - DOWNSTREAM: sigstore-python
             REPO: sigstore/sigstore-python
