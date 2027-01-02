@@ -15,6 +15,7 @@ from cryptography.hazmat.primitives.asymmetric import (
     mldsa,
     mlkem,
     rsa,
+    slhdsa,
     x448,
     x25519,
 )
@@ -31,6 +32,7 @@ PublicKeyTypes = typing.Union[
     mldsa.MLDSAPublicKeyTypes,
     mlkem.MLKEM768PublicKey,
     mlkem.MLKEM1024PublicKey,
+    slhdsa.SLHDSASHA2128sPublicKey,
     x25519.X25519PublicKey,
     x448.X448PublicKey,
 ]
@@ -42,6 +44,7 @@ PrivateKeyTypes = typing.Union[
     mldsa.MLDSAPrivateKeyTypes,
     mlkem.MLKEM768PrivateKey,
     mlkem.MLKEM1024PrivateKey,
+    slhdsa.SLHDSASHA2128sPrivateKey,
     rsa.RSAPrivateKey,
     dsa._DSAPrivateKey,
     ec.EllipticCurvePrivateKey,
@@ -79,6 +82,7 @@ CertificatePublicKeyTypes = typing.Union[
     mldsa.MLDSAPublicKeyTypes,
     mlkem.MLKEM768PublicKey,
     mlkem.MLKEM1024PublicKey,
+    slhdsa.SLHDSASHA2128sPublicKey,
     x25519.X25519PublicKey,
     x448.X448PublicKey,
 ]
