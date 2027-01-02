@@ -1030,6 +1030,69 @@ class TestNameConstraints:
         )
         self._verifier(ca).verify(leaf, [])
 
+    @staticmethod
+    def _raw_dns_constraint(subtree, *, minimum=None, maximum=None):
+        # x509.NameConstraints can't express a GeneralSubtree's minimum or
+        # maximum, so encode the extension by hand.
+        def tlv(tag, value):
+            assert len(value) < 128
+            return bytes([tag, len(value)]) + value
+
+        assert minimum is None or 0 < minimum < 128
+        assert maximum is None or 0 <= maximum < 128
+        body = tlv(0x82, b"example.com")
+        if minimum is not None:
+            body += tlv(0x80, bytes([minimum]))
+        if maximum is not None:
+            body += tlv(0x81, bytes([maximum]))
+        tag = 0xA0 if subtree == "permitted" else 0xA1
+        return x509.UnrecognizedExtension(
+            x509.oid.ExtensionOID.NAME_CONSTRAINTS,
+            tlv(0x30, tlv(tag, tlv(0x30, body))),
+        )
+
+    @pytest.mark.parametrize("subtree", ["permitted", "excluded"])
+    @pytest.mark.parametrize(
+        ("minimum", "maximum"), [(1, None), (None, 0), (1, 2)]
+    )
+    def test_critical_base_distance_rejected(self, subtree, minimum, maximum):
+        # RFC 5280 4.2.1.10 requires an application that encounters a
+        # critical name constraints extension with a non-zero minimum, or
+        # any maximum, to process those fields or reject the certificate.
+        ca, leaf = self._build_chain(
+            self._raw_dns_constraint(
+                subtree, minimum=minimum, maximum=maximum
+            ),
+            [x509.DNSName("a.example.com")],
+            nc_critical=True,
+        )
+        with pytest.raises(
+            VerificationError,
+            match="critical nameConstraints extension contains an "
+            "unsupported minimum or maximum",
+        ):
+            self._verifier(ca).verify(leaf, [])
+
+    def test_noncritical_base_distance_ignored(self):
+        # A non-critical extension may be partially ignored, so its
+        # minimum and maximum are ignored and the base is still applied.
+        ca, leaf = self._build_chain(
+            self._raw_dns_constraint("permitted", maximum=0),
+            [x509.DNSName("a.example.com")],
+            nc_critical=False,
+        )
+        self._verifier(ca).verify(leaf, [])
+
+        ca, leaf = self._build_chain(
+            self._raw_dns_constraint("permitted", maximum=0),
+            [x509.DNSName("a.example.org")],
+            nc_critical=False,
+        )
+        with pytest.raises(
+            VerificationError, match="no permitted name constraints matched"
+        ):
+            self._verifier(ca).verify(leaf, [])
+
 
 class TestRSAKeySize:
     @pytest.mark.skip_fips(reason="Unsupported key size in FIPS mode.")

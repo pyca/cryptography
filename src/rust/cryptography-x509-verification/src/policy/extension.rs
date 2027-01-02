@@ -741,7 +741,8 @@ mod ca {
 
             // NOTE: Both RFC 5280 and CABF require each `GeneralSubtree`
             // to have `minimum=0` and `maximum=NULL`, but experimentally
-            // not many validators check for this.
+            // not many validators check for this. A critical extension
+            // that sets them is rejected during chain building instead.
         }
 
         Ok(())
