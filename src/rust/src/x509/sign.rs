@@ -352,9 +352,17 @@ pub(crate) fn verify_signature_with_signature_algorithm<'p>(
     py: pyo3::Python<'p>,
     issuer_public_key: pyo3::Bound<'p, pyo3::PyAny>,
     signature_algorithm: &common::AlgorithmIdentifier<'_>,
-    signature: &[u8],
+    signature: &asn1::BitString<'_>,
     data: &[u8],
 ) -> CryptographyResult<()> {
+    // Every signature algorithm we support produces a whole number of
+    // octets.
+    if signature.padding_bits() != 0 {
+        return Err(CryptographyError::from(
+            exceptions::InvalidSignature::new_err("Signature BIT STRING has non-zero unused bits"),
+        ));
+    }
+    let signature = signature.as_bytes();
     let key_type = identify_public_key_type(py, issuer_public_key.clone())?;
     let sig_key_type = identify_key_type_for_algorithm_params(&signature_algorithm.params)?;
     if key_type != sig_key_type {

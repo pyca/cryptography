@@ -7727,3 +7727,75 @@ def test_load_pem_x509_certificates():
     assert len(certs) == 2
     assert certs[0].serial_number == 16160
     assert certs[1].serial_number == 146039
+
+
+class TestSignatureBitStringUnusedBits:
+    def test_certificate(self):
+        from cryptography.x509.verification import (
+            PolicyBuilder,
+            Store,
+            VerificationError,
+        )
+
+        ca = _load_cert(
+            os.path.join("x509", "custom", "signature_unused_bits_ca.pem"),
+            x509.load_pem_x509_certificate,
+        )
+        cert = _load_cert(
+            os.path.join("x509", "custom", "signature_unused_bits.pem"),
+            x509.load_pem_x509_certificate,
+        )
+        ca_key = ca.public_key()
+        assert isinstance(ca_key, ec.EllipticCurvePublicKey)
+        # The signature itself is valid, only its encoding is not.
+        ca_key.verify(
+            cert.signature,
+            cert.tbs_certificate_bytes,
+            ec.ECDSA(hashes.SHA256()),
+        )
+
+        with pytest.raises(InvalidSignature):
+            cert.verify_directly_issued_by(ca)
+
+        verifier = (
+            PolicyBuilder()
+            .store(Store([ca]))
+            .time(datetime.datetime(2026, 1, 2))
+            .build_server_verifier(x509.DNSName("example.com"))
+        )
+        with pytest.raises(VerificationError):
+            verifier.verify(cert, [])
+
+    def test_csr(self):
+        csr = _load_cert(
+            os.path.join("x509", "requests", "signature_unused_bits.pem"),
+            x509.load_pem_x509_csr,
+        )
+        key = csr.public_key()
+        assert isinstance(key, ec.EllipticCurvePublicKey)
+        key.verify(
+            csr.signature,
+            csr.tbs_certrequest_bytes,
+            ec.ECDSA(hashes.SHA256()),
+        )
+
+        assert not csr.is_signature_valid
+
+    def test_crl(self):
+        ca = _load_cert(
+            os.path.join("x509", "custom", "signature_unused_bits_ca.pem"),
+            x509.load_pem_x509_certificate,
+        )
+        crl = _load_cert(
+            os.path.join("x509", "custom", "crl_signature_unused_bits.pem"),
+            x509.load_pem_x509_crl,
+        )
+        ca_key = ca.public_key()
+        assert isinstance(ca_key, ec.EllipticCurvePublicKey)
+        ca_key.verify(
+            crl.signature,
+            crl.tbs_certlist_bytes,
+            ec.ECDSA(hashes.SHA256()),
+        )
+
+        assert not crl.is_signature_valid(ca_key)

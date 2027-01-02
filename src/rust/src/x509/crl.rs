@@ -430,7 +430,7 @@ impl CertificateRevocationList {
             py,
             public_key,
             &slf.owned.borrow_dependent().signature_algorithm,
-            slf.owned.borrow_dependent().signature_value.as_bytes(),
+            &slf.owned.borrow_dependent().signature_value,
             &asn1::write_single(&slf.owned.borrow_dependent().tbs_cert_list)?,
         )
         .is_ok())
