@@ -152,12 +152,20 @@ class NameAttribute(typing.Generic[NameAttributeValueType]):
         if length_limits is not None:
             min_length, max_length = length_limits
             assert isinstance(value, str)
-            c_len = len(value.encode("utf8"))
+            # RFC 5280 measures these limits in characters, not in octets.
+            c_len = len(value)
+            msg = None
             if c_len < min_length or c_len > max_length:
                 msg = (
                     f"Attribute's length must be >= {min_length} and "
                     f"<= {max_length}, but it was {c_len}"
                 )
+            elif (
+                _NAMEOID_DEFAULT_TYPE.get(oid) == _ASN1Type.PrintableString
+                and not value.isascii()
+            ):
+                msg = "Country codes must only contain ASCII characters"
+            if msg is not None:
                 if _validate is True:
                     raise ValueError(msg)
                 else:
